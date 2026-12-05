@@ -28,6 +28,24 @@ jobs:
       - name: Test
         run: dotnet test --no-build -c Release --logger "trx" --results-directory TestResults
 
+      - name: Show failing tests
+        # Puts each failure on the run page as an annotation, so it's readable without downloading the results.
+        if: failure()
+        shell: python
+        run: |
+          import glob, xml.etree.ElementTree as ET
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          esc = lambda s: s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          failed = []
+          for f in glob.glob("TestResults/*.trx"):
+              for r in ET.parse(f).getroot().iterfind(".//t:UnitTestResult", ns):
+                  if r.get("outcome") == "Failed":
+                      msg = r.find(".//t:ErrorInfo/t:Message", ns)
+                      failed.append((r.get("testName"), (msg.text or "") if msg is not None else ""))
+          print(f"::error title={len(failed)} failing tests::" + esc("\n".join(n for n, _ in failed)[:3000]))
+          for name, msg in failed[:9]:
+              print(f"::error title={esc(name.split('.')[-1])}::" + esc(msg[:900]))
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
