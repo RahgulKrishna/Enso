@@ -20,6 +20,9 @@
            The ensō stays still (as on the launch screen just before) and only fades in. */
         .boot-stroke { animation: none; stroke-dasharray: 101 0; }
         .boot-enso { animation: boot-word .6s ease both; }
+        /* phone apps don't show a scroll bar down the side */
+        html, * { scrollbar-width: none; }
+        ::-webkit-scrollbar { display: none; }
         .app-error { padding: 32px var(--gutter); display: flex; flex-direction: column; gap: 14px; }
         .app-error pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; color: var(--sub);
             background: var(--fill-1, rgba(127,127,127,.12)); padding: 12px; border-radius: 12px; max-height: 50vh; overflow: auto; }

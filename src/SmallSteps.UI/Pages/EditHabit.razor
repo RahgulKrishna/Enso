@@ -39,7 +39,7 @@
 
     <label class="field">
         <span class="lab">Name</span>
-        <input class="input @(nameError is null ? "" : "invalid")" @bind="name" @bind:event="oninput" @bind:after="ClearError"
+        <input @ref="nameInput" class="input @(nameError is null ? "" : "invalid")" @bind="name" @bind:event="oninput" @bind:after="ClearError"
                maxlength="40" placeholder="e.g. Drink water" autocomplete="off" aria-invalid="@(nameError is null ? "false" : "true")" />
         @if (nameError is not null)
         {
@@ -132,6 +132,10 @@
         <input class="input" @bind="note" maxlength="30" placeholder="e.g. 20 min, before bed" autocomplete="off" />
     </label>
 
+    @if (nameError is not null || daysError is not null)
+    {
+        <p class="save-hint" role="alert">@(nameError ?? daysError)</p>
+    }
     <button type="submit" class="btn btn-dark save">@(IsNew ? "Add habit" : "Save changes")</button>
 </form>
 
@@ -259,11 +263,19 @@
 
     private void ClearError() => nameError = null;
 
+    private ElementReference nameInput;
+
     private async Task SaveAsync()
     {
         nameError = string.IsNullOrWhiteSpace(name) ? "Give your habit a name." : null;
         daysError = days.Count == 0 ? "Pick at least one day." : null;
-        if (nameError is not null || daysError is not null)
+        if (nameError is not null)
+        {
+            // the name box can be far above the button: bring it into view so the tap visibly does something
+            try { await nameInput.FocusAsync(); } catch (Exception) { /* focusing is a nicety */ }
+            return;
+        }
+        if (daysError is not null)
             return;
 
         var goal = counted ? target : 1;

@@ -111,6 +111,20 @@ def tap(label: str, xml: str | None = None) -> bool:
     return False
 
 
+def back() -> None:
+    adb("shell", "input", "keyevent", "4")  # the phone's back button
+    time.sleep(1.5)
+
+
+def left_dp(label: str, xml: str) -> float | None:
+    """How far the element starts from the left edge, in dp (CSS px)."""
+    b = find(label, xml)
+    m = re.search(r"(\d+)", adb("shell", "wm", "density"))
+    if b is None or not m:
+        return None
+    return round(b[0] / (int(m.group(1)) / 160), 1)
+
+
 def tap_class(cls: str, xml: str) -> bool:
     for m in re.finditer(r"<node [^>]*>", xml):
         node = m.group(0)
@@ -234,6 +248,40 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "keyevent", "4")  # the phone's back button
         found, xml = wait_for("Appearance", "Something went wrong", seconds=15)
         step("Back button returns to Settings", found == "Appearance", xml)
+
+        # back from a tab goes to Today; back on Today leaves the app
+        back()
+        found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
+        step("Back from Settings goes to Today", found == "Start your first habit", xml)
+        left = left_dp("Today", xml)
+        step("Screen edge gap", left is not None and 14 <= left <= 26, xml,
+             f"'Today' starts {left} dp from the left edge (the design gutter is 20 dp).")
+
+        tap("Summary", xml)
+        wait_for("Summary", seconds=10)
+        tap("Settings")
+        found, xml = wait_for("Appearance", seconds=10)
+        back()
+        found, xml = wait_for("Start your first habit", "Summary", "Something went wrong", seconds=15)
+        step("Today → Summary → Settings, back goes to Today", found == "Start your first habit", xml)
+
+        # New habit with no name: Add habit says why instead of doing nothing
+        tap("Add a habit", xml)
+        found, xml = wait_for("Quick start", "Something went wrong", seconds=15)
+        if found == "Quick start":
+            tap("Add habit", xml)
+            found, xml = wait_for("Give your habit a name", "Something went wrong", seconds=10)
+        step("Add habit without a name says why", found == "Give your habit a name", xml)
+        back()
+        found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
+        step("Back from New habit goes to Today", found == "Start your first habit", xml)
+
+        back()
+        time.sleep(2)
+        top = adb("shell", "dumpsys", "activity", "activities")
+        resumed = [line for line in top.splitlines() if "ResumedActivity" in line]
+        left_app = not any(PKG in line for line in resumed)
+        step("Back on Today leaves the app", left_app, screen(), " / ".join(r.strip() for r in resumed)[:300])
 
 errors = app_errors()
 js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]

@@ -15,6 +15,7 @@ public class EditHabitTests : AppTestContext
         cut.Find("form").Submit();
 
         Assert.Equal("Give your habit a name.", cut.Find(".error").TextContent);
+        Assert.Equal("Give your habit a name.", cut.Find(".save-hint").TextContent); // also by the button, which may be far below
         Assert.Empty(Store.Active);
     }
 

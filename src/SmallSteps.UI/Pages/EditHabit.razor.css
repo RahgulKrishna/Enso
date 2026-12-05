@@ -290,3 +290,11 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
+
+/* why Add habit didn't save, right where it was tapped */
+.save-hint {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--danger);
+    text-align: center;
+}
