@@ -23,6 +23,7 @@ os.makedirs(SHOTS, exist_ok=True)
 failures: list[str] = []
 summary: list[str] = ["# Ensō on the Android emulator", ""]
 shot_no = 0
+passed: list[str] = []
 
 
 def adb(*args: str, check: bool = False, timeout: int = 60) -> str:
@@ -98,7 +99,7 @@ def tap(label: str, xml: str | None = None) -> bool:
         x1, y1, x2, y2 = b
         cy = (y1 + y2) // 2
         # tap when it's in the middle of the screen, or when scrolling didn't move it (the fixed tab bar)
-        if height * 0.12 < cy < height * 0.8 or (cy == last and cy < height):
+        if height * 0.12 < cy < height * 0.86 or (cy == last and cy < height):
             adb("shell", "input", "tap", str((x1 + x2) // 2), str(cy))
             return True
         # swipe a little over half a screen towards it, then look again
@@ -164,7 +165,10 @@ def step(name: str, ok: bool, xml: str, note: str = "") -> None:
     summary.append("\n".join(shown)[:3000])
     summary.append("```")
     summary.append("")
-    annotate("notice" if good else "error", f"{'OK' if good else 'FAILED'}: {name}", (note + "\n" if note else "") + on_screen)
+    if good:
+        passed.append(f"OK: {name}" + (f" ({note})" if note else ""))
+    else:  # GitHub keeps only 10 annotations of a kind per step, so only failures get their own
+        annotate("error", f"FAILED: {name}", (note + "\n" if note else "") + on_screen)
 
 
 def app_errors() -> str:
@@ -293,6 +297,8 @@ annotate("warning" if errors else "notice", "App log", errors[-3500:] or "(none)
 
 with open(os.environ.get("GITHUB_STEP_SUMMARY", "summary.md"), "a", encoding="utf-8") as f:
     f.write("\n".join(summary) + "\n")
+
+annotate("notice", f"{len(passed)} steps passed", "\n".join(passed))
 
 if failures:
     print("Failed: " + ", ".join(failures))
