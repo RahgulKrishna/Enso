@@ -33,7 +33,7 @@ public sealed class AndroidGoogleSignIn(string webClientId) : INativeSignIn
                 return (GoogleIdTokenCredential.CreateFrom(custom.Data).IdToken, null);
             return (null, "unexpected-credential");
         }
-        catch (CredentialError e) when (e.Java is GetCredentialCancellationException)
+        catch (CredentialError e) when (e.Java.Class.SimpleName == "GetCredentialCancellationException")
         {
             return (null, "cancelled");
         }

@@ -50,9 +50,13 @@ jobs:
       - name: Build the APK
         env:
           ENSO_KEYSTORE_PASSWORD: ${{ secrets.ENSO_KEYSTORE_PASSWORD }}
-        run: >
-          dotnet publish src/SmallSteps.Mobile -f net10.0-android -c Release -o apk
-          -p:AndroidSdkDirectory="$ANDROID_HOME" $SIGNING
+        run: |
+          set -o pipefail
+          dotnet publish src/SmallSteps.Mobile -f net10.0-android -c Release -o apk             -p:AndroidSdkDirectory="$ANDROID_HOME" $SIGNING 2>&1 | tee build.log || {
+            # put the errors where they can be read without opening the log
+            grep -iE "error|exception|failed|duplicate class" build.log | grep -v "warning" | sort -u | tail -25               | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=Build errors::/'; echo
+            exit 1
+          }
 
       - name: Keep only the installable APK
         run: |
