@@ -76,4 +76,4 @@ for (const [uid, devices] of users) {
     }
 }
 
-console.log(`Checked ${users.size} user(s), sent ${sentCount} notification(s).`);
+console.log(`::notice title=Reminders::Checked ${users.size} user(s), sent ${sentCount} notification(s).`);
