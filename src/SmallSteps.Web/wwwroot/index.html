@@ -74,24 +74,30 @@
         // the user decides when to switch to it, so a refresh never interrupts a tap.
         (function () {
             if (!('serviceWorker' in navigator)) return;
-            var banner = document.getElementById('update'), switching = false, waiting = null;
-            function offer(worker) {
-                waiting = worker;
-                banner.hidden = false;
-            }
-            banner.querySelector('button').addEventListener('click', function () {
+            var banner = document.getElementById('update'), button = banner.querySelector('button');
+            var reg = null, switching = false;
+            function offer() { banner.hidden = false; }
+            button.addEventListener('click', function () {
+                if (switching) return;
                 switching = true;
-                if (waiting) waiting.postMessage('skip-waiting');
+                button.disabled = true;
+                button.textContent = 'Updating…';
+                // ask the newest waiting version, not one remembered earlier: a later deploy may have replaced it
+                var worker = reg && reg.waiting;
+                if (worker) worker.postMessage('skip-waiting');
+                // if the switch doesn't happen quickly, reload anyway, so a tap is never ignored
+                setTimeout(function () { location.reload(); }, worker ? 3000 : 0);
             });
             navigator.serviceWorker.addEventListener('controllerchange', function () {
                 if (switching) location.reload();
             });
-            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function (reg) {
-                if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function (r) {
+                reg = r;
+                if (reg.waiting && navigator.serviceWorker.controller) offer();
                 reg.addEventListener('updatefound', function () {
                     var worker = reg.installing;
                     worker.addEventListener('statechange', function () {
-                        if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker);
+                        if (worker.state === 'installed' && navigator.serviceWorker.controller) offer();
                     });
                 });
                 // look for a new version when the app comes back to the screen, and hourly while it's open
