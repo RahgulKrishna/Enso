@@ -20,14 +20,15 @@
     <ApplicationTitle>Ensō</ApplicationTitle>
     <ApplicationId>com.rahgulkrishna.enso</ApplicationId>
     <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationVersion>2</ApplicationVersion>
 
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0A0A0A" />
+    <!-- adaptive icon: a dark square behind the ensō, scaled down so launcher masks (circle, squircle) never clip it -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" ForegroundScale="0.72" Color="#0A0A0A" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A0A0A" BaseSize="128,128" />
   </ItemGroup>
 

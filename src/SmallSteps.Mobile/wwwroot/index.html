@@ -55,7 +55,30 @@
             }).observe(app, { childList: true });
         })();
     </script>
-    <script src="_framework/blazor.webview.js" autostart="true"></script>
+    <script>
+        // If the app hasn't drawn after 20 s, say so on the loading screen, with any error, instead of spinning forever.
+        (function () {
+            var errors = [];
+            window.addEventListener("error", function (e) { errors.push(e.message || String(e)); });
+            window.addEventListener("unhandledrejection", function (e) { errors.push(String(e.reason && e.reason.message || e.reason)); });
+            setTimeout(function () {
+                var boot = document.getElementById("boot");
+                if (!boot || document.getElementById("app").firstElementChild) return;
+                var note = document.createElement("div");
+                note.className = "boot-tag";
+                note.style.cssText = "margin-top:24px;max-width:300px;text-align:center;white-space:pre-wrap";
+                note.textContent = "Ensō is taking too long to start." + (errors.length ? "
+
+" + errors.join("
+") : "") + "
+
+Close the app and open it again.";
+                boot.appendChild(note);
+            }, 20000);
+        })();
+    </script>
+    <!-- the app starts Blazor itself once the page and its message channel are ready -->
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
 </body>
 
 </html>
