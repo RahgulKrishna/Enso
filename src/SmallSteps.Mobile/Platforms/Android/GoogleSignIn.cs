@@ -1,6 +1,6 @@
 using AndroidX.Credentials;
 using AndroidX.Credentials.Exceptions;
-using Xamarin.GoogleAndroid.Libraries.Identity.GoogleId;
+using Google.Android.Libraries.Identity.GoogleId;
 using SmallSteps.UI.Services;
 
 namespace SmallSteps.Mobile;

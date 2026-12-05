@@ -38,7 +38,9 @@
     <!-- native Google sign-in (Android account picker) -->
     <PackageReference Include="Xamarin.AndroidX.Credentials" Version="1.6.0.1" />
     <PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.6.0.2" />
-    <PackageReference Include="Xamarin.GoogleAndroid.Libraries.Identity.GoogleId" Version="1.1.0.13" />
+    <!-- the newer fragment (from sign-in) already holds the ktx classes; keep fragment-ktx on the same version -->
+    <PackageReference Include="Xamarin.AndroidX.Fragment" Version="1.9.1" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
   </ItemGroup>
 
   <ItemGroup>
