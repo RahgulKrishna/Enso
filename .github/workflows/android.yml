@@ -1,0 +1,52 @@
+name: Android
+
+# Builds the Ensō Android app (src/SmallSteps.Mobile) into an APK you can install on a phone.
+# Download it from the run page: Artifacts → enso-android.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '17'
+
+      - name: Install the .NET Android tools
+        run: dotnet workload install maui-android
+
+      - name: Build the APK
+        run: >
+          dotnet publish src/SmallSteps.Mobile -f net10.0-android -c Release -o apk
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+
+      - name: Keep only the installable APK
+        run: |
+          ls -la apk
+          mkdir -p out
+          cp "$(ls apk/*-Signed.apk | head -1)" out/Enso.apk
+          echo "::notice title=APK ready::Download 'enso-android' from this run's Artifacts, unzip it, and open Enso.apk on the phone."
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: enso-android
+          path: out/Enso.apk
+          if-no-files-found: error
