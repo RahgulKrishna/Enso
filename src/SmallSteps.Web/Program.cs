@@ -19,7 +19,9 @@ builder.Services.AddSingleton(new FirebaseSettings(
     ProjectId: "small-steps-dea12",
     StorageBucket: "small-steps-dea12.firebasestorage.app",
     MessagingSenderId: "714914329606",
-    AppId: "1:714914329606:web:16ec6e7529a2224bc6ff87"));
+    AppId: "1:714914329606:web:16ec6e7529a2224bc6ff87",
+    // Cloud Messaging → Web Push certificate (public key) for reminders
+    VapidKey: "BJvp3mBpibiUkdLTmcOe1xptqNRZtnR03Y8uhfDDx5f6oCRSCOer2jAiFwFnpcZtGAccrjRB4QOXtuFInn-i7GI"));
 builder.Services.AddSingleton<ICloud, JsCloud>();
 builder.Services.AddSingleton<CloudSync>();
 builder.Services.AddSingleton<Reminders>();
