@@ -151,6 +151,14 @@
         <p class="grid-hint">Tap a day to change it.</p>
 
         <div class="section"><span>Badges</span><span>@BadgeCaption</span></div>
+        <div class="stage">
+            <StreakBadge Stage="stage" Size="84" />
+            <div class="stage-text">
+                <span class="stage-main">@(stage.Reached ? $"{stage.Colour.Name} stage" : "On the way to Seed")</span>
+                <span class="stage-sub">@(stage.Next is { } nx ? $"{stage.DaysToNext} more {(stage.DaysToNext == 1 ? "day" : "days")} to {nx.Name}" : "Every badge earned. Full circle.")</span>
+                <span class="stage-note">The number is your streak: days in a row. Rest days keep it going.</span>
+            </div>
+        </div>
         <div class="badges">
             @foreach (var m in Milestones.All)
             {
@@ -339,10 +347,9 @@
     /// <summary>Past and today's due days can be changed; days before the habit, off days and the future can't.</summary>
     private bool CanEdit(DateOnly day) => !habit!.Archived && day <= Store.Today && day >= habit.CreatedOn && habit.Days.Contains(day.DayOfWeek);
 
-    private string BadgeCaption =>
-        Milestones.Next(best) is { } next
-            ? $"{next.Name} at {next.Days} days · streak {current}"
-            : "All earned";
+    private StreakStage stage => Milestones.Stage(current);
+
+    private string BadgeCaption => $"{Milestones.All.Count(m => best >= m.Days)} of {Milestones.All.Count} earned";
 
     private string DotClass(DateOnly day)
     {

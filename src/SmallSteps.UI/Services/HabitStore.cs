@@ -76,6 +76,9 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     public Milestone? BadgeOf(Habit habit) => Milestones.Earned(BestStreak(habit));
 
+    /// <summary>The live streak and how far it is to the next badge.</summary>
+    public StreakStage StageOf(Habit habit) => Milestones.Stage(CurrentStreak(habit));
+
     /// <summary>Raised when a change earns a habit a new badge.</summary>
     public event Action<Habit, Milestone>? MilestoneReached;
 

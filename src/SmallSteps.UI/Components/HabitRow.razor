@@ -14,7 +14,7 @@
         <a class="main" href="@($"habit/{Habit.Id}")">
             <span class="tile"><Icon Name="@Habit.Icon" /></span>
             <span class="meta">
-                <span class="name-line"><span class="name">@Habit.Name</span>@if (Badge is not null) { <Badge Milestone="Badge" Size="20" /> }</span>
+                <span class="name-line"><span class="name">@Habit.Name</span>@if (Stage is { Streak: > 0 }) { <StreakBadge Stage="Stage" Size="28" /> }</span>
                 @if (!string.IsNullOrEmpty(Hint))
                 {
                     <span class="hint">@Hint</span>
@@ -57,7 +57,8 @@
     [Parameter] public string? Hint { get; set; }
     [Parameter] public bool Reordering { get; set; }
     [Parameter] public bool Rest { get; set; }
-    [Parameter] public Milestone? Badge { get; set; }
+    /// <summary>The live streak badge beside the name (shown from a 1-day streak).</summary>
+    [Parameter] public StreakStage? Stage { get; set; }
     [Parameter] public EventCallback OnToggle { get; set; }
 
     private string Dash

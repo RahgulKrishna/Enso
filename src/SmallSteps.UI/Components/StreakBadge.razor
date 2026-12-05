@@ -1,0 +1,31 @@
+@* The live streak: the day count inside a ring that fills, in the colour of the current badge stage, towards the next badge. *@
+<svg class="streak-badge" width="@Size" height="@Size" viewBox="0 0 80 80" role="img" aria-label="@Label">
+    <circle cx="40" cy="40" r="30" fill="@Stage.Colour.Color" fill-opacity="@(Stage.Reached ? ".14" : ".07")" />
+    <circle cx="40" cy="40" r="30" fill="none" stroke="@Stage.Colour.Color" stroke-opacity=".18" stroke-width="7" />
+    @if (Stage.Fill > 0)
+    {
+        <circle class="arc" cx="40" cy="40" r="30" fill="none" stroke="@Stage.Colour.Color" stroke-width="7" stroke-linecap="round"
+                stroke-dasharray="@Dash" transform="rotate(-90 40 40)" />
+    }
+    @if (ShowNumber)
+    {
+        @((MarkupString)string.Create(CultureInfo.InvariantCulture,
+            $"<text x=\"40\" y=\"{(Stage.Streak >= 100 ? 46 : 48)}\" text-anchor=\"middle\" font-size=\"{(Stage.Streak >= 100 ? 21 : 26)}\" font-weight=\"700\" fill=\"{Stage.Colour.Color}\">{Stage.Streak}</text>"))
+    }
+</svg>
+
+@code {
+    private const double Circumference = 2 * Math.PI * 30;
+
+    [Parameter, EditorRequired] public StreakStage Stage { get; set; } = default!;
+    [Parameter] public int Size { get; set; } = 72;
+
+    private bool ShowNumber => Size >= 28;
+
+    private string Dash => string.Create(CultureInfo.InvariantCulture,
+        $"{Math.Max(0.01, Stage.Fill) * Circumference:0.##} {Circumference:0.##}");
+
+    private string Label => Stage.Next is { } next
+        ? $"{Stage.Streak}-day streak, {Stage.DaysToNext} more to {next.Name}"
+        : $"{Stage.Streak}-day streak, every badge earned";
+}

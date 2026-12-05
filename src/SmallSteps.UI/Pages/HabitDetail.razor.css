@@ -641,3 +641,36 @@
     color: var(--sub);
     font-weight: 500;
 }
+
+/* ---- live streak toward the next badge ---- */
+.stage {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    border-radius: var(--radius);
+    background: var(--fill);
+}
+
+.stage-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.stage-main {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.stage-sub {
+    font-size: 14px;
+}
+
+.stage-note {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--sub);
+}

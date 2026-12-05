@@ -158,6 +158,21 @@ public class BadgeTests : AppTestContext
     public void Badge_comes_from_the_best_streak(int streak, string? expected) =>
         Assert.Equal(expected, Milestones.Earned(streak)?.Name);
 
+    [Theory]
+    [InlineData(3, "Seed", false, "Seed", 3.0 / 7)]     // on the way to the first badge, in Seed's colour
+    [InlineData(7, "Seed", true, "Root", 0)]           // Seed reached: the ring starts again towards Root
+    [InlineData(14, "Seed", true, "Root", 0.5)]
+    [InlineData(21, "Root", true, "Moon", 0)]          // Root reached: now in Root's colour
+    [InlineData(400, "Year", true, null, 1)]
+    public void Streak_fills_towards_the_next_badge(int streak, string colour, bool reached, string? next, double fill)
+    {
+        var stage = Milestones.Stage(streak);
+        Assert.Equal(colour, stage.Colour.Name);
+        Assert.Equal(reached, stage.Reached);
+        Assert.Equal(next, stage.Next?.Name);
+        Assert.Equal(fill, stage.Fill, 3);
+    }
+
     [Fact]
     public void Next_badge_to_aim_for() =>
         Assert.Equal("Stone", Milestones.Next(32)?.Name);
@@ -190,6 +205,7 @@ public class BadgeTests : AppTestContext
 
         Assert.Equal(8, cut.FindAll(".bd").Count);
         Assert.Equal(8, cut.FindAll(".bd.locked").Count);
-        Assert.Contains("Seed at 7 days", cut.Markup);
+        Assert.Contains("7 more days to Seed", cut.Markup);
+        Assert.Contains("0 of 8 earned", cut.Markup);
     }
 }

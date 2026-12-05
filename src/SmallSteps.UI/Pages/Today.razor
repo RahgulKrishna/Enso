@@ -47,7 +47,7 @@ else
         @foreach (var habit in habits)
         {
             <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Badge="Store.BadgeOf(habit)" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)" />
+                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Stage="Selected == Store.Today ? Store.StageOf(habit) : null" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)" />
         }
     </div>
 
@@ -106,8 +106,7 @@ else
     {
         if (habit.IsRestOn(Selected))
             return "Rest day";
-        var streak = Selected == Store.Today ? Store.CurrentStreak(habit) : 0;
-        var streakText = streak >= 2 ? $"{streak} day streak" : null;
+        string? streakText = null; // the streak badge beside the name shows the count
         var scheduleText = habit.Days.Count < 7 ? DaysText(habit.Days) : null;
         var goalText = habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : null;
         return string.Join(" · ", new[] { goalText ?? habit.Note, streakText ?? scheduleText }.Where(s => !string.IsNullOrEmpty(s)));

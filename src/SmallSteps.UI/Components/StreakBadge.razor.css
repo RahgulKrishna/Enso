@@ -1,0 +1,8 @@
+.streak-badge {
+    flex: none;
+    display: block;
+}
+
+.arc {
+    transition: stroke-dasharray .5s ease, stroke .3s ease;
+}
