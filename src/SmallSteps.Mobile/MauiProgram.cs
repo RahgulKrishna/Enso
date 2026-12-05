@@ -15,7 +15,7 @@ public static class MauiProgram
 
         // the same services as the web app (src/SmallSteps.Web/Program.cs)
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<IBrowser, JsBrowser>();
+        builder.Services.AddSingleton<SmallSteps.UI.Services.IBrowser, JsBrowser>();
         builder.Services.AddSingleton<HabitStore>();
         builder.Services.AddSingleton(new FirebaseSettings(
             ApiKey: "AIzaSyDWoqC0If8fc4PWXZUpjF2t4bGJxWWBiaI",
