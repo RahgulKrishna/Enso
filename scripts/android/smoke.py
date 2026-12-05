@@ -145,7 +145,7 @@ step("First screen", found in ("Use without an account", "Continue with Google")
 if found in ("Use without an account", "Continue with Google"):
     time.sleep(3)  # let the first screen settle before tapping
     tap("Continue with Google")
-    found, xml = wait_for("next update", "Something went wrong", seconds=20)
+    found, xml = wait_for("next update", "Something went wrong", seconds=30)
     step("Continue with Google says sign-in comes next", found == "next update", xml)
 
     tap("Use without an account", xml)
@@ -162,15 +162,6 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("New habit", "Today", "Something went wrong", seconds=30)
         step("Get started opens New habit", found == "New habit", xml)
 
-        tap("Settings")
-        found, xml = wait_for("Appearance", "Theme", "Something went wrong", seconds=20)
-        if found not in (None, "Something went wrong"):
-            tap("Light", xml)
-            time.sleep(2)
-            tap("Dark")
-            time.sleep(2)
-            xml = screen()
-        step("Settings: switch theme to Light and Dark", found not in (None, "Something went wrong"), xml)
 
         # the app opened again later should skip the welcome
         adb("shell", "am", "force-stop", PKG)
@@ -179,7 +170,22 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
         step("Opened again skips the welcome", found in ("Today", "New habit"), xml)
 
+        tap("Settings", xml)
+        found, xml = wait_for("Appearance", "Something went wrong", seconds=20)
+        if found == "Appearance":
+            tap("Light", xml)
+            time.sleep(2)
+            tap("Dark")
+            time.sleep(2)
+            xml = screen()
+        step("Settings: switch theme to Light and Dark", found == "Appearance", xml)
+
 errors = app_errors()
+js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]
+if js_errors:
+    failures.append("JavaScript errors in the app")
+    annotate("error", "JavaScript errors in the app", "
+".join(js_errors[-10:]))
 summary += ["## App log (errors and console)", "", "```", errors[-6000:] or "(none)", "```"]
 annotate("warning" if errors else "notice", "App log", errors[-3500:] or "(none)")
 

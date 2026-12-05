@@ -78,12 +78,7 @@
                 var note = document.createElement("div");
                 note.className = "boot-tag";
                 note.style.cssText = "margin-top:24px;max-width:300px;text-align:center;white-space:pre-wrap";
-                note.textContent = "Ensō is taking too long to start." + (errors.length ? "
-
-" + errors.join("
-") : "") + "
-
-Close the app and open it again.";
+                note.textContent = "Ensō is taking too long to start." + (errors.length ? "\n\n" + errors.join("\n") : "") + "\n\nClose the app and open it again.";
                 boot.appendChild(note);
             }, 20000);
         })();
