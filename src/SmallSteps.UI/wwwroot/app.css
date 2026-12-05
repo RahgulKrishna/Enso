@@ -22,6 +22,21 @@
 /* no blue flash over whatever is tapped (Android web views); pressed states are styled per control */
 * { -webkit-tap-highlight-color: transparent; }
 
+/* an app, not a document: a long press doesn't select, copy or drag text, links or pictures (typing fields still do) */
+body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+a, img, svg { -webkit-user-drag: none; }
+
+input, textarea, [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+}
+
 /* Dark: follows the phone unless the user picked Light or Dark in Settings (data-theme on <html>). */
 :root[data-theme="dark"] {
     --bg: #000000;
