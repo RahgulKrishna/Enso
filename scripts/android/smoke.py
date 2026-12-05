@@ -143,7 +143,8 @@ step("First screen", found in ("Use without an account", "Continue with Google")
      f"Opened in {time.time() - started:.0f} s." if found else "The welcome screen never appeared.")
 
 if found in ("Use without an account", "Continue with Google"):
-    tap("Continue with Google", xml)
+    time.sleep(3)  # let the first screen settle before tapping
+    tap("Continue with Google")
     found, xml = wait_for("next update", "Something went wrong", seconds=20)
     step("Continue with Google says sign-in comes next", found == "next update", xml)
 
@@ -160,6 +161,16 @@ if found in ("Use without an account", "Continue with Google"):
         tap("Get started")
         found, xml = wait_for("New habit", "Today", "Something went wrong", seconds=30)
         step("Get started opens New habit", found == "New habit", xml)
+
+        tap("Settings")
+        found, xml = wait_for("Appearance", "Theme", "Something went wrong", seconds=20)
+        if found not in (None, "Something went wrong"):
+            tap("Light", xml)
+            time.sleep(2)
+            tap("Dark")
+            time.sleep(2)
+            xml = screen()
+        step("Settings: switch theme to Light and Dark", found not in (None, "Something went wrong"), xml)
 
         # the app opened again later should skip the welcome
         adb("shell", "am", "force-stop", PKG)
