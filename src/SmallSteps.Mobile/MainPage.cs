@@ -14,7 +14,16 @@ public sealed class MainPage : ContentPage
         _view.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(Components.Routes) });
         Content = _view;
 #if ANDROID
-        _view.HandlerChanged += (_, _) => Back.Register(_view);
+        _view.HandlerChanged += (_, _) =>
+        {
+            Back.Register(_view);
+            // Android draws its own scroll bar over the web view (CSS can't hide it); apps don't show one
+            if (_view.Handler?.PlatformView is Android.Webkit.WebView web)
+            {
+                web.VerticalScrollBarEnabled = false;
+                web.HorizontalScrollBarEnabled = false;
+            }
+        };
 #endif
     }
 }
