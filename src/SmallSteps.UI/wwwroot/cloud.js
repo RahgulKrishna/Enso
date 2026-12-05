@@ -169,7 +169,8 @@ export async function testNotification() {
         await registration.showNotification('Ensō', {
             body: 'Test notification. Your reminders will look like this.',
             icon: 'icon-192.png',
-            tag: 'enso-test',
+            tag: 'enso-test-' + Date.now(),   // a new one each tap, so each tap alerts
+            vibrate: [120, 80, 120, 80, 360],
             renotify: true,
             data: { url: '/' },
         });

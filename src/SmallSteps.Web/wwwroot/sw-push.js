@@ -17,6 +17,7 @@ self.addEventListener('push', event => {
         icon: 'icon-192.png',
         tag: data.tag || 'enso',          // a newer reminder for the same habit replaces the older one
         renotify: true,
+        vibrate: [120, 80, 120, 80, 360],   // Ensō's own pattern: two taps and a long one (Android)
         data: { url: data.url || '/' },
     }));
 });
