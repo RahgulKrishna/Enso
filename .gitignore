@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # publish output (CI)
 out/
+
+# local Claude Code settings
+.claude/

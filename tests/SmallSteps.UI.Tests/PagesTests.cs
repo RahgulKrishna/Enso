@@ -123,10 +123,10 @@ public class SettingsPageTests : AppTestContext
     {
         var cut = Render<Settings>();
 
-        cut.FindAll("button.it")[0].Click();
+        cut.FindAll("button.it").Single(b => b.TextContent.Contains("Export as CSV")).Click();
 
         Assert.NotNull(Browser.LastDownload);
-        Assert.StartsWith("date,habit,done\n", Browser.LastDownload!.Value.Text);
+        Assert.StartsWith("date,habit,count,goal,done\n", Browser.LastDownload!.Value.Text);
         Assert.Equal("enso-2026-12-03.csv", Browser.LastDownload.Value.Name);
     }
 
