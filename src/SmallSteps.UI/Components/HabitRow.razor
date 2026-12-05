@@ -1,4 +1,4 @@
-<div class="row @(Done ? "done" : "") @(Count > 0 && !Done ? "partial" : "") @(Reordering ? "reordering" : "")" data-id="@Habit.Id">
+<div class="row @(Done ? "done" : "") @(Count > 0 && !Done ? "partial" : "") @(Reordering ? "reordering" : "") @(Rest ? "rest" : "")" data-id="@Habit.Id">
     @if (Reordering)
     {
         <div class="main">
@@ -14,7 +14,7 @@
         <a class="main" href="@($"habit/{Habit.Id}")">
             <span class="tile"><Icon Name="@Habit.Icon" /></span>
             <span class="meta">
-                <span class="name">@Habit.Name</span>
+                <span class="name-line"><span class="name">@Habit.Name</span>@if (Badge is not null) { <Badge Milestone="Badge" Size="20" /> }</span>
                 @if (!string.IsNullOrEmpty(Hint))
                 {
                     <span class="hint">@Hint</span>
@@ -56,6 +56,8 @@
     [Parameter] public int Count { get; set; }
     [Parameter] public string? Hint { get; set; }
     [Parameter] public bool Reordering { get; set; }
+    [Parameter] public bool Rest { get; set; }
+    [Parameter] public Milestone? Badge { get; set; }
     [Parameter] public EventCallback OnToggle { get; set; }
 
     private string Dash
@@ -69,5 +71,5 @@
 
     private string AriaLabel => Habit.IsCounted
         ? $"{Habit.Name}, {Count} of {Habit.GoalText}{(Done ? ", done" : ". Tap to add one")}"
-        : $"{Habit.Name}, {(Done ? "done" : "not done")}";
+        : $"{Habit.Name}, {(Done ? "done" : Rest ? "rest day" : "not done")}";
 }

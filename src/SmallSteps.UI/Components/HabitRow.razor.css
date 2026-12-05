@@ -200,3 +200,23 @@
     outline-offset: -4px;
     border-radius: 12px;
 }
+
+/* rest day: quiet, with a dashed circle, so it reads as "not counted" rather than "missed" */
+.rest .tile,
+.rest .name {
+    opacity: .55;
+}
+
+.rest .circle,
+.rest .ring .track {
+    border-style: dashed;
+    stroke-dasharray: 3 3;
+}
+
+/* name, then the habit's streak badge */
+.name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}

@@ -47,3 +47,9 @@ test('only on the habit\'s days, not archived, not before it existed', () => {
 test('message for a once-a-day habit uses its note', () => {
     assert.deepEqual(message({ habit: read, count: 0, target: 1 }), { title: 'Read', body: '20 min · one small step for today.' });
 });
+
+test('no reminder on a rest day', () => {
+    const resting = { ...water, rests: ['2026-12-03'] };
+    assert.equal(dueReminders({ habits: [resting], counts: {} }, at(10, 15)).length, 0);
+    assert.equal(dueReminders({ habits: [{ ...water, rests: ['2026-12-02'] }], counts: {} }, at(10, 15)).length, 1);
+});

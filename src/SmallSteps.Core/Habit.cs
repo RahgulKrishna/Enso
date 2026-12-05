@@ -17,8 +17,12 @@ public sealed record Habit(
     int Order = 0,
     int Target = 1,
     string? Unit = null,
-    TimeOnly? Reminder = null)
+    TimeOnly? Reminder = null,
+    IReadOnlySet<DateOnly>? Rests = null)
 {
+    /// <summary>How many rest days a habit may take in one week.</summary>
+    public const int RestsPerWeek = 1;
+
     public const int MaxTarget = 50;
 
     public static IReadOnlySet<DayOfWeek> EveryDay { get; } =
@@ -32,9 +36,15 @@ public sealed record Habit(
 
     public bool IsCounted => Target > 1;
 
-    /// <summary>True when the habit is due on this date (on or after creation, on one of its weekdays).</summary>
-    public bool IsScheduledOn(DateOnly date) =>
+    /// <summary>True on the habit's own weekdays (on or after creation), rest day or not. Decides what Today lists.</summary>
+    public bool IsDueOn(DateOnly date) =>
         !Archived && date >= CreatedOn && Days.Contains(date.DayOfWeek);
+
+    /// <summary>A rest day the user took: it doesn't count, so it never breaks a streak or lowers a percentage.</summary>
+    public bool IsRestOn(DateOnly date) => Rests?.Contains(date) == true;
+
+    /// <summary>True when the habit counts on this date: due, and not a rest day.</summary>
+    public bool IsScheduledOn(DateOnly date) => IsDueOn(date) && !IsRestOn(date);
 
     /// <summary>"8 glasses", or "8 times" when no unit was given.</summary>
     public string GoalText => IsCounted ? $"{Target} {Unit ?? "times"}" : "Once";

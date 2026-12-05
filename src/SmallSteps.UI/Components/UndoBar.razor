@@ -1,0 +1,50 @@
+@implements IDisposable
+@inject HabitStore Store
+
+@* After each change to a day ("Workout done"), offers Undo for a few seconds. *@
+@if (step is not null)
+{
+    <div class="undo @(AboveTabs ? "above-tabs" : "")" role="status" @key="step">
+        <span class="undo-text">@step.Text</span>
+        <button type="button" class="undo-btn" @onclick="UndoAsync">Undo</button>
+    </div>
+}
+
+@code {
+    /// <summary>How long the bar stays.</summary>
+    public static readonly TimeSpan Shown = TimeSpan.FromSeconds(5);
+
+    [Parameter] public bool AboveTabs { get; set; }
+
+    private HabitStore.UndoStep? step;
+    private CancellationTokenSource? hide;
+
+    protected override void OnInitialized() => Store.Undoable += Show;
+
+    private void Show(HabitStore.UndoStep s)
+    {
+        step = s;
+        hide?.Cancel();
+        hide = new CancellationTokenSource();
+        var token = hide.Token;
+        _ = Task.Delay(Shown, token).ContinueWith(_ => InvokeAsync(() =>
+        {
+            if (step == s) step = null;
+            StateHasChanged();
+        }), TaskContinuationOptions.OnlyOnRanToCompletion);
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task UndoAsync()
+    {
+        step = null;
+        hide?.Cancel();
+        await Store.UndoAsync();
+    }
+
+    public void Dispose()
+    {
+        Store.Undoable -= Show;
+        hide?.Cancel();
+    }
+}

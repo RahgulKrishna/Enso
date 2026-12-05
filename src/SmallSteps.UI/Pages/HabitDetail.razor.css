@@ -441,3 +441,203 @@
     background: var(--text);
     border-radius: 5px;
 }
+
+/* ---- rest days ---- */
+.today-tap.rest {
+    background: transparent;
+    border: 1.5px dashed var(--faint);
+}
+
+.rest-link {
+    all: unset;
+    display: block;
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.rest-link .sub {
+    font-weight: 400;
+    color: var(--sub);
+}
+
+.rest-link.off {
+    color: var(--sub);
+    font-weight: 400;
+    cursor: default;
+}
+
+.dots i.rest, .legend i.rest {
+    background: transparent;
+    border: 1.5px solid var(--sub);
+    position: relative;
+}
+
+.dots i.rest::after, .legend i.rest::after {
+    content: "";
+    position: absolute;
+    left: 25%;
+    right: 25%;
+    top: calc(50% - .75px);
+    height: 1.5px;
+    background: var(--sub);
+}
+
+/* ---- tapping a day in the grid ---- */
+.cell {
+    all: unset;
+    width: 100%;
+    max-width: 18px;
+    display: block;
+    cursor: pointer;
+    border-radius: 50%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cell i {
+    max-width: none;
+}
+
+.cell.sel {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.cell:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.grid-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--sub);
+}
+
+.day-edit {
+    margin-top: 14px;
+    padding: 12px 14px 14px;
+    border-radius: var(--radius);
+    background: var(--fill);
+    animation: de-in .18s ease-out;
+}
+
+.de-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.de-date {
+    font-weight: 600;
+}
+
+.de-state {
+    flex: 1;
+    color: var(--sub);
+    font-size: 14px;
+}
+
+.de-close {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--sub);
+}
+
+.de-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.chip {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 19px;
+    background: var(--bg);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.chip.on {
+    background: var(--text);
+    color: var(--bg);
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border-radius: 12px;
+    height: 40px;
+}
+
+.stepper button {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+}
+
+.stepper button[disabled] {
+    color: var(--faint);
+    cursor: default;
+}
+
+.stepper output {
+    min-width: 30px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes de-in {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+/* ---- badges ---- */
+.badges {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 6px;
+    text-align: center;
+}
+
+.bd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.bd-name {
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.bd-sub {
+    font-size: 11px;
+    color: var(--sub);
+}
+
+.bd.locked .bd-name {
+    color: var(--sub);
+    font-weight: 500;
+}

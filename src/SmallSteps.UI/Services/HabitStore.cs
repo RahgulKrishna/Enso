@@ -50,7 +50,8 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     public IReadOnlyList<Habit> Active => _habits.Where(h => !h.Archived).OrderBy(h => h.Order).ToList();
     public IReadOnlyList<Habit> Archived => _habits.Where(h => h.Archived).OrderBy(h => h.Name).ToList();
-    public IReadOnlyList<Habit> ScheduledOn(DateOnly day) => Active.Where(h => h.IsScheduledOn(day)).ToList();
+    /// <summary>Habits listed on a day: due on that weekday, rest day or not.</summary>
+    public IReadOnlyList<Habit> ScheduledOn(DateOnly day) => Active.Where(h => h.IsDueOn(day)).ToList();
     public Habit? Get(string id) => _habits.FirstOrDefault(h => h.Id == id);
 
     /// <summary>Taps recorded for a habit on a day (0 when none).</summary>
@@ -68,6 +69,23 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     public Progress Progress => ProgressOn;
 
     public int CurrentStreak(Habit habit) => Streaks.Current(habit, Today, d => IsDone(habit.Id, d));
+
+    /// <summary>Longest streak the habit ever had. Badges come from it, so a badge stays once earned.</summary>
+    public int BestStreak(Habit habit) =>
+        Streaks.Best(habit with { Archived = false }, new DateRange(habit.CreatedOn, Today), Today, d => IsDone(habit.Id, d));
+
+    public Milestone? BadgeOf(Habit habit) => Milestones.Earned(BestStreak(habit));
+
+    /// <summary>Raised when a change earns a habit a new badge.</summary>
+    public event Action<Habit, Milestone>? MilestoneReached;
+
+    private void CheckMilestone(string habitId, Milestone? before)
+    {
+        if (Get(habitId) is { } habit && BadgeOf(habit) is { } now && now.Days > (before?.Days ?? 0))
+            MilestoneReached?.Invoke(habit, now);
+    }
+
+    private Milestone? BadgeOf(string habitId) => Get(habitId) is { } h ? BadgeOf(h) : null;
 
     /// <summary>"Good morning", "Good afternoon" or "Good evening", with the user's name when known.</summary>
     public string Greeting
@@ -256,19 +274,25 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         if (habit is null || day > Today || day < habit.CreatedOn)
             return TapResult.None;
 
+        var badgeBefore = BadgeOf(habitId);
         var n = CountOn(habitId, day);
-        TapResult result;
-        if (n >= habit.Target)
+        var result = n >= habit.Target ? TapResult.Reset : n + 1 >= habit.Target ? TapResult.Completed : TapResult.Step;
+        Remember(habit, day, result switch
         {
-            _counts.Remove((habitId, day));
-            result = TapResult.Reset;
-        }
-        else
-        {
-            _counts[(habitId, day)] = n + 1;
-            result = n + 1 >= habit.Target ? TapResult.Completed : TapResult.Step;
-        }
+            TapResult.Reset => $"{habit.Name} cleared",
+            TapResult.Completed => $"{habit.Name} done",
+            _ => $"{habit.Name}: {n + 1} of {habit.Target}",
+        });
 
+        if (habit.IsRestOn(day))   // tapping a rested habit means it got done after all
+            _habits[_habits.IndexOf(habit)] = habit = WithoutRest(habit, day);
+
+        if (result == TapResult.Reset)
+            _counts.Remove((habitId, day));
+        else
+            _counts[(habitId, day)] = n + 1;
+
+        CheckMilestone(habitId, badgeBefore);
         await PlayAsync(SoundFor(habit, result));
         await SaveAsync();
         return result;
@@ -285,6 +309,118 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         else
             _counts[(habitId, day)] = n - 1;
         return SaveAsync();
+    }
+
+    // ---------- editing a day, and undo ----------
+
+    /// <summary>Sets a day's taps directly (history editing). Up to today, never before the habit began. Clears a rest day.</summary>
+    public async Task SetCountAsync(string habitId, DateOnly day, int count)
+    {
+        var i = _habits.FindIndex(h => h.Id == habitId);
+        if (i < 0 || day > Today || day < _habits[i].CreatedOn)
+            return;
+        var badgeBefore = BadgeOf(habitId);
+        var habit = _habits[i];
+        Remember(habit, day, count >= habit.Target ? $"{habit.Name} done" : count <= 0 ? $"{habit.Name} cleared" : $"{habit.Name}: {count} of {habit.Target}");
+        if (habit.IsRestOn(day))
+            _habits[i] = WithoutRest(habit, day);
+        count = Math.Clamp(count, 0, habit.Target);
+        if (count == 0)
+            _counts.Remove((habitId, day));
+        else
+            _counts[(habitId, day)] = count;
+        CheckMilestone(habitId, badgeBefore);
+        await SaveAsync();
+    }
+
+    /// <summary>The last change to a day, kept for a few seconds so a mis-tap can be undone.</summary>
+    public sealed record UndoStep(string HabitId, DateOnly Day, int Count, bool Rest, string Text);
+
+    public UndoStep? LastChange { get; private set; }
+
+    /// <summary>Raised after a day changes, with the text for the undo bar.</summary>
+    public event Action<UndoStep>? Undoable;
+
+    private void Remember(Habit habit, DateOnly day, string text)
+    {
+        LastChange = new(habit.Id, day, CountOn(habit.Id, day), habit.IsRestOn(day), text);
+        Undoable?.Invoke(LastChange);
+    }
+
+    /// <summary>Puts the day back the way it was before the last change.</summary>
+    public async Task UndoAsync()
+    {
+        if (LastChange is not { } step)
+            return;
+        var i = _habits.FindIndex(h => h.Id == step.HabitId);
+        if (i < 0)
+            return;
+        LastChange = null;
+        var habit = _habits[i];
+        var rests = habit.Rests?.ToHashSet() ?? [];
+        if (step.Rest) rests.Add(step.Day); else rests.Remove(step.Day);
+        _habits[i] = habit with { Rests = rests.Count > 0 ? rests : null };
+        if (step.Count > 0)
+            _counts[(step.HabitId, step.Day)] = step.Count;
+        else
+            _counts.Remove((step.HabitId, step.Day));
+        await PlayAsync("undo");
+        await SaveAsync();
+    }
+
+    private static Habit WithoutRest(Habit habit, DateOnly day)
+    {
+        var rests = habit.Rests?.Where(d => d != day).ToHashSet();
+        return habit with { Rests = rests is { Count: > 0 } ? rests : null };
+    }
+
+    // ---------- rest days ----------
+
+    public bool IsRest(string habitId, DateOnly day) => Get(habitId)?.IsRestOn(day) == true;
+
+    /// <summary>The week (from <see cref="WeekStart"/>) that contains a day.</summary>
+    public DateRange WeekOf(DateOnly day)
+    {
+        var start = day.AddDays(-(((int)day.DayOfWeek - (int)WeekStart + 7) % 7));
+        return new(start, start.AddDays(6));
+    }
+
+    /// <summary>Rest days the habit can still take in the week of <paramref name="day"/>.</summary>
+    public int RestsLeft(string habitId, DateOnly day)
+    {
+        var habit = Get(habitId);
+        if (habit is null)
+            return 0;
+        var week = WeekOf(day);
+        return Math.Max(0, Habit.RestsPerWeek - (habit.Rests?.Count(week.Contains) ?? 0));
+    }
+
+    /// <summary>A habit can rest on a due day up to today, once a week.</summary>
+    public bool CanRest(string habitId, DateOnly day) =>
+        Get(habitId) is { } habit && habit.IsDueOn(day) && day <= Today && !habit.IsRestOn(day) && RestsLeft(habitId, day) > 0;
+
+    /// <summary>Takes or cancels a rest day. Resting clears that day's taps. Returns false when it isn't allowed.</summary>
+    public async Task<bool> SetRestAsync(string habitId, DateOnly day, bool rest)
+    {
+        var i = _habits.FindIndex(h => h.Id == habitId);
+        if (i < 0 || rest && !CanRest(habitId, day) || !rest && !IsRest(habitId, day))
+            return false;
+        var badgeBefore = BadgeOf(habitId);
+        Remember(_habits[i], day, rest ? $"{_habits[i].Name}: rest day" : $"{_habits[i].Name}: rest day cancelled");
+        var rests = _habits[i].Rests?.ToHashSet() ?? [];
+        if (rest)
+        {
+            rests.Add(day);
+            _counts.Remove((habitId, day));
+        }
+        else
+        {
+            rests.Remove(day);
+        }
+        _habits[i] = _habits[i] with { Rests = rests.Count > 0 ? rests : null };
+        CheckMilestone(habitId, badgeBefore);
+        await SaveAsync();
+        return true;
     }
 
     /// <summary>Kept for the habit history grid: marks a day fully done or clears it.</summary>

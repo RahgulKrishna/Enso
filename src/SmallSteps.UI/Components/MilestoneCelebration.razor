@@ -1,0 +1,40 @@
+@implements IDisposable
+@inject HabitStore Store
+
+@* Shown when a habit earns a new streak badge. *@
+@if (shown is { } s)
+{
+    <div class="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrate-title" @onclick="Close">
+        <div class="card" @onclick:stopPropagation="true">
+            <div class="badge-wrap"><Badge Milestone="s.Badge" Size="132" /></div>
+            <p class="rank">@s.Badge.Rank · @s.Badge.ColorName</p>
+            <h2 id="celebrate-title">@s.Badge.Name</h2>
+            <p class="what">@s.Badge.Days-day streak on @s.Habit.Name</p>
+            @if (Milestones.Next(s.Badge.Days) is { } next)
+            {
+                <p class="next">Next: @next.Name at @next.Days days</p>
+            }
+            else
+            {
+                <p class="next">Every badge earned. Full circle.</p>
+            }
+            <button type="button" class="btn btn-dark" @onclick="Close">Keep going</button>
+        </div>
+    </div>
+}
+
+@code {
+    private (Habit Habit, Milestone Badge)? shown;
+
+    protected override void OnInitialized() => Store.MilestoneReached += Show;
+
+    private void Show(Habit habit, Milestone badge)
+    {
+        shown = (habit, badge);
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Close() => shown = null;
+
+    public void Dispose() => Store.MilestoneReached -= Show;
+}

@@ -1,0 +1,9 @@
+.badge {
+    flex: none;
+    display: block;
+}
+
+.badge.locked {
+    filter: grayscale(1);
+    opacity: .45;
+}

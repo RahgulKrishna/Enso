@@ -41,14 +41,15 @@
         {
             <p class="archived">Archived. It's hidden from Today and Summary.</p>
         }
-        else if (habit.IsScheduledOn(Store.Today))
+        else if (habit.IsDueOn(Store.Today))
         {
             var count = Store.CountOn(habit.Id, Store.Today);
             var done = Store.IsDone(habit.Id, Store.Today);
-            <button type="button" class="today-tap @(done ? "done" : "")" @onclick="() => Store.TapAsync(habit.Id, Store.Today)">
+            var resting = habit.IsRestOn(Store.Today);
+            <button type="button" class="today-tap @(done ? "done" : "") @(resting ? "rest" : "")" @onclick="() => Store.TapAsync(habit.Id, Store.Today)">
                 <span class="tt-text">
-                    <span class="tt-main">@(habit.IsCounted ? $"{count} of {habit.GoalText} today" : done ? "Done today" : "Not done yet today")</span>
-                    <span class="tt-sub">@(done ? "Tap to clear" : habit.IsCounted ? "Tap to add one" : "Tap to check in")</span>
+                    <span class="tt-main">@(resting ? "Rest day today" : habit.IsCounted ? $"{count} of {habit.GoalText} today" : done ? "Done today" : "Not done yet today")</span>
+                    <span class="tt-sub">@(resting ? "Your streak is safe. Tap to check in instead" : done ? "Tap to clear" : habit.IsCounted ? "Tap to add one" : "Tap to check in")</span>
                 </span>
                 <span class="tt-ring">
                     <DonutChart Percent="@((int)Math.Round(Store.ProgressOn(habit.Id, Store.Today) * 100))" Size="52" ShowLabel="false" />
@@ -62,6 +63,20 @@
                     }
                 </span>
             </button>
+            @if (resting)
+            {
+                <button type="button" class="rest-link" @onclick="() => Store.SetRestAsync(habit.Id, Store.Today, false)">Cancel rest day</button>
+            }
+            else if (!done && Store.CanRest(habit.Id, Store.Today))
+            {
+                <button type="button" class="rest-link" @onclick="() => Store.SetRestAsync(habit.Id, Store.Today, true)">
+                    Take a rest day <span class="sub">· keeps your streak · once a week</span>
+                </button>
+            }
+            else if (!done)
+            {
+                <p class="rest-link off">Rest day used this week</p>
+            }
         }
 
         <div class="stats">
@@ -78,16 +93,74 @@
             }
             @foreach (var day in Grid)
             {
-                <i class="@DotClass(day)" style="@DotStyle(day)" title="@DotTitle(day)"></i>
+                if (CanEdit(day))
+                {
+                    <button type="button" class="cell @(day == editing ? "sel" : "")" aria-label="@($"Change {DotTitle(day)}")"
+                            @onclick="() => editing = editing == day ? null : day"><i class="@DotClass(day)" style="@DotStyle(day)"></i></button>
+                }
+                else
+                {
+                    <i class="@DotClass(day)" style="@DotStyle(day)" title="@DotTitle(day)"></i>
+                }
             }
         </div>
+        @if (editing is { } ed && CanEdit(ed))
+        {
+            var edCount = Store.CountOn(habit.Id, ed);
+            var edDone = Store.IsDone(habit.Id, ed);
+            var edRest = habit.IsRestOn(ed);
+            <div class="day-edit" role="group" aria-label="@($"Change {ed.ToString("dddd d MMMM", Culture)}")">
+                <div class="de-head">
+                    <span class="de-date">@(ed == Store.Today ? "Today" : ed.ToString("ddd d MMM", Culture))</span>
+                    <span class="de-state">@(edRest ? "Rest day" : edDone ? "Done" : habit.IsCounted && edCount > 0 ? $"{edCount} of {habit.Target}" : "Not done")</span>
+                    <button type="button" class="de-close" aria-label="Close" @onclick="() => editing = null"><Icon Name="x" Size="18" Stroke="2" /></button>
+                </div>
+                <div class="de-actions">
+                    @if (habit.IsCounted)
+                    {
+                        <div class="stepper">
+                            <button type="button" aria-label="One less" disabled="@(edCount <= 0)" @onclick="() => Store.SetCountAsync(habit.Id, ed, edCount - 1)"><Icon Name="minus" Size="18" Stroke="2.25" /></button>
+                            <output>@edCount</output>
+                            <button type="button" aria-label="One more" disabled="@(edCount >= habit.Target)" @onclick="() => Store.SetCountAsync(habit.Id, ed, edCount + 1)"><Icon Name="plus" Size="18" Stroke="2.25" /></button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="chip @(edDone ? "on" : "")" aria-pressed="@(edDone ? "true" : "false")"
+                                @onclick="() => Store.SetCountAsync(habit.Id, ed, edDone ? 0 : 1)">@(edDone ? "Done" : "Mark done")</button>
+                    }
+                    @if (edRest)
+                    {
+                        <button type="button" class="chip on" aria-pressed="true" @onclick="() => Store.SetRestAsync(habit.Id, ed, false)">Rest day</button>
+                    }
+                    else if (Store.CanRest(habit.Id, ed))
+                    {
+                        <button type="button" class="chip" aria-pressed="false" @onclick="() => Store.SetRestAsync(habit.Id, ed, true)">Rest day</button>
+                    }
+                </div>
+            </div>
+        }
         <div class="legend">
             <span><i class="on"></i>Done</span>
             @if (habit.IsCounted)
             {
                 <span><i class="part" style="--p:.5"></i>Part way</span>
             }
-            <span><i></i>Missed</span><span><i class="skip"></i>Off day</span>
+            <span><i></i>Missed</span><span><i class="rest"></i>Rest</span><span><i class="skip"></i>Off day</span>
+        </div>
+        <p class="grid-hint">Tap a day to change it.</p>
+
+        <div class="section"><span>Badges</span><span>@BadgeCaption</span></div>
+        <div class="badges">
+            @foreach (var m in Milestones.All)
+            {
+                var earned = best >= m.Days;
+                <div class="bd @(earned ? "" : "locked")">
+                    <Badge Milestone="m" Size="56" Locked="!earned" />
+                    <span class="bd-name">@m.Name</span>
+                    <span class="bd-sub">@(earned ? m.Rank : $"{m.Days} days")</span>
+                </div>
+            }
         </div>
 
         <a class="handle" href="@($"habit/{habit.Id}#summary")">
@@ -261,11 +334,22 @@
         }
     }
 
+    private DateOnly? editing;
+
+    /// <summary>Past and today's due days can be changed; days before the habit, off days and the future can't.</summary>
+    private bool CanEdit(DateOnly day) => !habit!.Archived && day <= Store.Today && day >= habit.CreatedOn && habit.Days.Contains(day.DayOfWeek);
+
+    private string BadgeCaption =>
+        Milestones.Next(best) is { } next
+            ? $"{next.Name} at {next.Days} days · streak {current}"
+            : "All earned";
+
     private string DotClass(DateOnly day)
     {
         var h = habit!;
         if (day > Store.Today) return "future";
         if (day < h.CreatedOn || !h.Days.Contains(day.DayOfWeek)) return "skip";
+        if (h.IsRestOn(day)) return "rest";
         if (Store.IsDone(h.Id, day)) return "on";
         if (Store.CountOn(h.Id, day) > 0) return "part";
         return day == Store.Today ? "today" : "";

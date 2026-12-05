@@ -47,7 +47,7 @@ else
         @foreach (var habit in habits)
         {
             <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                      Hint="@HintFor(habit)" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)" />
+                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Badge="Store.BadgeOf(habit)" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)" />
         }
     </div>
 
@@ -96,13 +96,16 @@ else
     {
         get
         {
-            var done = habits.Count(h => Store.IsDone(h.Id, Selected));
-            return done == habits.Count ? "All done" : $"{done} of {habits.Count} done";
+            var counted = habits.Where(h => !h.IsRestOn(Selected)).ToList();
+            var done = counted.Count(h => Store.IsDone(h.Id, Selected));
+            return done == counted.Count ? "All done" : $"{done} of {counted.Count} done";
         }
     }
 
     private string? HintFor(Habit habit)
     {
+        if (habit.IsRestOn(Selected))
+            return "Rest day";
         var streak = Selected == Store.Today ? Store.CurrentStreak(habit) : 0;
         var streakText = streak >= 2 ? $"{streak} day streak" : null;
         var scheduleText = habit.Days.Count < 7 ? DaysText(habit.Days) : null;
@@ -117,7 +120,7 @@ else
 
     private bool AllDone(DateOnly day)
     {
-        var scheduled = Store.ScheduledOn(day);
+        var scheduled = Store.ScheduledOn(day).Where(h => !h.IsRestOn(day)).ToList();
         return scheduled.Count > 0 && scheduled.All(h => Store.IsDone(h.Id, day));
     }
 

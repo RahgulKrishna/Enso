@@ -1,0 +1,53 @@
+@* A streak badge: an ensō brush ring in the badge's Japanese colour, closing further at each milestone. *@
+<svg class="badge @(Locked ? "locked" : "") @Class" width="@Size" height="@Size" viewBox="0 0 80 80" role="img"
+     aria-label="@($"{Milestone.Name}, {Milestone.Days}-day badge{(Locked ? ", not earned yet" : "")}")">
+    @if (Legend)
+    {
+        <defs>
+            <linearGradient id="@GradientId" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#D4A21E" />
+                <stop offset=".55" stop-color="#E2541C" />
+                <stop offset="1" stop-color="#8F77B5" />
+            </linearGradient>
+        </defs>
+    }
+    <circle cx="40" cy="40" r="30" fill="@Milestone.Color" fill-opacity=".12" />
+    <circle cx="40" cy="40" r="30" fill="none" stroke="@Stroke" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="@Dash" transform="rotate(-80 40 40)" />
+    @if (Milestone.Days == 100)
+    {
+        <circle cx="40" cy="40" r="20" fill="@Milestone.Color" fill-opacity=".18" />
+    }
+    @if (Milestone.Days >= 200)
+    {
+        <circle cx="40" cy="40" r="23" fill="none" stroke="@Stroke" stroke-width="1.5" />
+    }
+    @if (Legend)
+    {
+        <circle cx="40" cy="40" r="36.5" fill="none" stroke="@Stroke" stroke-width="1" />
+    }
+    @if (ShowNumber)
+    {
+        @* Razor reserves <text>, so the SVG text element is written as markup *@
+        @((MarkupString)$"<text x=\"40\" y=\"45\" text-anchor=\"middle\" font-size=\"{(Milestone.Days >= 100 ? 17 : 19)}\" font-weight=\"600\" fill=\"{Milestone.Color}\">{Milestone.Days}</text>")
+    }
+</svg>
+
+@code {
+    private const double Circumference = 2 * Math.PI * 30;
+
+    [Parameter, EditorRequired] public Milestone Milestone { get; set; } = default!;
+    [Parameter] public int Size { get; set; } = 64;
+    [Parameter] public bool Locked { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Tiny badges (next to a habit name) leave the number out: it can't be read at that size.</summary>
+    private bool ShowNumber => Size >= 28;
+
+    private bool Legend => Milestone.Rank == "Kiwami";
+    private string GradientId => $"kiwami-{Size}";
+    private string Stroke => Legend ? $"url(#{GradientId})" : Milestone.Color;
+
+    private string Dash => string.Create(CultureInfo.InvariantCulture,
+        $"{Milestone.Sweep * Circumference:0.##} {Circumference:0.##}");
+}

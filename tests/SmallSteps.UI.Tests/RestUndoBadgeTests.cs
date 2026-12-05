@@ -1,0 +1,195 @@
+using Bunit;
+using SmallSteps.Core;
+using SmallSteps.UI.Components;
+using SmallSteps.UI.Pages;
+using SmallSteps.UI.Services;
+
+namespace SmallSteps.UI.Tests;
+
+public class RestDayTests : AppTestContext
+{
+    public RestDayTests() : base(withSamples: false) { }
+
+    [Fact]
+    public async Task A_rest_day_keeps_the_streak()
+    {
+        var h = await Store.AddAsync("Workout", "dumbbell", null, Habit.EveryDay);
+        await BackdateAsync(h.Id, 5);
+        var today = Store.Today;
+        for (var d = 1; d <= 4; d++)
+            await Store.SetCountAsync(h.Id, today.AddDays(-d), 1);
+        // yesterday missed would break it; a rest day doesn't
+        await Store.SetCountAsync(h.Id, today.AddDays(-2), 0);
+        Assert.Equal(1, Store.CurrentStreak(Store.Get(h.Id)!));
+
+        Assert.True(await Store.SetRestAsync(h.Id, today.AddDays(-2), true));
+
+        Assert.Equal(3, Store.CurrentStreak(Store.Get(h.Id)!));
+    }
+
+    [Fact]
+    public async Task Only_one_rest_day_a_week()
+    {
+        var h = await Store.AddAsync("Workout", "dumbbell", null, Habit.EveryDay);
+        await BackdateAsync(h.Id, 14);
+        var week = Store.WeekOf(Store.Today);
+
+        Assert.True(await Store.SetRestAsync(h.Id, week.Start, true));
+        Assert.False(Store.CanRest(h.Id, Store.Today));
+        Assert.True(Store.CanRest(h.Id, week.Start.AddDays(-1))); // last week is still free
+    }
+
+    [Fact]
+    public async Task Rest_days_are_saved_and_read_back()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        await Store.SetRestAsync(h.Id, Store.Today, true);
+
+        var copy = HabitStore.Parse(Store.ExportJson())!;
+
+        Assert.Contains($"\"rests\":[\"{Store.Today:yyyy-MM-dd}\"]", Store.ExportJson());
+        Assert.True(copy.Habits.Single().ToHabit().IsRestOn(Store.Today));
+    }
+
+    [Fact]
+    public async Task Tapping_a_rested_habit_checks_it_in()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        await Store.SetRestAsync(h.Id, Store.Today, true);
+
+        await Store.TapAsync(h.Id, Store.Today);
+
+        Assert.True(Store.IsDone(h.Id, Store.Today));
+        Assert.False(Store.IsRest(h.Id, Store.Today));
+    }
+
+    [Fact]
+    public async Task Habit_page_offers_a_rest_day()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+
+        cut.Find("button.rest-link").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Rest day today", cut.Markup));
+        Assert.True(Store.IsRest(h.Id, Store.Today));
+    }
+
+    private Task BackdateAsync(string id, int days) =>
+        Store.ReplaceAsync(Backdated(HabitStore.Parse(Store.ExportJson())!, id, Store.Today.AddDays(-days)));
+
+    private static StoredData Backdated(StoredData data, string id, DateOnly start)
+    {
+        data.Habits.Single(x => x.Id == id).CreatedOn = start.ToString("yyyy-MM-dd");
+        return data;
+    }
+}
+
+public class PastDayAndUndoTests : AppTestContext
+{
+    public PastDayAndUndoTests() : base(withSamples: false) { }
+
+    [Fact]
+    public async Task Undo_brings_back_a_cleared_count()
+    {
+        var h = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, 3, "glasses");
+        for (var i = 0; i < 3; i++)
+            await Store.TapAsync(h.Id, Store.Today);
+        Assert.True(Store.IsDone(h.Id, Store.Today));
+
+        await Store.TapAsync(h.Id, Store.Today); // the mis-tap that cleared all three
+        Assert.Equal(0, Store.CountOn(h.Id, Store.Today));
+        Assert.Equal("Water cleared", Store.LastChange!.Text);
+
+        await Store.UndoAsync();
+
+        Assert.Equal(3, Store.CountOn(h.Id, Store.Today));
+        Assert.Null(Store.LastChange);
+    }
+
+    [Fact]
+    public async Task Undo_bar_appears_after_a_tap_and_undoes()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        var bar = Render<UndoBar>();
+
+        await bar.InvokeAsync(() => Store.TapAsync(h.Id, Store.Today));
+        bar.WaitForAssertion(() => Assert.Contains("Read done", bar.Markup));
+        bar.Find(".undo-btn").Click();
+
+        bar.WaitForAssertion(() => Assert.False(Store.IsDone(h.Id, Store.Today)));
+    }
+
+    [Fact]
+    public async Task A_past_day_can_be_changed_from_the_grid()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+
+        cut.FindAll("button.cell").Last().Click(); // today, the newest day in the grid
+        cut.Find(".day-edit .chip").Click();       // Mark done
+
+        cut.WaitForAssertion(() => Assert.True(Store.IsDone(h.Id, Store.Today)));
+    }
+
+    [Fact]
+    public async Task Days_before_the_habit_existed_cannot_be_set()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+
+        await Store.SetCountAsync(h.Id, Store.Today.AddDays(-3), 1);
+        await Store.SetCountAsync(h.Id, Store.Today.AddDays(1), 1);
+
+        Assert.Equal(0, Store.CountOn(h.Id, Store.Today.AddDays(-3)));
+        Assert.Equal(0, Store.CountOn(h.Id, Store.Today.AddDays(1)));
+    }
+}
+
+public class BadgeTests : AppTestContext
+{
+    public BadgeTests() : base(withSamples: false) { }
+
+    [Theory]
+    [InlineData(6, null)]
+    [InlineData(7, "Seed")]
+    [InlineData(49, "Moon")]
+    [InlineData(100, "Ensō")]
+    [InlineData(400, "Year")]
+    public void Badge_comes_from_the_best_streak(int streak, string? expected) =>
+        Assert.Equal(expected, Milestones.Earned(streak)?.Name);
+
+    [Fact]
+    public void Next_badge_to_aim_for() =>
+        Assert.Equal("Stone", Milestones.Next(32)?.Name);
+
+    [Fact]
+    public async Task Reaching_seven_days_celebrates_once()
+    {
+        var h = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+        var data = HabitStore.Parse(Store.ExportJson())!;
+        data.Habits.Single().CreatedOn = Store.Today.AddDays(-6).ToString("yyyy-MM-dd");
+        await Store.ReplaceAsync(data);
+        for (var d = 1; d <= 6; d++)
+            await Store.SetCountAsync(h.Id, Store.Today.AddDays(-d), 1);
+        Milestone? reached = null;
+        Store.MilestoneReached += (_, m) => reached = m;
+        var cut = Render<MilestoneCelebration>();
+
+        await cut.InvokeAsync(() => Store.TapAsync(h.Id, Store.Today));
+
+        Assert.Equal("Seed", reached?.Name);
+        cut.WaitForAssertion(() => Assert.Contains("7-day streak on Walk", cut.Markup));
+        Assert.Equal("Seed", Store.BadgeOf(Store.Get(h.Id)!)?.Name);
+    }
+
+    [Fact]
+    public async Task Habit_page_shows_all_badges_locked_at_first()
+    {
+        var h = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+
+        Assert.Equal(8, cut.FindAll(".bd").Count);
+        Assert.Equal(8, cut.FindAll(".bd.locked").Count);
+        Assert.Contains("Seed at 7 days", cut.Markup);
+    }
+}

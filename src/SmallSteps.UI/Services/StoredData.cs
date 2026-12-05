@@ -52,10 +52,15 @@ public sealed class StoredHabit
     /// <summary>Reminder time "HH:mm" (local), or null. The reminder sender reads this from Firestore.</summary>
     public string? Reminder { get; set; }
 
+    /// <summary>Rest days ("yyyy-MM-dd"), or null when none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Rests { get; set; }
+
     public Habit ToHabit() => new(Id, Name, Icon, Note, Days.ToHashSet(),
         DateOnly.ParseExact(CreatedOn, "yyyy-MM-dd"), Archived, Order,
         Math.Clamp(Target, 1, Habit.MaxTarget), Unit,
-        TimeOnly.TryParseExact(Reminder, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null);
+        TimeOnly.TryParseExact(Reminder, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null,
+        Rests is { Count: > 0 } ? Rests.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null);
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -70,6 +75,7 @@ public sealed class StoredHabit
         Target = h.Target,
         Unit = h.Unit,
         Reminder = h.Reminder?.ToString("HH:mm", CultureInfo.InvariantCulture),
+        Rests = h.Rests is { Count: > 0 } ? h.Rests.Order().Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList() : null,
     };
 }
 

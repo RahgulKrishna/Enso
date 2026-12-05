@@ -4,6 +4,7 @@
 //   - today is one of the habit's days (and on or after the day it was created), it isn't archived,
 //   - the reminder time has passed, but by no more than LATE_LIMIT minutes (scheduled runs can be late),
 //   - it wasn't already sent today, and the habit isn't done yet.
+//   - it isn't a rest day the user took for that habit.
 
 export const LATE_LIMIT = 90;
 
@@ -43,6 +44,7 @@ export function dueReminders(data, local, sent = {}) {
         if (at === null || habit.archived) continue;
         if (!(habit.days ?? []).map(dayNumber).includes(local.weekday)) continue;
         if (habit.createdOn && habit.createdOn > local.date) continue;
+        if ((habit.rests ?? []).includes(local.date)) continue;   // a rest day: no nudge
         const late = local.minutes - at;
         if (late < 0 || late > LATE_LIMIT) continue;
         if (sent[habit.id] === local.date) continue;
