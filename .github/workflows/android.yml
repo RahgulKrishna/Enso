@@ -39,22 +39,33 @@ jobs:
       - name: Use the Ensō signing key
         env:
           KEYSTORE: ${{ secrets.ENSO_KEYSTORE }}
+          ENSO_KEYSTORE_PASSWORD: ${{ secrets.ENSO_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE" ]; then
-            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/enso.keystore"
-            echo "SIGNING=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/enso.keystore -p:AndroidSigningKeyAlias=enso -p:AndroidSigningKeyPass=env:ENSO_KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:ENSO_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          else
+          if [ -z "$KEYSTORE" ]; then
             echo "::warning title=Not signed with the Ensō key::Add the ENSO_KEYSTORE secrets. This APK uses a throwaway key: Google sign-in won't work and it won't update an installed Ensō."
+            exit 0
           fi
+          # pasted secrets can carry spaces or Windows line ends
+          printf '%s' "$KEYSTORE" | tr -d '[:space:]' | base64 -d -i > "$RUNNER_TEMP/enso.keystore" || {
+            echo "::error title=ENSO_KEYSTORE isn't valid::Paste the whole of keystore-base64.txt again."; exit 1; }
+          sha1=$(keytool -list -v -keystore "$RUNNER_TEMP/enso.keystore" -storepass "$ENSO_KEYSTORE_PASSWORD" -alias enso 2>&1 | grep -m1 'SHA1:' | sed 's/.*SHA1: //' || true)
+          if [ -z "$sha1" ]; then
+            echo "::error title=Key and password don't match::Check that ENSO_KEYSTORE_PASSWORD is exactly the text in password.txt, and ENSO_KEYSTORE the whole of keystore-base64.txt."
+            exit 1
+          fi
+          echo "::notice title=Ensō key::SHA-1 $sha1"
+          echo "SIGNING=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/enso.keystore -p:AndroidSigningKeyAlias=enso -p:AndroidSigningKeyPass=env:ENSO_KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:ENSO_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build the APK
         env:
           ENSO_KEYSTORE_PASSWORD: ${{ secrets.ENSO_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
-          dotnet publish src/SmallSteps.Mobile -f net10.0-android -c Release -o apk             -p:AndroidSdkDirectory="$ANDROID_HOME" $SIGNING 2>&1 | tee build.log || {
+          dotnet publish src/SmallSteps.Mobile -f net10.0-android -c Release -o apk -p:AndroidSdkDirectory="$ANDROID_HOME" $SIGNING 2>&1 | tee build.log || {
             # put the errors where they can be read without opening the log
-            grep -iE "error|exception|failed|duplicate|multiple times" build.log | grep -v "warning" | grep -vE "[[:space:]]at [a-z]" | awk '!seen[$0]++' | head -25               | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=Build errors::/'; echo
+            grep -iE "error|exception|failed|duplicate|multiple times" build.log | grep -v "warning" | grep -vE "[[:space:]]at [a-z]" | awk '!seen[$0]++' | head -25 \
+              | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=Build errors::/'
+            echo
             exit 1
           }
 
