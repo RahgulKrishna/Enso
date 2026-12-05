@@ -20,6 +20,16 @@ public sealed record FirebaseSettings(
     string? VapidKey = null,
     [property: JsonIgnore] bool WebSignIn = true);
 
+/// <summary>Google sign-in done by the device itself (the Android app's account picker), not by a web page.</summary>
+public interface INativeSignIn
+{
+    /// <summary>Asks the user to pick a Google account. A Google ID token, or null with "cancelled" or an error code.</summary>
+    Task<(string? IdToken, string? Error)> SignInAsync();
+
+    /// <summary>Forgets the picked account, so the picker shows again next time.</summary>
+    Task SignOutAsync();
+}
+
 /// <summary>Sign-in and cloud storage. Swapped for a fake in tests.</summary>
 public interface ICloud
 {
@@ -65,12 +75,12 @@ public interface ICloud
     Task<long?> LastReminderAsync();
 }
 
-public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, IAsyncDisposable
+public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSignIn? native = null) : ICloud, IAsyncDisposable
 {
     private Task<IJSObjectReference>? _module;
     private DotNetObjectReference<JsCloud>? _self;
 
-    public bool CanSignIn => settings.WebSignIn;
+    public bool CanSignIn => settings.WebSignIn || native is not null;
 
     public event Func<CloudUser?, Task>? UserChanged;
     public event Func<string, Task>? RemoteChanged;
@@ -94,9 +104,22 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, 
         }
     }
 
-    public async Task<string> SignInAsync() => await (await Module).InvokeAsync<string>("signIn");
+    public async Task<string> SignInAsync()
+    {
+        if (native is null)
+            return await (await Module).InvokeAsync<string>("signIn");
+        var (idToken, error) = await native.SignInAsync();
+        if (idToken is null)
+            return error ?? "cancelled";
+        return await (await Module).InvokeAsync<string>("signInWithIdToken", idToken);
+    }
 
-    public async Task SignOutAsync() => await (await Module).InvokeVoidAsync("signOut");
+    public async Task SignOutAsync()
+    {
+        await (await Module).InvokeVoidAsync("signOut");
+        if (native is not null)
+            await native.SignOutAsync();
+    }
 
     public async Task<string?> LoadAsync(string uid) => await (await Module).InvokeAsync<string?>("load", uid);
 

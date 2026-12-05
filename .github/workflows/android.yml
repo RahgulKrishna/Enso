@@ -34,16 +34,33 @@ jobs:
       - name: Install the .NET Android tools
         run: dotnet workload install maui-android
 
+      # The Ensō key (repo secrets ENSO_KEYSTORE, base64, and ENSO_KEYSTORE_PASSWORD): every build gets the same
+      # signature, so updates install over the old app and Google sign-in recognises it (SHA-1 in Firebase).
+      - name: Use the Ensō signing key
+        env:
+          KEYSTORE: ${{ secrets.ENSO_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/enso.keystore"
+            echo "SIGNING=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/enso.keystore -p:AndroidSigningKeyAlias=enso -p:AndroidSigningKeyPass=env:ENSO_KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:ENSO_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "::warning title=Not signed with the Ensō key::Add the ENSO_KEYSTORE secrets. This APK uses a throwaway key: Google sign-in won't work and it won't update an installed Ensō."
+          fi
+
       - name: Build the APK
+        env:
+          ENSO_KEYSTORE_PASSWORD: ${{ secrets.ENSO_KEYSTORE_PASSWORD }}
         run: >
           dotnet publish src/SmallSteps.Mobile -f net10.0-android -c Release -o apk
-          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:AndroidSdkDirectory="$ANDROID_HOME" $SIGNING
 
       - name: Keep only the installable APK
         run: |
           ls -la apk
           mkdir -p out
           cp "$(ls apk/*-Signed.apk | head -1)" out/Enso.apk
+          sha1=$(keytool -printcert -jarfile out/Enso.apk | grep -m1 'SHA1:' | sed 's/.*SHA1: //')
+          echo "::notice title=Signed with::SHA-1 $sha1 (the Ensō key is 52:23:7E:36:90:43:1D:5D:F6:94:37:69:35:65:06:BD:A6:95:CD:28)"
           echo "::notice title=APK ready::Download 'enso-android' from this run's Artifacts, unzip it, and open Enso.apk on the phone."
 
       - uses: actions/upload-artifact@v5

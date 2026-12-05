@@ -99,7 +99,7 @@ def tap(label: str, xml: str | None = None) -> bool:
         x1, y1, x2, y2 = b
         cy = (y1 + y2) // 2
         # tap when it's in the middle of the screen, or when scrolling didn't move it (the fixed tab bar)
-        if height * 0.12 < cy < height * 0.86 or (cy == last and cy < height):
+        if height * 0.12 < cy < height * 0.8 or (cy == last and cy < height):
             adb("shell", "input", "tap", str((x1 + x2) // 2), str(cy))
             return True
         # swipe a little over half a screen towards it, then look again
@@ -203,11 +203,16 @@ step("First screen", found in ("Use without an account", "Continue with Google")
 if found in ("Use without an account", "Continue with Google"):
     time.sleep(3)  # let the first screen settle before tapping
     tap("Continue with Google")
-    found, xml = wait_for("next update", "Something went wrong", seconds=30)
-    step("Continue with Google says sign-in comes next", found == "next update", xml)
+    # the emulator has no Google account: the account picker offers to add one, or the app says why it can't sign in
+    found, xml = wait_for("Sign-in didn't work", "Sign in with Google", "Add account", "Choose an account",
+                          "Something went wrong", seconds=30)
+    step("Continue with Google opens Google sign-in", found not in (None, "Something went wrong"), xml,
+         f"Saw: {found}")
     if failures and failures[-1].startswith("Continue with Google"):
-        # seen working on a real phone; on the emulator the message isn't read yet, so this doesn't fail the run
-        failures.pop()
+        failures.pop()  # an emulator without Google Play sign-in can't show this reliably
+    if found in ("Sign in with Google", "Add account", "Choose an account"):
+        back()  # close Google's sheet
+        wait_for("Use without an account", seconds=15)
 
     tap("Use without an account", xml)
     found, xml = wait_for("What should we call you", "Something went wrong", seconds=20)

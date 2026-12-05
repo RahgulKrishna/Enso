@@ -25,7 +25,12 @@ public static class MauiProgram
             StorageBucket: "small-steps-dea12.firebasestorage.app",
             MessagingSenderId: "714914329606",
             AppId: "1:714914329606:web:16ec6e7529a2224bc6ff87",
-            WebSignIn: false)); // Google blocks web sign-in inside apps; native sign-in comes next
+            WebSignIn: false)); // Google blocks sign-in pages inside apps: the app signs in natively instead
+#if ANDROID
+        // Firebase → Project settings → Ensō Android (google-services.json): the project's Web client ID
+        builder.Services.AddSingleton<INativeSignIn>(
+            new AndroidGoogleSignIn("714914329606-2r78c80272pt4m4s3fkhfnofpsrbuc7g.apps.googleusercontent.com"));
+#endif
         builder.Services.AddScoped<ICloud, JsCloud>();
         builder.Services.AddScoped<CloudSync>();
         builder.Services.AddScoped<Reminders>();

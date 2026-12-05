@@ -490,3 +490,6 @@ out/
 # Firebase service account keys must never be committed (they go in GitHub secrets)
 *firebase-adminsdk*.json
 serviceAccount*.json
+
+# Firebase Android config (not secret, but kept local)
+google-services.json

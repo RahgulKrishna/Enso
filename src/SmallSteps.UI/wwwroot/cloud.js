@@ -66,6 +66,16 @@ export async function signIn() {
     }
 }
 
+// The Android app signs in natively (Google blocks sign-in pages inside apps) and hands over the ID token.
+export async function signInWithIdToken(idToken) {
+    try {
+        await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(idToken));
+        return 'ok';
+    } catch (e) {
+        return e && e.code || String(e);
+    }
+}
+
 export async function signOut() {
     if (unwatch) { unwatch(); unwatch = null; }
     // this device stops getting the account's reminders
