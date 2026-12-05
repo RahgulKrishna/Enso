@@ -88,6 +88,10 @@ public sealed class FakeCloud : ICloud
         return Task.CompletedTask;
     }
 
+    public long? LastReminderMs { get; set; }
+
+    public Task<long?> LastReminderAsync() => Task.FromResult(LastReminderMs);
+
     public int TestNotifications { get; private set; }
 
     public Task<string> TestNotificationAsync()

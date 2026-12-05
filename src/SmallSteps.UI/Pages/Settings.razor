@@ -58,15 +58,11 @@ else if (Sync.User is null)
         <button type="button" class="it test-notify" @onclick="TestNotificationAsync" disabled="@testing">
             <span class="it-left"><Icon Name="bell" Size="18" /> @(testing ? "Sending…" : "Send a test notification")</span><span class="chev">›</span>
         </button>
-        <a class="it get-sound" href="sounds/enso-bell.wav" download="Enso bell.wav">
-            <span class="it-left"><Icon Name="bell" Size="18" /> Get the Ensō sound</span><span class="chev">›</span>
-        </a>
+        <div class="it muted last-reminder">
+            <span class="it-left">Last reminder here</span><span>@LastReminderText</span>
+        </div>
     }
 </div>
-@if (Reminders.Status == ReminderStatus.On)
-{
-    <p class="note">For Ensō's own bell sound: download it here, then on your phone open Settings → Apps → Ensō → Notifications → Sound, and choose "Enso bell".</p>
-}
 @if (testMessage is not null)
 {
     <p class="note @(testOk ? "" : "err")" role="status">@testMessage</p>
@@ -153,7 +149,7 @@ else if (Sync.User is null)
     </div>
 }
 
-<p class="foot">Ensō · version 0.8 · @(Sync.User is null ? "Your data is stored only in this browser." : "Saved in this browser and your Google account.")</p>
+<p class="foot">Ensō · version 0.9 · @(Sync.User is null ? "Your data is stored only in this browser." : "Saved in this browser and your Google account.")</p>
 
 @code {
     private enum Confirm { None, Sample, Erase, SignOut }
@@ -166,6 +162,19 @@ else if (Sync.User is null)
 
     private bool CanToggleReminders => Reminders.SignedIn
         && Reminders.Status is ReminderStatus.On or ReminderStatus.Off or ReminderStatus.Failed;
+
+    private string LastReminderText
+    {
+        get
+        {
+            if (Reminders.LastReceived is not { } at)
+                return "none yet";
+            var local = at.ToLocalTime();
+            var today = DateTime.Now.Date;
+            var day = local.Date == today ? "today" : local.Date == today.AddDays(-1) ? "yesterday" : local.ToString("d MMM", CultureInfo.InvariantCulture);
+            return $"{day}, {local.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
+        }
+    }
 
     private bool ReminderProblem => Reminders.Status is ReminderStatus.Blocked or ReminderStatus.Failed;
 

@@ -12,15 +12,23 @@ self.addEventListener('push', event => {
     const data = payload.data || {};
     const shown = payload.notification || {};
     const title = data.title || shown.title || 'Ensō';
-    event.waitUntil(self.registration.showNotification(title, {
-        body: data.body || shown.body || '',
-        icon: 'icon-192.png',
-        tag: data.tag || 'enso',          // a newer reminder for the same habit replaces the older one
-        renotify: true,
-        vibrate: [120, 80, 120, 80, 360],   // Ensō's own pattern: two taps and a long one (Android)
-        data: { url: data.url || '/' },
-    }));
+    event.waitUntil(Promise.all([
+        self.registration.showNotification(title, {
+            body: data.body || shown.body || '',
+            icon: 'icon-192.png',
+            tag: data.tag || 'enso',          // a newer reminder for the same habit replaces the older one
+            renotify: true,
+            vibrate: [120, 80, 120, 80, 360],   // Ensō's own pattern: two taps and a long one (Android)
+            data: { url: data.url || '/' },
+        }),
+        // Settings shows "Last reminder here", so it's easy to tell whether reminders reach this device
+        caches.open(LAST_PUSH_CACHE)
+            .then(cache => cache.put(LAST_PUSH_KEY, new Response(String(Date.now()))))
+            .catch(() => { }),
+    ]));
 });
+
+const LAST_PUSH_CACHE = 'enso-meta', LAST_PUSH_KEY = '/__enso/last-reminder';
 
 self.addEventListener('notificationclick', event => {
     event.notification.close();

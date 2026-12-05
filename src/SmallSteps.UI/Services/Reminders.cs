@@ -44,9 +44,18 @@ public sealed class Reminders
 
     public bool SignedIn => _sync.User is not null;
 
+    /// <summary>When the last reminder from the server reached this device (written by the service worker).</summary>
+    public DateTimeOffset? LastReceived { get; private set; }
+
     /// <summary>Reads the current state; when on, re-saves the token so it stays fresh (tokens rotate, people travel).</summary>
     public async Task RefreshAsync()
     {
+        try
+        {
+            var ms = await _cloud.LastReminderAsync();
+            LastReceived = ms is > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms.Value) : null;
+        }
+        catch (Exception) { LastReceived = null; }
         Status = await CallAsync(() => _cloud.RemindersStatusAsync());
         if (Status == ReminderStatus.On && _sync.User is { } user)
             Status = await CallAsync(() => _cloud.EnableRemindersAsync(user.Uid, ask: false));

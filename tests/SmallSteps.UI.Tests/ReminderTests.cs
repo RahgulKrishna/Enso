@@ -96,11 +96,33 @@ public class RemindersSettingTests : AppTestContext
         await Reminders.TurnOnAsync();
         var cut = Render<Settings>();
 
-        Assert.Equal("sounds/enso-bell.wav", cut.Find("a.get-sound").GetAttribute("href"));
         cut.Find("button.test-notify").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Sent. If you don't see it", cut.Markup));
         Assert.Equal(1, Cloud.TestNotifications);
+    }
+
+    [Fact]
+    public async Task Settings_shows_when_the_last_reminder_arrived()
+    {
+        await Sync.SignInAsync();
+        await Reminders.TurnOnAsync();
+        Cloud.LastReminderMs = new DateTimeOffset(DateTime.Today.AddHours(19).AddMinutes(30)).ToUnixTimeMilliseconds();
+
+        var cut = Render<Settings>();
+
+        cut.WaitForAssertion(() => Assert.Contains("today, 7:30 PM", cut.Find(".last-reminder").TextContent));
+    }
+
+    [Fact]
+    public async Task Settings_says_no_reminder_has_arrived_yet()
+    {
+        await Sync.SignInAsync();
+        await Reminders.TurnOnAsync();
+
+        var cut = Render<Settings>();
+
+        cut.WaitForAssertion(() => Assert.Contains("none yet", cut.Find(".last-reminder").TextContent));
     }
 
     [Fact]

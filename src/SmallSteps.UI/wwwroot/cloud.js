@@ -179,3 +179,14 @@ export async function testNotification() {
         return String(error?.message || error);
     }
 }
+
+// When a reminder last reached this device: sw-push.js writes it on every push.
+export async function lastReminder() {
+    try {
+        const response = await caches.match('/__enso/last-reminder', { cacheName: 'enso-meta' });
+        const ms = response ? Number(await response.text()) : 0;
+        return ms > 0 ? ms : null;
+    } catch {
+        return null;
+    }
+}
