@@ -159,17 +159,20 @@
                 <span class="stage-note">The number is your streak: days in a row. Rest days keep it going.</span>
             </div>
         </div>
-        <div class="badges">
-            @foreach (var m in Milestones.All)
-            {
-                var earned = best >= m.Days;
-                <div class="bd @(earned ? "" : "locked")">
-                    <Badge Milestone="m" Size="56" Locked="!earned" />
-                    <span class="bd-name">@m.Name</span>
-                    <span class="bd-sub">@(earned ? m.Rank : $"{m.Days} days")</span>
-                </div>
-            }
-        </div>
+        @if (Milestones.All.Where(m => best >= m.Days).ToList() is { Count: > 0 } won)
+        {
+            <div class="badges">
+                @foreach (var m in won)
+                {
+                    <div class="bd">
+                        <Badge Milestone="m" Size="56" />
+                        <span class="bd-name">@m.Name</span>
+                        <span class="bd-sub">@m.Rank</span>
+                    </div>
+                }
+            </div>
+        }
+        <a class="all-badges" href="badges">All badges and levels <span class="chev">›</span></a>
 
         <a class="handle" href="@($"habit/{habit.Id}#summary")">
             <Icon Name="chevron-up" Size="18" Stroke="2.25" />

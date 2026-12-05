@@ -64,7 +64,7 @@
             leaving = true;
             if (!Store.Onboarded)
                 await Store.CompleteOnboardingAsync();
-            Nav.NavigateTo(Store.Active.Count == 0 ? "habit/new" : "", replace: true);
+            Nav.NavigateTo("", replace: true); // Today offers Add a habit and sample habits
             return;
         }
         StateHasChanged();
@@ -73,7 +73,7 @@
     private async Task StartAsync()
     {
         await Store.CompleteOnboardingAsync(name);
-        Nav.NavigateTo(Store.Active.Count == 0 ? "habit/new" : "");
+        Nav.NavigateTo("");
     }
 
     private async Task SampleAsync()

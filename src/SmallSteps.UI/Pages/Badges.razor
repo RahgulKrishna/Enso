@@ -1,0 +1,72 @@
+@page "/badges"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+@inject IJSRuntime JS
+
+<PageTitle>Badges · Ensō</PageTitle>
+
+<nav class="nav">
+    <button type="button" class="nav-link back" @onclick="BackAsync"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
+</nav>
+
+<h1 class="large-title">Badges</h1>
+
+<section class="intro">
+    <p>Your <strong>streak</strong> is the number of days in a row you've done a habit. It shows in the ring next to the habit's name.</p>
+    <p>The ring fills in the colour of the badge you're working towards. Reach it and the badge is yours; the ring takes that badge's colour and starts filling towards the next one.</p>
+    <p>Missed a day? The streak starts again. Take a <strong>rest day</strong> (one a week) and it keeps going.</p>
+</section>
+
+<p class="gt">Ranks</p>
+<div class="ranks">
+    @foreach (var (rank, meaning) in Ranks)
+    {
+        <div class="rank"><span class="rank-name">@rank</span><span class="rank-sub">@meaning</span></div>
+    }
+</div>
+
+<p class="gt">The eight badges</p>
+<ul class="list">
+    @foreach (var m in Milestones.All)
+    {
+        var by = EarnedBy(m);
+        <li class="item">
+            <Badge Milestone="m" Size="52" />
+            <span class="item-text">
+                <span class="item-name">@m.Name <span class="days">@m.Days days</span></span>
+                <span class="item-sub">@m.Rank rank · @m.ColorName colour</span>
+                @if (by.Count > 0)
+                {
+                    <span class="item-won">Earned: @string.Join(", ", by)</span>
+                }
+            </span>
+        </li>
+    }
+</ul>
+
+@code {
+    private static readonly (string Rank, string Meaning)[] Ranks =
+    [
+        ("Ume", "plum blossom · the first steps"),
+        ("Take", "bamboo · bends, doesn't break"),
+        ("Matsu", "pine · green all year"),
+        ("Kin", "gold · rare"),
+        ("Kiwami", "the summit · a full year"),
+    ];
+
+    private List<string> EarnedBy(Milestone m) =>
+        Store.Active.Where(h => Store.BestStreak(h) >= m.Days).Select(h => h.Name).ToList();
+
+    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += OnChanged;
+        await Store.EnsureLoadedAsync();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

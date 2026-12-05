@@ -19,6 +19,9 @@
     color-scheme: light dark;
 }
 
+/* no blue flash over whatever is tapped (Android web views); pressed states are styled per control */
+* { -webkit-tap-highlight-color: transparent; }
+
 /* Dark: follows the phone unless the user picked Light or Dark in Settings (data-theme on <html>). */
 :root[data-theme="dark"] {
     --bg: #000000;

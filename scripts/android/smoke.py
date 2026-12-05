@@ -164,8 +164,8 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
         time.sleep(1)
         tap("Get started")
-        found, xml = wait_for("New habit", "Today", "Something went wrong", seconds=30)
-        step("Get started opens New habit", found == "New habit", xml)
+        found, xml = wait_for("Start your first habit", "New habit", "Something went wrong", seconds=30)
+        step("Get started opens Today", found == "Start your first habit", xml)
 
 
         # the app opened again later should skip the welcome
@@ -173,7 +173,7 @@ if found in ("Use without an account", "Continue with Google"):
         time.sleep(2)
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
-        step("Opened again skips the welcome", found in ("Today", "New habit"), xml)
+        step("Opened again skips the welcome", found == "Today", xml)
 
         tap("Settings", xml)
         found, xml = wait_for("Appearance", "Something went wrong", seconds=20)
@@ -184,6 +184,18 @@ if found in ("Use without an account", "Continue with Google"):
             time.sleep(2)
             xml = screen()
         step("Settings: switch theme to Light and Dark", found == "Appearance", xml)
+
+        # Settings → Badges and levels, then the phone's back button returns to Settings
+        tap("Settings")
+        found, xml = wait_for("Badges and levels", "Something went wrong", seconds=20)
+        if found == "Badges and levels":
+            tap("Badges and levels", xml)
+            found, xml = wait_for("The eight badges", "Something went wrong", seconds=20)
+        step("Badges page from Settings", found == "The eight badges", xml)
+
+        adb("shell", "input", "keyevent", "4")  # the phone's back button
+        found, xml = wait_for("Appearance", "Something went wrong", seconds=15)
+        step("Back button returns to Settings", found == "Appearance", xml)
 
 errors = app_errors()
 js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]

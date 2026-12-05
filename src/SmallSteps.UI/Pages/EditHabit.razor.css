@@ -97,6 +97,7 @@
     overflow-x: auto;
     margin: 0 -20px;
     padding: 2px 20px 6px;
+    scroll-padding-inline: 20px; /* snapping keeps the first item off the screen edge */
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;

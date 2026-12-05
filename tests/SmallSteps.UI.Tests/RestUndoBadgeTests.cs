@@ -198,14 +198,32 @@ public class BadgeTests : AppTestContext
     }
 
     [Fact]
-    public async Task Habit_page_shows_all_badges_locked_at_first()
+    public async Task Habit_page_shows_the_stage_and_links_to_all_badges()
     {
         var h = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
         var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
 
-        Assert.Equal(8, cut.FindAll(".bd").Count);
-        Assert.Equal(8, cut.FindAll(".bd.locked").Count);
+        Assert.Empty(cut.FindAll(".bd")); // nothing earned yet: no row of greyed-out badges
         Assert.Contains("7 more days to Seed", cut.Markup);
         Assert.Contains("0 of 8 earned", cut.Markup);
+        Assert.Equal("badges", cut.Find("a.all-badges").GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task Badges_page_explains_every_badge_and_who_earned_it()
+    {
+        var h = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+        var data = HabitStore.Parse(Store.ExportJson())!;
+        data.Habits.Single().CreatedOn = Store.Today.AddDays(-7).ToString("yyyy-MM-dd");
+        await Store.ReplaceAsync(data);
+        for (var d = 0; d <= 7; d++)
+            await Store.SetCountAsync(h.Id, Store.Today.AddDays(-d), 1);
+
+        var cut = Render<Badges>();
+
+        Assert.Equal(8, cut.FindAll("li.item").Count);
+        Assert.Contains("Kiwami", cut.Markup);
+        Assert.Contains("Earned: Walk", cut.FindAll("li.item")[0].TextContent);   // Seed, 7 days
+        Assert.DoesNotContain("Earned", cut.FindAll("li.item")[1].TextContent); // Root, 21 days
     }
 }
