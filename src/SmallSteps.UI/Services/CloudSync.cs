@@ -60,13 +60,19 @@ public sealed class CloudSync
     private async Task StartAsync()
     {
         await _store.EnsureLoadedAsync();
-        Available = await _cloud.StartAsync();
+        Available = _cloud.CanSignIn && await _cloud.StartAsync();
         Changed?.Invoke();
     }
 
     public async Task SignInAsync()
     {
         Error = null;
+        if (!_cloud.CanSignIn)
+        {
+            Error = "Google sign-in is coming to the Ensō app in the next update. For now, use it without an account.";
+            Changed?.Invoke();
+            return;
+        }
         await EnsureStartedAsync();
         if (!Available)
         {

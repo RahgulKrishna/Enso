@@ -23,7 +23,8 @@ public static class MauiProgram
             ProjectId: "small-steps-dea12",
             StorageBucket: "small-steps-dea12.firebasestorage.app",
             MessagingSenderId: "714914329606",
-            AppId: "1:714914329606:web:16ec6e7529a2224bc6ff87"));
+            AppId: "1:714914329606:web:16ec6e7529a2224bc6ff87",
+            WebSignIn: false)); // Google blocks web sign-in inside apps; native sign-in comes next
         builder.Services.AddSingleton<ICloud, JsCloud>();
         builder.Services.AddSingleton<CloudSync>();
         builder.Services.AddSingleton<Reminders>();

@@ -15,6 +15,17 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
     <link rel="stylesheet" href="_content/SmallSteps.UI/app.css" />
     <link rel="stylesheet" href="SmallSteps.Mobile.styles.css" />
+    <style>
+        /* In the app the phone is busy starting .NET while this shows, and the brush-stroke mask redraws on the
+           main thread, so it stutters. A whole ensō turning slowly runs on the GPU and stays smooth. */
+        .boot-stroke { animation: none; stroke-dasharray: 101 0; }
+        .boot-enso { animation: boot-turn 2.4s linear infinite; will-change: transform; }
+        @keyframes boot-turn { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .boot-enso { animation: none; } }
+        .app-error { padding: 32px var(--gutter); display: flex; flex-direction: column; gap: 14px; }
+        .app-error pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; color: var(--sub);
+            background: var(--fill-1, rgba(127,127,127,.12)); padding: 12px; border-radius: 12px; max-height: 50vh; overflow: auto; }
+    </style>
     <script>
         // Apply the saved Light/Dark choice before anything paints.
         (function () {

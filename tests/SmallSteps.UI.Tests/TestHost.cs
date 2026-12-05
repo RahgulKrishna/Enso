@@ -29,6 +29,7 @@ public sealed class FakeCloud : ICloud
     public CloudUser? Account { get; set; } = new("uid-1", "Rahgul Kumar", "r@example.com", null);
     public string SignInResult { get; set; } = "ok";
     public bool Online { get; set; } = true;
+    public bool CanSignIn { get; set; } = true;
     public bool SignedOut { get; private set; }
 
     public event Func<CloudUser?, Task>? UserChanged;

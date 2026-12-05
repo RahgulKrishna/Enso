@@ -1,7 +1,39 @@
-<Router AppAssembly="@typeof(MauiProgram).Assembly"
-        AdditionalAssemblies="new[] { typeof(SmallSteps.UI.Layout.AppLayout).Assembly }">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(AppLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-</Router>
+@inject NavigationManager Nav
+
+@* If a screen fails, show what went wrong (so it can be reported) instead of only "Something went wrong". *@
+<ErrorBoundary @ref="boundary">
+    <ChildContent>
+        <Router AppAssembly="@typeof(MauiProgram).Assembly"
+                AdditionalAssemblies="new[] { typeof(SmallSteps.UI.Layout.AppLayout).Assembly }">
+            <Found Context="routeData">
+                <RouteView RouteData="@routeData" DefaultLayout="@typeof(AppLayout)" />
+                <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+            </Found>
+        </Router>
+    </ChildContent>
+    <ErrorContent Context="error">
+        <div class="app-error" role="alert">
+            <h1 class="title">Something went wrong</h1>
+            <p>Take a screenshot of this and send it, then tap Try again.</p>
+            <pre>@Describe(error)</pre>
+            <button type="button" class="btn btn-dark" @onclick="Recover">Try again</button>
+        </div>
+    </ErrorContent>
+</ErrorBoundary>
+
+@code {
+    private ErrorBoundary? boundary;
+
+    private static string Describe(Exception error)
+    {
+        var lines = (error.StackTrace ?? "").Split('\n').Where(l => l.Contains("SmallSteps")).Take(6);
+        var inner = error.InnerException is { } i ? $"\n← {i.GetType().Name}: {i.Message}" : "";
+        return $"{error.GetType().Name}: {error.Message}{inner}\n\n{string.Join('\n', lines.Select(l => l.Trim()))}";
+    }
+
+    private void Recover()
+    {
+        boundary?.Recover();
+        Nav.NavigateTo("", replace: true);
+    }
+}

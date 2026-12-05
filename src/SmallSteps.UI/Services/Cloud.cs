@@ -13,9 +13,12 @@ public sealed record CloudUser(string Uid, string? Name, string? Email, string? 
 
 /// <summary>Firebase web app settings (from the Firebase console). Not secret: access is enforced by Firestore rules.</summary>
 /// <param name="VapidKey">Cloud Messaging "Web Push certificate" public key; reminders stay off until it is set.</param>
+/// <param name="WebSignIn">Google sign-in through the Firebase web SDK. False in the Android app, where Google blocks
+/// sign-in inside an app's web view; the app gets native sign-in instead.</param>
 public sealed record FirebaseSettings(
     string ApiKey, string AuthDomain, string ProjectId, string StorageBucket, string MessagingSenderId, string AppId,
-    string? VapidKey = null);
+    string? VapidKey = null,
+    [property: JsonIgnore] bool WebSignIn = true);
 
 /// <summary>Sign-in and cloud storage. Swapped for a fake in tests.</summary>
 public interface ICloud
@@ -28,6 +31,9 @@ public interface ICloud
 
     /// <summary>Raised when a save reached the server (true) or failed (false).</summary>
     event Action<bool>? Saved;
+
+    /// <summary>False where Google sign-in can't work yet (the Android app): the app then runs on device data only.</summary>
+    bool CanSignIn => true;
 
     /// <summary>Loads the Firebase SDK and restores any previous sign-in. False when it could not start (offline).</summary>
     Task<bool> StartAsync();
@@ -63,6 +69,8 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, 
 {
     private Task<IJSObjectReference>? _module;
     private DotNetObjectReference<JsCloud>? _self;
+
+    public bool CanSignIn => settings.WebSignIn;
 
     public event Func<CloudUser?, Task>? UserChanged;
     public event Func<string, Task>? RemoteChanged;

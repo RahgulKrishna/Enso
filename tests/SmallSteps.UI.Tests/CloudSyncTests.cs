@@ -67,6 +67,18 @@ public class BackupTests : AppTestContext
 
 public class CloudSyncTests : AppTestContext
 {
+    [Fact]
+    public async Task Where_sign_in_cant_work_the_app_says_so_and_stays_on_the_device()
+    {
+        Cloud.CanSignIn = false; // the Android app, until native Google sign-in
+
+        await Sync.SignInAsync();
+
+        Assert.Null(Sync.User);
+        Assert.False(Sync.Available);
+        Assert.Contains("next update", Sync.Error);
+    }
+
     public CloudSyncTests() : base(withSamples: false) { }
 
     private static string AccountWith(params string[] names)
