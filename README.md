@@ -1,6 +1,6 @@
 # Ensō
 
-*Small steps, full circle.* A calm, monochrome habit tracker. Ensō (円相) is the Zen circle painted in one brush stroke.
+*Small steps, full circle.* A calm, monochrome habit tracker. **Live: https://enso-gray.vercel.app** Ensō (円相) is the Zen circle painted in one brush stroke.
 The code still uses the working name `SmallSteps` for projects and namespaces.
 
 A calm, monochrome habit tracker. One tap a day.
@@ -92,7 +92,7 @@ Vercel builds and hosts the app straight from GitHub. Its build machines have no
 One-time setup:
 1. Sign in at vercel.com with GitHub.
 2. **Add New → Project →** import this repository. The settings come from `vercel.json`, so just press **Deploy**.
-3. Add the Vercel domain (e.g. `enso.vercel.app`) in Firebase → Authentication → Settings → **Authorized domains**.
+3. Add the Vercel domain (this project: `enso-gray.vercel.app`) in Firebase → Authentication → Settings → **Authorized domains**.
 
 After that every push to `main` goes live, and every pull request gets its own preview link.
 GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every push and pull request.
