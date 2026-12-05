@@ -1,0 +1,87 @@
+@page "/welcome"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+@inject CloudSync Sync
+@inject NavigationManager Nav
+
+<PageTitle>Ensō</PageTitle>
+
+<div class="welcome">
+    <div class="hero">
+        <div class="mark"><Logo Size="88" /></div>
+        <h1 class="hero-title">Ensō</h1>
+        <p class="hero-tag">Small steps, full circle.</p>
+        <p class="hero-sub">Build the habits that matter.<br />One tap a day.</p>
+    </div>
+
+    @if (!local)
+    {
+        <button type="button" class="btn btn-dark google" @onclick="GoogleAsync" disabled="@Busy">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1 .7-2.4 1.1-4 1.1-3.1 0-5.7-2.1-6.7-4.9H1.3v3.1A12 12 0 0 0 12 24z" />
+                <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z" />
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z" />
+            </svg>
+            @(Busy ? "Signing in…" : "Continue with Google")
+        </button>
+        <button type="button" class="btn btn-plain" @onclick="() => local = true">Use without an account</button>
+        @if (Sync.Error is { } error)
+        {
+            <p class="err" role="alert">@error</p>
+        }
+        <p class="fine">Sign in to keep your habits safe and get them back on any device.</p>
+    }
+    else
+    {
+        <label class="name-field">
+            <span>What should we call you?</span>
+            <input @bind="name" maxlength="24" placeholder="Your first name" autocomplete="given-name" />
+        </label>
+        <button type="button" class="btn btn-dark" @onclick="StartAsync">Get started</button>
+        <button type="button" class="btn btn-plain" @onclick="SampleAsync">Explore with sample habits</button>
+        <p class="fine">Saved on this device. You can sign in with Google later in Settings.</p>
+    }
+</div>
+
+@code {
+    private string? name;
+    private bool local;
+    private bool leaving;
+
+    private bool Busy => Sync.State == SyncState.Connecting;
+
+    protected override void OnInitialized() => Sync.Changed += OnSyncChanged;
+
+    private Task GoogleAsync() => Sync.SignInAsync();
+
+    // Once the account's habits are on this device, go straight in.
+    private void OnSyncChanged() => InvokeAsync(async () =>
+    {
+        if (!leaving && Sync.User is not null && Sync.State is SyncState.Synced or SyncState.Offline or SyncState.Saving)
+        {
+            leaving = true;
+            if (!Store.Onboarded)
+                await Store.CompleteOnboardingAsync();
+            Nav.NavigateTo(Store.Active.Count == 0 ? "habit/new" : "", replace: true);
+            return;
+        }
+        StateHasChanged();
+    });
+
+    private async Task StartAsync()
+    {
+        await Store.CompleteOnboardingAsync(name);
+        Nav.NavigateTo(Store.Active.Count == 0 ? "habit/new" : "");
+    }
+
+    private async Task SampleAsync()
+    {
+        await Store.CompleteOnboardingAsync(name);
+        await Store.LoadSampleAsync();
+        Nav.NavigateTo("");
+    }
+
+    public void Dispose() => Sync.Changed -= OnSyncChanged;
+}

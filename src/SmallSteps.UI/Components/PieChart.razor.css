@@ -1,0 +1,62 @@
+.pie-wrap {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.pie {
+    width: 128px;
+    height: 128px;
+    flex: none;
+}
+
+.slice {
+    fill: var(--text);
+    stroke: var(--bg);
+    stroke-width: .025;
+}
+
+.legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.sw {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--text);
+    flex: none;
+}
+
+.ln {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lp {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-empty {
+    font-size: 14px;
+    color: var(--sub);
+    margin: 4px 0;
+}

@@ -1,0 +1,73 @@
+<div class="row @(Done ? "done" : "") @(Count > 0 && !Done ? "partial" : "") @(Reordering ? "reordering" : "")" data-id="@Habit.Id">
+    @if (Reordering)
+    {
+        <div class="main">
+            <span class="tile"><Icon Name="@Habit.Icon" /></span>
+            <span class="meta"><span class="name">@Habit.Name</span></span>
+        </div>
+        <button type="button" class="grip" aria-label="@($"Move {Habit.Name}. Drag, or use the arrow keys")">
+            <Icon Name="grip" Size="20" Stroke="2.5" />
+        </button>
+    }
+    else
+    {
+        <a class="main" href="@($"habit/{Habit.Id}")">
+            <span class="tile"><Icon Name="@Habit.Icon" /></span>
+            <span class="meta">
+                <span class="name">@Habit.Name</span>
+                @if (!string.IsNullOrEmpty(Hint))
+                {
+                    <span class="hint">@Hint</span>
+                }
+            </span>
+        </a>
+        <button type="button" class="tick" aria-pressed="@(Done ? "true" : "false")" aria-label="@AriaLabel" @onclick="OnToggle">
+            @if (Habit.IsCounted)
+            {
+                <span class="ring">
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                        <circle class="track" cx="16" cy="16" r="@R" />
+                        <circle class="fill" cx="16" cy="16" r="@R" stroke-dasharray="@Dash" />
+                    </svg>
+                    @if (Done)
+                    {
+                        <Icon Name="check" Size="15" Stroke="3" />
+                    }
+                    else
+                    {
+                        <span class="n">@Count</span>
+                    }
+                </span>
+            }
+            else
+            {
+                <span class="circle"><Icon Name="check" Size="15" Stroke="3" /></span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    private const double R = 14;
+    private static readonly double Circumference = 2 * Math.PI * R;
+
+    [Parameter, EditorRequired] public Habit Habit { get; set; } = default!;
+    [Parameter] public bool Done { get; set; }
+    [Parameter] public int Count { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public bool Reordering { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    private string Dash
+    {
+        get
+        {
+            var part = Math.Clamp((double)Count / Habit.Target, 0, 1) * Circumference;
+            return string.Create(CultureInfo.InvariantCulture, $"{part:0.##} {Circumference:0.##}");
+        }
+    }
+
+    private string AriaLabel => Habit.IsCounted
+        ? $"{Habit.Name}, {Count} of {Habit.GoalText}{(Done ? ", done" : ". Tap to add one")}"
+        : $"{Habit.Name}, {(Done ? "done" : "not done")}";
+}

@@ -1,0 +1,59 @@
+@* Completion over time. Monochrome: one line, a soft area under it, gridlines at 0/50/100%. *@
+@if (Points.Count == 0)
+{
+    <p class="chart-empty">Check in for a few days to see a trend.</p>
+}
+else
+{
+    <figure class="line-chart">
+        <svg viewBox="0 0 @W @H" role="img" aria-label="@AriaText" preserveAspectRatio="none">
+            @foreach (var g in new[] { 0, 50, 100 })
+            {
+                <line class="grid" x1="@Pad" x2="@(W - Pad)" y1="@Fmt(Y(g))" y2="@Fmt(Y(g))" />
+            }
+            @if (Points.Count > 1)
+            {
+                <path class="area" d="@AreaPath" />
+                <path class="line" d="@LinePath" vector-effect="non-scaling-stroke" />
+            }
+            <circle class="dot" cx="@Fmt(X(Points.Count - 1))" cy="@Fmt(Y(Pct(Points[^1])))" r="3.5" />
+        </svg>
+        <div class="axis-y"><span>100%</span><span>50%</span><span>0%</span></div>
+        <figcaption class="axis-x">
+            <span>@Points[0].Day.ToString("d MMM", Culture)</span>
+            <span>@(Caption ?? (Weekly ? "Weekly average" : "Daily"))</span>
+            <span>@Points[^1].Day.ToString("d MMM", Culture)</span>
+        </figcaption>
+    </figure>
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    private const double W = 320, H = 130, Pad = 4, Top = 8, Bottom = 8;
+
+    [Parameter, EditorRequired] public IReadOnlyList<DayResult> Points { get; set; } = [];
+    [Parameter] public bool Weekly { get; set; }
+    [Parameter] public string? Caption { get; set; }
+
+    private static double Pct(DayResult d) => d.Tally.Scheduled == 0 ? 0 : 100.0 * d.Tally.Credit / d.Tally.Scheduled;
+
+    private double X(int i) => Points.Count == 1 ? W / 2 : Pad + i * (W - 2 * Pad) / (Points.Count - 1);
+
+    private static double Y(double pct) => Top + (100 - pct) / 100 * (H - Top - Bottom);
+
+    private static string Fmt(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string LinePath => "M" + string.Join(" L", Points.Select((p, i) => $"{Fmt(X(i))},{Fmt(Y(Pct(p)))}"));
+
+    private string AreaPath => $"{LinePath} L{Fmt(X(Points.Count - 1))},{Fmt(Y(0))} L{Fmt(X(0))},{Fmt(Y(0))} Z";
+
+    private string AriaText
+    {
+        get
+        {
+            var first = (int)Math.Round(Pct(Points[0]));
+            var last = (int)Math.Round(Pct(Points[^1]));
+            return $"Completion trend, from {first}% to {last}% over {Points.Count} {(Weekly ? "weeks" : "days")}";
+        }
+    }
+}

@@ -1,0 +1,17 @@
+@* A single-value ring, e.g. 78% completion. *@
+<span class="donut" style="width:@(Size)px;height:@(Size)px" role="img" aria-label="@(Percent is { } p ? $"{p}% complete" : "No data")">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="track" cx="18" cy="18" r="15.9155" />
+        <circle class="fill" cx="18" cy="18" r="15.9155" stroke-dasharray="@($"{Percent ?? 0} 100")" />
+    </svg>
+    @if (ShowLabel)
+    {
+        <span class="label">@(Percent is { } v ? $"{v}%" : "–")</span>
+    }
+</span>
+
+@code {
+    [Parameter] public int? Percent { get; set; }
+    [Parameter] public int Size { get; set; } = 96;
+    [Parameter] public bool ShowLabel { get; set; } = true;
+}

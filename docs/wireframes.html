@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit tracker — wireframes v3 (icons + summary)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --fill: #f4f4f5; --fill-2: #e8e8ea; --text: #0a0a0a; --sub: #86868b;
+    --faint: #c7c7cc; --line: #ececee; --danger: #d70015; --up: #1d7f45; --down: #b42318;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f0f0f2; color: var(--text); padding: 40px 28px 72px; }
+  .page { max-width: 1120px; margin: 0 auto 32px; }
+  .page h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 6px; }
+  .page p { margin: 0; color: var(--sub); font-size: 15px; }
+  .board { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 36px 32px; }
+  .wrap { display: flex; flex-direction: column; gap: 12px; }
+  .label { font-size: 13px; color: var(--sub); }
+  .label b { color: var(--text); font-weight: 600; }
+
+  .phone { width: 320px; height: 680px; background: var(--bg); border-radius: 44px; border: 10px solid #0a0a0a;
+           overflow: hidden; display: flex; flex-direction: column; }
+  .status { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 4px 26px 0; font-size: 13px; font-weight: 600; }
+  .screen { flex: 1; min-height: 0; padding: 6px 20px 0; display: flex; flex-direction: column; overflow: hidden; }
+  .screen.scroll { overflow-y: auto; scrollbar-width: none; padding-bottom: 20px; }
+  .screen.scroll::-webkit-scrollbar { display: none; }
+
+  svg.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .tile { width: 46px; height: 46px; border-radius: 13px; background: var(--fill); display: grid; place-items: center; flex: none; color: var(--text); }
+  .eyebrow svg.ic { width: 14px; height: 14px; stroke-width: 2; }
+  .tile.sm { width: 30px; height: 30px; border-radius: 9px; }
+  .tile.sm svg.ic { width: 16px; height: 16px; }
+  .tile.lg { width: 64px; height: 64px; border-radius: 18px; }
+  .tile.lg svg.ic { width: 30px; height: 30px; stroke-width: 1.6; }
+  .tile.xl { width: 76px; height: 76px; border-radius: 22px; }
+  .tile.xl svg.ic { width: 36px; height: 36px; stroke-width: 1.5; }
+
+  .eyebrow { font-size: 13px; color: var(--sub); font-weight: 500; margin: 0; }
+  .large { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 2px 0 0; }
+  .title { font-size: 17px; font-weight: 600; margin: 0; }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-bottom: 6px; font-size: 17px; }
+  .nav .sub { color: var(--sub); }
+  .round { width: 34px; height: 34px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; }
+  .round svg.ic { width: 18px; height: 18px; stroke-width: 2; }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 18px 0 14px; text-align: center; }
+  .week .d { font-size: 11px; color: var(--sub); font-weight: 500; }
+  .week .n { width: 32px; height: 32px; margin: 6px auto 0; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 500; }
+  .week .n.on { background: var(--text); color: #fff; font-weight: 600; }
+  .week .n.fut { color: var(--faint); }
+  .week .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text); margin: 4px auto 0; }
+  .week .dot.off { background: transparent; }
+
+  .count { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; }
+  .count .big { font-size: 15px; font-weight: 600; }
+  .count .small { font-size: 13px; color: var(--sub); }
+
+  .row { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .row:last-child { border-bottom: none; }
+  .meta { flex: 1; min-width: 0; }
+  .name { font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+  .hint { font-size: 13px; color: var(--sub); margin-top: 1px; }
+  .tick { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--faint); display: grid; place-items: center; color: transparent; transition: all .18s ease; flex: none; }
+  .tick svg.ic { width: 15px; height: 15px; stroke-width: 3; }
+  .row.done .tick { background: var(--text); border-color: var(--text); color: #fff; }
+  .row.done .tile { background: var(--text); color: #fff; }
+  .row.done .name { color: var(--sub); }
+
+  .tabbar { height: 82px; flex: none; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 9px; background: #fff; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 500; color: var(--faint); }
+  .tab.on { color: var(--text); }
+
+  .btn { height: 52px; border-radius: 14px; border: none; font: inherit; font-size: 17px; font-weight: 600; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+  .btn.dark { background: var(--text); color: #fff; }
+  .btn.plain { background: transparent; color: var(--text); font-weight: 500; }
+  .btn.red { background: transparent; color: var(--danger); font-weight: 500; }
+  .g { width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #0a0a0a; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+
+  .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .cluster { display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; margin-bottom: 34px; }
+  .cluster .tile.k { background: var(--text); color: #fff; }
+  .fine { font-size: 12px; color: var(--sub); text-align: center; margin: 6px 0 26px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stats > div { padding: 13px 0; text-align: center; }
+  .stats > div + div { border-left: 1px solid var(--line); }
+  .stats .v { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .stats .v small { font-size: 13px; color: var(--sub); font-weight: 500; }
+  .stats .k { font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .section { font-size: 13px; color: var(--sub); font-weight: 500; margin: 22px 0 10px; display: flex; justify-content: space-between; }
+  .dots { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+  .dots i { aspect-ratio: 1; border-radius: 50%; background: var(--fill-2); }
+  .dots i.on { background: var(--text); }
+  .dots i.skip { background: transparent; border: 1px dashed var(--faint); }
+
+  .field { margin-bottom: 22px; }
+  .field .lab { font-size: 13px; color: var(--sub); font-weight: 500; margin-bottom: 8px; }
+  .input { height: 50px; border-radius: 12px; background: var(--fill); padding: 0 14px; display: flex; align-items: center; font-size: 17px; }
+  .caret { width: 2px; height: 20px; background: var(--text); margin-left: 1px; }
+  .picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .picker span { aspect-ratio: 1; border-radius: 12px; background: var(--fill); display: grid; place-items: center; cursor: pointer; color: var(--text); }
+  .picker span.on { background: var(--text); color: #fff; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .days span { height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--fill); color: var(--sub); }
+  .days span.on { background: var(--text); color: #fff; }
+
+  /* Summary */
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--fill); border-radius: 10px; padding: 3px; margin: 16px 0 18px; }
+  .seg button { height: 30px; border: none; background: transparent; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .headline { display: flex; align-items: flex-end; justify-content: space-between; margin: 4px 0 18px; }
+  .pct { font-size: 60px; font-weight: 700; letter-spacing: -0.045em; line-height: .95; }
+  .pct-k { font-size: 13px; color: var(--sub); margin-top: 6px; }
+  .delta { font-size: 13px; font-weight: 600; padding: 5px 9px; border-radius: 8px; background: var(--fill); white-space: nowrap; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); }
+  .insights { margin-top: 6px; }
+  .ins { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .ins:last-child { border-bottom: none; }
+  .ins .k { color: var(--sub); width: 86px; flex: none; }
+  .ins .v { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .hb { display: grid; grid-template-columns: 30px 1fr 64px; align-items: center; gap: 12px; padding: 8px 0; }
+  .hb .nm { font-size: 14px; font-weight: 500; margin-bottom: 5px; }
+  .track { height: 5px; border-radius: 5px; background: var(--fill-2); overflow: hidden; }
+  .track span { display: block; height: 100%; background: var(--text); border-radius: 5px; }
+  .hb .r { text-align: right; font-size: 14px; font-weight: 600; }
+  .hb .r small { display: block; font-size: 11px; color: var(--sub); font-weight: 500; }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 92px; }
+  .wk div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; font-size: 11px; color: var(--sub); }
+  .wk b { width: 100%; max-width: 22px; border-radius: 5px; background: var(--text); display: block; }
+  .wk div.low b { background: var(--faint); }
+  .months .mrow { display: grid; grid-template-columns: 34px 1fr 38px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
+  .months .mrow span:last-child { text-align: right; color: var(--sub); }
+  .alltime { margin-top: 22px; padding: 14px; border-radius: 14px; background: var(--fill); font-size: 13px; line-height: 1.5; color: var(--sub); }
+  .alltime b { color: var(--text); font-size: 15px; display: block; }
+
+  .profile { display: flex; align-items: center; gap: 14px; padding: 0 0 10px; }
+  .avatar { width: 54px; height: 54px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 600; }
+  .group { background: var(--fill); border-radius: 14px; margin-bottom: 22px; }
+  .group .it { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; height: 48px; font-size: 16px; border-bottom: 1px solid #e3e3e6; }
+  .group .it:last-child { border-bottom: none; }
+  .group .it span:last-child { color: var(--sub); font-size: 15px; }
+  .gt { font-size: 13px; color: var(--sub); font-weight: 500; margin: 0 0 8px 4px; }
+
+  .notes { max-width: 1120px; margin: 44px auto 0; background: #fff; border-radius: 20px; padding: 24px 28px; font-size: 15px; line-height: 1.7; }
+  .notes h2 { font-size: 17px; font-weight: 600; margin: 0 0 8px; }
+  .notes ul { margin: 0 0 14px; padding-left: 20px; color: #333; }
+  .iconset { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .iconset span { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 70px; font-size: 11px; color: var(--sub); }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>Habit tracker, v3</h1>
+  <p>Monochrome line icons instead of emoji, and a full Summary tab with 7-day, 30-day, 3-month and 1-year views. Tap the period buttons to switch.</p>
+</header>
+
+<div class="board">
+
+  <!-- 1 Welcome -->
+  <div class="wrap">
+    <div class="label"><b>1 · Welcome</b></div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen">
+        <div class="hero">
+          <div class="cluster">
+            <span class="tile lg" data-i="book"></span><span class="tile lg" data-i="drop"></span><span class="tile lg" data-i="run"></span>
+            <span class="tile lg" data-i="leaf"></span><span class="tile lg k" data-i="check"></span><span class="tile lg" data-i="moon"></span>
+          </div>
+          <h1 class="large" style="font-size:40px">Small steps,<br>daily.</h1>
+          <p class="eyebrow" style="font-size:17px;margin-top:12px;font-weight:400;line-height:1.45">Build the habits that matter.<br>One tap a day.</p>
+        </div>
+        <button class="btn dark"><span class="g">G</span>Continue with Google</button>
+        <button class="btn plain" style="margin-top:4px">Try without an account</button>
+        <p class="fine">Synced across your devices.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 Today -->
+  <div class="wrap">
+    <div class="label"><b>2 · Today</b>, tap a habit</div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px">
+          <div><p class="eyebrow">Thursday, 3 December</p><h1 class="large">Today</h1></div>
+          <div class="round" data-i="plus"></div>
+        </div>
+        <div class="week">
+          <div><div class="d">M</div><div class="n">30</div><div class="dot"></div></div>
+          <div><div class="d">T</div><div class="n">1</div><div class="dot"></div></div>
+          <div><div class="d">W</div><div class="n">2</div><div class="dot off"></div></div>
+          <div><div class="d">T</div><div class="n on">3</div><div class="dot off"></div></div>
+          <div><div class="d">F</div><div class="n fut">4</div><div class="dot off"></div></div>
+          <div><div class="d">S</div><div class="n fut">5</div><div class="dot off"></div></div>
+          <div><div class="d">S</div><div class="n fut">6</div><div class="dot off"></div></div>
+        </div>
+        <div class="count"><span class="big" id="cnt">2 of 5 done</span><span class="small">Tap to check in</span></div>
+        <div id="today">
+          <div class="row done"><span class="tile" data-i="book"></span><div class="meta"><div class="name">Read</div><div class="hint">20 min · 12 day streak</div></div><span class="tick" data-i="check"></span></div>
+          <div class="row done"><span class="tile" data-i="drop"></span><div class="meta"><div class="name">Drink water</div><div class="hint">8 glasses · 5 day streak</div></div><span class="tick" data-i="check"></span></div>
+          <div class="row"><span class="tile" data-i="run"></span><div class="meta"><div class="name">Run</div><div class="hint">Mon, Thu, Sat</div></div><span class="tick" data-i="check"></span></div>
+          <div class="row"><span class="tile" data-i="leaf"></span><div class="meta"><div class="name">Meditate</div><div class="hint">10 min</div></div><span class="tick" data-i="check"></span></div>
+          <div class="row"><span class="tile" data-i="moon"></span><div class="meta"><div class="name">Sleep by 11</div><div class="hint">3 day streak</div></div><span class="tick" data-i="check"></span></div>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <div class="tab on"><span data-i="circlecheck"></span>Today</div>
+        <div class="tab"><span data-i="chart"></span>Summary</div>
+        <div class="tab"><span data-i="sliders"></span>Settings</div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 3 Summary 30D -->
+  <div class="wrap">
+    <div class="label"><b>3 · Summary</b>, scroll inside the phone</div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen scroll summary" data-start="30d"></div>
+      <nav class="tabbar">
+        <div class="tab"><span data-i="circlecheck"></span>Today</div>
+        <div class="tab on"><span data-i="chart"></span>Summary</div>
+        <div class="tab"><span data-i="sliders"></span>Settings</div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 4 Summary 1Y -->
+  <div class="wrap">
+    <div class="label"><b>4 · Summary, 1 year</b>, adds a by-month list</div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen scroll summary" data-start="1y"></div>
+      <nav class="tabbar">
+        <div class="tab"><span data-i="circlecheck"></span>Today</div>
+        <div class="tab on"><span data-i="chart"></span>Summary</div>
+        <div class="tab"><span data-i="sliders"></span>Settings</div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 5 Habit -->
+  <div class="wrap">
+    <div class="label"><b>5 · Habit</b>, one habit's history</div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen">
+        <div class="nav"><span>‹ Today</span><span>Edit</span></div>
+        <span class="tile lg" data-i="book" style="margin-top:6px"></span>
+        <h1 class="large" style="font-size:30px;margin-top:14px">Read</h1>
+        <p class="eyebrow" style="margin:4px 0 22px">20 minutes · Every day · Since 12 Mar 2026</p>
+        <div class="stats">
+          <div><div class="v">12</div><div class="k">Streak</div></div>
+          <div><div class="v">31</div><div class="k">Best</div></div>
+          <div><div class="v">90%</div><div class="k">30 days</div></div>
+        </div>
+        <div class="section"><span>Last 10 weeks</span><span>58 of 67</span></div>
+        <div class="dots" id="dots"></div>
+        <div style="margin-top:auto;padding-bottom:22px">
+          <button class="btn plain">Archive</button>
+          <button class="btn red">Delete habit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 New habit -->
+  <div class="wrap">
+    <div class="label"><b>6 · New habit</b>, pick an icon</div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen">
+        <div class="nav"><span class="sub">Cancel</span><span class="title">New habit</span><span style="font-weight:600">Add</span></div>
+        <div style="display:flex;justify-content:center;margin:10px 0 22px"><span class="tile xl" id="preview" data-i="drop"></span></div>
+        <div class="field"><div class="lab">Name</div><div class="input">Drink water<span class="caret"></span></div></div>
+        <div class="field"><div class="lab">Icon</div>
+          <div class="picker" id="picker">
+            <span data-i="book"></span><span class="on" data-i="drop"></span><span data-i="run"></span><span data-i="leaf"></span><span data-i="moon"></span><span data-i="heart"></span>
+            <span data-i="pill"></span><span data-i="pen"></span><span data-i="music"></span><span data-i="sun"></span><span data-i="sprout"></span><span data-i="phone"></span>
+          </div>
+        </div>
+        <div class="field"><div class="lab">Repeat</div>
+          <div class="days"><span class="on">M</span><span class="on">T</span><span class="on">W</span><span class="on">T</span><span class="on">F</span><span class="on">S</span><span class="on">S</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 Settings -->
+  <div class="wrap">
+    <div class="label"><b>7 · Settings</b></div>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="screen">
+        <h1 class="large" style="margin:8px 0 16px">Settings</h1>
+        <div class="profile">
+          <div class="avatar">A</div>
+          <div><div style="font-size:17px;font-weight:600">Alex</div><div class="eyebrow" style="font-weight:400">Synced just now</div></div>
+        </div>
+        <p class="gt">Preferences</p>
+        <div class="group">
+          <div class="it"><span>Appearance</span><span>System ›</span></div>
+          <div class="it"><span>Week starts</span><span>Monday ›</span></div>
+        </div>
+        <p class="gt">Data</p>
+        <div class="group">
+          <div class="it"><span>Archived habits</span><span>2 ›</span></div>
+          <div class="it"><span>Export</span><span>CSV ›</span></div>
+        </div>
+        <div class="group">
+          <div class="it"><span>Sign out</span><span></span></div>
+          <div class="it"><span style="color:var(--danger)">Delete account</span><span></span></div>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <div class="tab"><span data-i="circlecheck"></span>Today</div>
+        <div class="tab"><span data-i="chart"></span>Summary</div>
+        <div class="tab on"><span data-i="sliders"></span>Settings</div>
+      </nav>
+    </div>
+  </div>
+
+</div>
+
+<section class="notes">
+  <h2>What changed in v3</h2>
+  <ul>
+    <li><b>Icons instead of emoji:</b> thin monochrome line icons from Lucide (free, ISC license), the same look on every device. A done habit turns its icon tile black.</li>
+    <li><b>Summary tab:</b> period switch (7D · 30D · 3M · 1Y), the exact date range, completion %, change vs. the previous period, check-ins, perfect days, best streak, three plain-language insights, per-habit results, a by-weekday view, a by-month list (3M and 1Y) and all-time totals.</li>
+    <li>Apple's SF Symbols are licensed only for apps on Apple platforms, so a website can't use them. Lucide is the closest free match.</li>
+  </ul>
+  <h2>Icon set for the picker (24 in the real app)</h2>
+  <div class="iconset" id="iconset"></div>
+</section>
+
+<script>
+const P = {
+  book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  run: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+  phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  circlecheck: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  chart: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'
+};
+const svg = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const paint = root => root.querySelectorAll('[data-i]').forEach(el => { if (!el.querySelector('svg')) el.insertAdjacentHTML('beforeend', svg(el.dataset.i)); });
+
+/* Sample data, as of Thu 3 Dec 2026. Tracking started 12 Mar 2026. */
+const HABITS = { read: ['book', 'Read'], water: ['drop', 'Drink water'], med: ['leaf', 'Meditate'], sleep: ['moon', 'Sleep by 11'], run: ['run', 'Run'] };
+const D = {
+  '7d':  { range: '27 Nov – 3 Dec 2026', prev: 'previous 7 days', pct: 77, delta: +6, done: 24, sched: 31, perfect: 2, best: 12,
+           h: { read: [7,7], water: [6,7], med: [5,7], run: [2,3], sleep: [4,7] },
+           wd: [80,100,80,80,40,75,80], strongest: 'read', care: 'sleep', hard: 'Friday' },
+  '30d': { range: '4 Nov – 3 Dec 2026', prev: 'previous 30 days', pct: 74, delta: -2, done: 99, sched: 133, perfect: 6, best: 12,
+           h: { read: [27,30], water: [25,30], med: [21,30], run: [8,13], sleep: [18,30] },
+           wd: [78,82,76,75,58,70,74], strongest: 'read', care: 'sleep', hard: 'Friday' },
+  '3m':  { range: '4 Sep – 3 Dec 2026', prev: 'previous 3 months', pct: 72, delta: +4, done: 291, sched: 403, perfect: 15, best: 31,
+           h: { read: [80,91], water: [74,91], med: [60,91], run: [25,39], sleep: [52,91] },
+           wd: [75,79,74,73,60,68,71], strongest: 'read', care: 'sleep', hard: 'Friday',
+           months: [['Sep', 69], ['Oct', 72], ['Nov', 74], ['Dec', 80]] },
+  '1y':  { range: '12 Mar – 3 Dec 2026', prev: null, pct: 69, delta: null, done: 820, sched: 1182, perfect: 41, best: 31,
+           h: { read: [238,267], water: [211,267], med: [168,267], run: [64,114], sleep: [139,267] },
+           wd: [72,75,71,70,57,64,68], strongest: 'read', care: 'sleep', hard: 'Friday',
+           months: [['Mar',58],['Apr',63],['May',66],['Jun',61],['Jul',64],['Aug',70],['Sep',69],['Oct',72],['Nov',74],['Dec',80]] }
+};
+const LABEL = { '7d': '7D', '30d': '30D', '3m': '3M', '1y': '1Y' };
+
+function render(el, p) {
+  const d = D[p];
+  const pctOf = ([a, b]) => Math.round(a / b * 100);
+  const delta = d.delta === null
+    ? `<span class="delta">First year</span>`
+    : `<span class="delta ${d.delta >= 0 ? 'up' : 'down'}">${d.delta >= 0 ? '▲' : '▼'} ${Math.abs(d.delta)}%</span>`;
+  const deltaText = d.prev ? `vs. ${d.prev}` : 'Tracking since 12 Mar 2026';
+  const habits = Object.entries(d.h).sort((a, b) => pctOf(b[1]) - pctOf(a[1])).map(([k, v]) => `
+    <div class="hb"><span class="tile sm" data-i="${HABITS[k][0]}"></span>
+      <div><div class="nm">${HABITS[k][1]}</div><div class="track"><span style="width:${pctOf(v)}%"></span></div></div>
+      <div class="r">${pctOf(v)}%<small>${v[0]} of ${v[1]}</small></div></div>`).join('');
+  const minWd = Math.min(...d.wd);
+  const wd = d.wd.map((v, i) => `<div class="${v === minWd ? 'low' : ''}"><span style="color:var(--text);font-weight:600">${v}</span><b style="height:${Math.round(v * .55)}px"></b>${'MTWTFSS'[i]}</div>`).join('');
+  const months = d.months ? `
+    <div class="section"><span>By month</span><span>Completion</span></div>
+    <div class="months">${d.months.map(([m, v]) => `<div class="mrow"><span>${m}</span><div class="track"><span style="width:${v}%"></span></div><span>${v}%</span></div>`).join('')}</div>` : '';
+
+  el.innerHTML = `
+    <h1 class="large" style="margin-top:8px">Summary</h1>
+    <div class="seg">${Object.keys(D).map(k => `<button class="${k === p ? 'on' : ''}" data-p="${k}">${LABEL[k]}</button>`).join('')}</div>
+    <p class="eyebrow" style="display:flex;align-items:center;gap:6px"><span data-i="cal" style="width:14px;height:14px;display:inline-block"></span>${d.range}</p>
+    <div class="headline">
+      <div><div class="pct">${d.pct}%</div><div class="pct-k">Completion · ${deltaText}</div></div>
+      ${delta}
+    </div>
+    <div class="stats">
+      <div><div class="v">${d.done.toLocaleString()}<small>/${d.sched.toLocaleString()}</small></div><div class="k">Check-ins</div></div>
+      <div><div class="v">${d.perfect}</div><div class="k">Perfect days</div></div>
+      <div><div class="v">${d.best}</div><div class="k">Best streak</div></div>
+    </div>
+    <div class="insights">
+      <div class="ins"><span class="k">Strongest</span><span class="v"><span class="tile sm" data-i="${HABITS[d.strongest][0]}"></span>${HABITS[d.strongest][1]} · ${pctOf(d.h[d.strongest])}%</span></div>
+      <div class="ins"><span class="k">Needs care</span><span class="v"><span class="tile sm" data-i="${HABITS[d.care][0]}"></span>${HABITS[d.care][1]} · ${pctOf(d.h[d.care])}%</span></div>
+      <div class="ins"><span class="k">Hardest day</span><span class="v">${d.hard} · ${minWd}%</span></div>
+    </div>
+    <div class="section"><span>Habits</span><span>Done of scheduled</span></div>
+    ${habits}
+    <div class="section"><span>By weekday</span><span>Completion %</span></div>
+    <div class="wk">${wd}</div>
+    ${months}
+    <div class="alltime"><b>820 check-ins all time</b>Since 12 Mar 2026 · 267 days · 41 perfect days</div>`;
+  paint(el);
+}
+document.querySelectorAll('.summary').forEach(el => {
+  render(el, el.dataset.start);
+  el.addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) { render(el, b.dataset.p); el.scrollTop = 0; } });
+});
+
+const today = document.getElementById('today');
+const upd = () => {
+  const a = today.querySelectorAll('.row').length, d = today.querySelectorAll('.row.done').length;
+  document.getElementById('cnt').textContent = d === a ? 'All done today' : `${d} of ${a} done`;
+};
+today.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) { r.classList.toggle('done'); upd(); } });
+
+const pattern = '1111011111111101111110111111011111111111101110111111111111101111111111';
+document.getElementById('dots').innerHTML = [...pattern].map((c, i) => `<i class="${i >= 67 ? 'skip' : c === '1' ? 'on' : ''}"></i>`).join('');
+
+document.getElementById('picker').addEventListener('click', e => {
+  const s = e.target.closest('span[data-i]'); if (!s) return;
+  document.querySelectorAll('#picker span').forEach(x => x.classList.remove('on'));
+  s.classList.add('on');
+  const pv = document.getElementById('preview'); pv.innerHTML = svg(s.dataset.i);
+});
+
+document.getElementById('iconset').innerHTML = ['book','drop','run','leaf','moon','heart','pill','pen','music','sun','sprout','phone']
+  .map(k => `<span><span class="tile" data-i="${k}"></span>${k}</span>`).join('');
+
+paint(document);
+</script>
+</body>
+</html>

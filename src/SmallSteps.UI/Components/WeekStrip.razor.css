@@ -1,0 +1,63 @@
+.week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin: 18px 0 14px;
+}
+
+.day {
+    all: unset;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.day:disabled {
+    cursor: default;
+}
+
+.d {
+    font-size: 11px;
+    color: var(--sub);
+    font-weight: 500;
+}
+
+.n {
+    width: 34px;
+    height: 34px;
+    margin-top: 6px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 500;
+    transition: background-color .15s ease;
+}
+
+.day:focus-visible .n {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.on .n {
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.future .n {
+    color: var(--faint);
+}
+
+.dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text);
+    margin-top: 4px;
+}
+
+.dot.off {
+    background: transparent;
+}

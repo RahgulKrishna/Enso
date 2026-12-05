@@ -1,0 +1,242 @@
+@page "/habit/new"
+@page "/habit/{Id}/edit"
+@layout BareLayout
+@inject HabitStore Store
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "New habit" : "Edit habit") · Ensō</PageTitle>
+
+<form class="edit" @onsubmit="SaveAsync" novalidate>
+    <nav class="nav">
+        <a class="nav-link sub" href="@BackUrl">Cancel</a>
+        <h1 class="nav-title">@(IsNew ? "New habit" : "Edit habit")</h1>
+        <button type="submit" class="nav-link strong">@(IsNew ? "Add" : "Save")</button>
+    </nav>
+
+    @if (IsNew)
+    {
+        <section class="field" aria-labelledby="ideas-lab">
+            <span class="lab" id="ideas-lab">Quick start</span>
+            <div class="chips scroll">
+                @foreach (var idea in Ideas)
+                {
+                    <button type="button" class="chip @(name == idea.Name ? "on" : "")" @onclick="() => UseIdea(idea)">
+                        <Icon Name="@idea.Icon" Size="16" Stroke="2" /> @idea.Name
+                    </button>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="preview">
+        <span class="tile xl"><Icon Name="@icon" Size="36" Stroke="1.5" /></span>
+        <span class="preview-text">
+            <span class="preview-name">@(string.IsNullOrWhiteSpace(name) ? "Your habit" : name.Trim())</span>
+            <span class="preview-sub">@PreviewSub</span>
+        </span>
+    </div>
+
+    <label class="field">
+        <span class="lab">Name</span>
+        <input class="input @(nameError is null ? "" : "invalid")" @bind="name" @bind:event="oninput" @bind:after="ClearError"
+               maxlength="40" placeholder="e.g. Drink water" autocomplete="off" aria-invalid="@(nameError is null ? "false" : "true")" />
+        @if (nameError is not null)
+        {
+            <span class="error" role="alert">@nameError</span>
+        }
+    </label>
+
+    <fieldset class="field">
+        <legend class="lab">Icon <span class="optional">swipe for more</span></legend>
+        <div class="picker scroll">
+            @foreach (var n in Icon.HabitIcons)
+            {
+                <button type="button" class="pick @(n == icon ? "on" : "")" aria-label="@Icon.Label(n)" title="@Icon.Label(n)"
+                        aria-pressed="@(n == icon ? "true" : "false")" @onclick="() => icon = n">
+                    <Icon Name="@n" />
+                </button>
+            }
+        </div>
+    </fieldset>
+
+    <fieldset class="field">
+        <legend class="lab">Daily goal</legend>
+        <div class="seg" role="radiogroup">
+            <button type="button" role="radio" class="@(counted ? "" : "on")" aria-checked="@(counted ? "false" : "true")"
+                    @onclick="() => counted = false">Once a day</button>
+            <button type="button" role="radio" class="@(counted ? "on" : "")" aria-checked="@(counted ? "true" : "false")"
+                    @onclick="UseCount">Count it</button>
+        </div>
+        @if (counted)
+        {
+            <div class="count">
+                <div class="stepper">
+                    <button type="button" aria-label="Fewer" disabled="@(target <= 2)" @onclick="() => target--"><Icon Name="minus" Size="18" Stroke="2.25" /></button>
+                    <output aria-live="polite">@target</output>
+                    <button type="button" aria-label="More" disabled="@(target >= Habit.MaxTarget)" @onclick="() => target++"><Icon Name="plus" Size="18" Stroke="2.25" /></button>
+                </div>
+                <input class="input unit" @bind="unit" maxlength="16" placeholder="glasses" autocomplete="off" aria-label="Unit, for example glasses" />
+            </div>
+            <span class="help">Tap the habit once for each one. It's done at @target.</span>
+        }
+    </fieldset>
+
+    <fieldset class="field">
+        <legend class="lab">Repeat</legend>
+        <div class="chips">
+            @foreach (var (label, set) in Presets)
+            {
+                <button type="button" class="chip @(days.SetEquals(set) ? "on" : "")" @onclick="() => SetDays(set)">@label</button>
+            }
+        </div>
+        <div class="days">
+            @foreach (var day in WeekDays)
+            {
+                <button type="button" class="day @(days.Contains(day) ? "on" : "")"
+                        aria-label="@Culture.DateTimeFormat.GetDayName(day)" aria-pressed="@(days.Contains(day) ? "true" : "false")"
+                        @onclick="() => ToggleDay(day)">
+                    @Culture.DateTimeFormat.GetAbbreviatedDayName(day)[0]
+                </button>
+            }
+        </div>
+        @if (daysError is not null)
+        {
+            <span class="error" role="alert">@daysError</span>
+        }
+    </fieldset>
+
+    <label class="field">
+        <span class="lab">Note <span class="optional">optional</span></span>
+        <input class="input" @bind="note" maxlength="30" placeholder="e.g. 20 min, before bed" autocomplete="off" />
+    </label>
+
+    <button type="submit" class="btn btn-dark save">@(IsNew ? "Add habit" : "Save changes")</button>
+</form>
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+
+    private sealed record Idea(string Name, string Icon, int Target = 1, string? Unit = null, string? Note = null,
+        IReadOnlySet<DayOfWeek>? Days = null);
+
+    private static readonly Idea[] Ideas =
+    [
+        new("Drink water", "droplet", 8, "glasses"),
+        new("Read", "book-open", Note: "20 min"),
+        new("Walk", "footprints", Note: "30 min"),
+        new("Gym", "dumbbell", Days: Habit.Weekdays),
+        new("Cycle", "bike", Note: "5 km"),
+        new("Meditate", "leaf", Note: "10 min"),
+        new("Stretch", "person-standing"),
+        new("Eat fruit", "apple", 2, "pieces"),
+        new("Vitamins", "pill"),
+        new("Journal", "pen-line"),
+        new("Study", "graduation-cap", Note: "1 hour"),
+        new("Sleep by 11", "bed"),
+        new("No smoking", "cigarette-off"),
+        new("Call family", "phone", Days: Habit.Weekends),
+    ];
+
+    private static readonly (string Label, IReadOnlySet<DayOfWeek> Days)[] Presets =
+    [
+        ("Every day", Habit.EveryDay), ("Weekdays", Habit.Weekdays), ("Weekends", Habit.Weekends),
+    ];
+
+    [Parameter] public string? Id { get; set; }
+
+    private string name = "";
+    private string? note;
+    private string icon = "droplet";
+    private bool counted;
+    private int target = 8;
+    private string? unit;
+    private HashSet<DayOfWeek> days = Habit.EveryDay.ToHashSet();
+    private string? nameError, daysError;
+
+    private bool IsNew => Id is null;
+    private string BackUrl => IsNew ? "" : $"habit/{Id}";
+
+    private IEnumerable<DayOfWeek> WeekDays =>
+        Enumerable.Range(0, 7).Select(i => (DayOfWeek)(((int)Store.WeekStart + i) % 7));
+
+    private string PreviewSub
+    {
+        get
+        {
+            var goal = counted ? $"{target} {(string.IsNullOrWhiteSpace(unit) ? "times" : unit.Trim())}" : "Once";
+            return $"{goal} · {Today.DaysText(days)}";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (IsNew)
+            return;
+        var habit = Store.Get(Id!);
+        if (habit is null)
+        {
+            Nav.NavigateTo("", replace: true);
+            return;
+        }
+        name = habit.Name;
+        note = habit.Note;
+        icon = habit.Icon;
+        days = habit.Days.ToHashSet();
+        counted = habit.IsCounted;
+        target = habit.IsCounted ? habit.Target : 8;
+        unit = habit.Unit;
+    }
+
+    private void UseIdea(Idea idea)
+    {
+        name = idea.Name;
+        icon = idea.Icon;
+        note = idea.Note;
+        counted = idea.Target > 1;
+        target = idea.Target > 1 ? idea.Target : 8;
+        unit = idea.Unit;
+        days = (idea.Days ?? Habit.EveryDay).ToHashSet();
+        nameError = daysError = null;
+    }
+
+    private void UseCount()
+    {
+        counted = true;
+        target = Math.Max(target, 2);
+    }
+
+    private void SetDays(IReadOnlySet<DayOfWeek> set)
+    {
+        days = set.ToHashSet();
+        daysError = null;
+    }
+
+    private void ToggleDay(DayOfWeek day)
+    {
+        if (!days.Remove(day))
+            days.Add(day);
+        daysError = null;
+    }
+
+    private void ClearError() => nameError = null;
+
+    private async Task SaveAsync()
+    {
+        nameError = string.IsNullOrWhiteSpace(name) ? "Give your habit a name." : null;
+        daysError = days.Count == 0 ? "Pick at least one day." : null;
+        if (nameError is not null || daysError is not null)
+            return;
+
+        var goal = counted ? target : 1;
+        if (IsNew)
+        {
+            await Store.AddAsync(name, icon, note, days, goal, unit);
+            Nav.NavigateTo("");
+        }
+        else
+        {
+            await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit);
+            Nav.NavigateTo($"habit/{Id}");
+        }
+    }
+}

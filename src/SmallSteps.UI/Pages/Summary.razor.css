@@ -1,0 +1,281 @@
+.empty {
+    padding-top: 12px;
+}
+
+.empty p {
+    color: var(--sub);
+    line-height: 1.5;
+    margin: 0 0 20px;
+}
+
+.seg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--fill);
+    border-radius: 10px;
+    padding: 3px;
+    margin: 16px 0 18px;
+}
+
+.seg button {
+    height: 32px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sub);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.seg button.on {
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
+}
+
+.range {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.headline {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 6px 0 18px;
+}
+
+.pct {
+    font-size: 60px;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: .95;
+}
+
+.pct-k {
+    font-size: 13px;
+    color: var(--sub);
+    margin-top: 6px;
+}
+
+.delta {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: var(--fill);
+    white-space: nowrap;
+}
+
+.delta.up { color: var(--up); }
+.delta.down { color: var(--down); }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.stats > div {
+    padding: 13px 0;
+    text-align: center;
+}
+
+.stats > div + div {
+    border-left: 1px solid var(--line);
+}
+
+.v {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.v small {
+    font-size: 13px;
+    color: var(--sub);
+    font-weight: 500;
+}
+
+.k {
+    font-size: 11px;
+    color: var(--sub);
+    margin-top: 2px;
+}
+
+.insights {
+    margin-top: 4px;
+}
+
+.ins {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.ins:last-child {
+    border-bottom: none;
+}
+
+.ik {
+    color: var(--sub);
+    width: 90px;
+    flex: none;
+}
+
+.iv {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.section {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sub);
+    margin: 24px 0 8px;
+}
+
+.hb {
+    display: grid;
+    grid-template-columns: 30px 1fr 64px;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.hb-mid {
+    min-width: 0;
+}
+
+.nm {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.track {
+    display: block;
+    height: 5px;
+    border-radius: 5px;
+    background: var(--fill-2);
+    overflow: hidden;
+}
+
+.track span {
+    display: block;
+    height: 100%;
+    background: var(--text);
+    border-radius: 5px;
+}
+
+.r {
+    text-align: right;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.r small {
+    display: block;
+    font-size: 11px;
+    color: var(--sub);
+    font-weight: 500;
+}
+
+.wk {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    height: 96px;
+}
+
+.wk div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--sub);
+}
+
+.wv {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.wk b {
+    width: 100%;
+    max-width: 22px;
+    border-radius: 5px;
+    background: var(--text);
+}
+
+.wk .low b {
+    background: var(--faint);
+}
+
+.mrow {
+    display: grid;
+    grid-template-columns: 34px 1fr 40px;
+    gap: 10px;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 13px;
+}
+
+.mrow span:last-child {
+    text-align: right;
+    color: var(--sub);
+}
+
+.alltime {
+    margin-top: 24px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--fill);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--sub);
+}
+
+.alltime b {
+    display: block;
+    color: var(--text);
+    font-size: 15px;
+}
+
+.headline {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+}
+
+.head-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.head-text .pct-k {
+    margin-top: 0;
+    font-size: 14px;
+    line-height: 1.4;
+}

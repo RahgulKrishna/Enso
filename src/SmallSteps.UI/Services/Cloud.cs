@@ -1,0 +1,113 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.JSInterop;
+
+namespace SmallSteps.UI.Services;
+
+/// <summary>The signed-in Google account.</summary>
+public sealed record CloudUser(string Uid, string? Name, string? Email, string? Photo)
+{
+    /// <summary>First word of the Google display name, e.g. "Rahgul".</summary>
+    public string? GivenName => string.IsNullOrWhiteSpace(Name) ? null : Name.Trim().Split(' ')[0];
+}
+
+/// <summary>Firebase web app settings (from the Firebase console). Not secret: access is enforced by Firestore rules.</summary>
+public sealed record FirebaseSettings(
+    string ApiKey, string AuthDomain, string ProjectId, string StorageBucket, string MessagingSenderId, string AppId);
+
+/// <summary>Sign-in and cloud storage. Swapped for a fake in tests.</summary>
+public interface ICloud
+{
+    /// <summary>Raised when someone signs in (user) or out (null).</summary>
+    event Func<CloudUser?, Task>? UserChanged;
+
+    /// <summary>Raised when another device saved newer data. Carries the saved JSON.</summary>
+    event Func<string, Task>? RemoteChanged;
+
+    /// <summary>Raised when a save reached the server (true) or failed (false).</summary>
+    event Action<bool>? Saved;
+
+    /// <summary>Loads the Firebase SDK and restores any previous sign-in. False when it could not start (offline).</summary>
+    Task<bool> StartAsync();
+
+    /// <summary>"ok", "redirect", "cancelled" or a Firebase error code.</summary>
+    Task<string> SignInAsync();
+
+    Task SignOutAsync();
+
+    /// <summary>The account's saved JSON, "" when it has nothing yet, or null when it couldn't be read.</summary>
+    Task<string?> LoadAsync(string uid);
+
+    Task SaveAsync(string uid, string json, long updatedAt);
+
+    Task WatchAsync(string uid);
+}
+
+public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, IAsyncDisposable
+{
+    private Task<IJSObjectReference>? _module;
+    private DotNetObjectReference<JsCloud>? _self;
+
+    public event Func<CloudUser?, Task>? UserChanged;
+    public event Func<string, Task>? RemoteChanged;
+    public event Action<bool>? Saved;
+
+    private Task<IJSObjectReference> Module =>
+        _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/cloud.js").AsTask();
+
+    public async Task<bool> StartAsync()
+    {
+        try
+        {
+            _self ??= DotNetObjectReference.Create(this);
+            var config = JsonSerializer.Serialize(settings, CloudJson.Default.FirebaseSettings);
+            await (await Module).InvokeVoidAsync("start", config, _self);
+            return true;
+        }
+        catch (JSException)
+        {
+            return false; // the Firebase SDK couldn't load (offline): the app keeps working on the device
+        }
+    }
+
+    public async Task<string> SignInAsync() => await (await Module).InvokeAsync<string>("signIn");
+
+    public async Task SignOutAsync() => await (await Module).InvokeVoidAsync("signOut");
+
+    public async Task<string?> LoadAsync(string uid) => await (await Module).InvokeAsync<string?>("load", uid);
+
+    public async Task SaveAsync(string uid, string json, long updatedAt) =>
+        await (await Module).InvokeVoidAsync("save", uid, json, updatedAt);
+
+    public async Task WatchAsync(string uid) => await (await Module).InvokeVoidAsync("watch", uid);
+
+    [JSInvokable]
+    public async Task OnAuth(string? userJson)
+    {
+        var user = string.IsNullOrEmpty(userJson) ? null : JsonSerializer.Deserialize(userJson, CloudJson.Default.CloudUser);
+        if (UserChanged is { } handler)
+            await handler(user);
+    }
+
+    [JSInvokable]
+    public async Task OnRemote(string json)
+    {
+        if (RemoteChanged is { } handler)
+            await handler(json);
+    }
+
+    [JSInvokable]
+    public void OnSaved(bool ok) => Saved?.Invoke(ok);
+
+    public async ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        if (_module is { IsCompletedSuccessfully: true })
+            await _module.Result.DisposeAsync();
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(CloudUser))]
+[JsonSerializable(typeof(FirebaseSettings))]
+internal sealed partial class CloudJson : JsonSerializerContext;

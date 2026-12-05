@@ -1,0 +1,208 @@
+@page "/settings"
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+@inject HabitStore Store
+@inject CloudSync Sync
+@inject NavigationManager Nav
+
+<PageTitle>Settings · Ensō</PageTitle>
+
+<h1 class="large-title page-top">Settings</h1>
+
+<div class="profile">
+    <div class="avatar">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (string.IsNullOrWhiteSpace(Store.Name)) { <Icon Name="user" Size="24" /> } else { @Initial }</div>
+    <div class="pmeta">
+        <input class="pname-input" value="@Store.Name" @onchange="e => Store.SetNameAsync(e.Value as string)"
+               maxlength="24" placeholder="Add your name" aria-label="Your name" autocomplete="given-name" />
+        <div class="eyebrow">@(Sync.User?.Email ?? "Not signed in · saved on this device")</div>
+    </div>
+</div>
+
+<p class="gt">Account</p>
+<div class="group">
+    @if (Sync.User is null)
+    {
+        <button type="button" class="it" @onclick="Sync.SignInAsync" disabled="@(Sync.State == SyncState.Connecting)">
+            <span class="it-left"><Icon Name="user" Size="18" /> @(Sync.State == SyncState.Connecting ? "Signing in…" : "Sign in with Google")</span><span class="chev">›</span>
+        </button>
+    }
+    else
+    {
+        <div class="it">
+            <span class="it-left"><span class="dot @StateClass"></span>@StateText</span>
+        </div>
+        <button type="button" class="it" @onclick="() => confirm = Confirm.SignOut">
+            <span>Sign out</span><span class="chev">›</span>
+        </button>
+    }
+</div>
+@if (Sync.Error is { } error)
+{
+    <p class="note err" role="alert">@error</p>
+}
+else if (Sync.User is null)
+{
+    <p class="note">Sign in to back up your habits and get them back on a new phone.</p>
+}
+
+<p class="gt">Sounds</p>
+<div class="group">
+    <label class="it toggle-row">
+        <span class="it-left"><Icon Name="volume" Size="18" /> Tap sounds and vibration</span>
+        <input type="checkbox" class="switch" checked="@Store.SoundsOn" @onchange="e => Store.SetSoundsAsync(e.Value is true)" />
+    </label>
+</div>
+
+<p class="gt">Appearance</p>
+<div class="seg" role="radiogroup" aria-label="Appearance">
+    @foreach (var (value, label) in Themes)
+    {
+        <button type="button" role="radio" class="@(Store.Theme == value ? "on" : "")" aria-checked="@(Store.Theme == value ? "true" : "false")"
+                @onclick="() => Store.SetThemeAsync(value)">@label</button>
+    }
+</div>
+
+<p class="gt">Week starts on</p>
+<div class="seg two" role="radiogroup" aria-label="Week starts on">
+    @foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Sunday })
+    {
+        <button type="button" role="radio" class="@(Store.WeekStart == day ? "on" : "")" aria-checked="@(Store.WeekStart == day ? "true" : "false")"
+                @onclick="() => Store.SetWeekStartAsync(day)">@day</button>
+    }
+</div>
+
+<p class="gt">Archived habits</p>
+<div class="group">
+    @if (Store.Archived.Count == 0)
+    {
+        <div class="it muted">No archived habits</div>
+    }
+    @foreach (var h in Store.Archived)
+    {
+        <a class="it" href="@($"habit/{h.Id}")">
+            <span class="it-left"><span class="tile sm"><Icon Name="@h.Icon" Size="16" /></span>@h.Name</span>
+            <span class="chev">›</span>
+        </a>
+    }
+</div>
+
+<p class="gt">Data</p>
+<div class="group">
+    <button type="button" class="it" @onclick="Store.DownloadBackupAsync">
+        <span>Download backup</span><span class="chev">›</span>
+    </button>
+    <label class="it">
+        <span>Restore from backup</span><span class="chev">›</span>
+        <InputFile OnChange="RestoreAsync" accept=".json,application/json" class="hidden-file" />
+    </label>
+    <button type="button" class="it" @onclick="Store.DownloadCsvAsync">
+        <span>Export as CSV</span><span class="chev">›</span>
+    </button>
+    @if (Sync.User is null)
+    {
+        @* samples are for exploring without an account; they never sync *@
+        <button type="button" class="it" @onclick="() => confirm = Confirm.Sample">
+            <span>Load sample habits</span><span class="chev">›</span>
+        </button>
+    }
+    <button type="button" class="it danger" @onclick="() => confirm = Confirm.Erase">
+        <span>Erase all data</span><span></span>
+    </button>
+</div>
+@if (restoreMessage is { } msg)
+{
+    <p class="note" role="status">@msg</p>
+}
+
+@if (confirm != Confirm.None)
+{
+    <div class="confirm" role="alertdialog" aria-label="Confirm">
+        <p>@ConfirmText</p>
+        <button type="button" class="btn @(confirm == Confirm.Sample ? "btn-dark" : "btn-danger")" @onclick="RunConfirmedAsync">
+            @(confirm switch { Confirm.Sample => "Load samples", Confirm.SignOut => "Sign out", _ => "Erase everything" })
+        </button>
+        <button type="button" class="btn btn-plain" @onclick="() => confirm = Confirm.None">Cancel</button>
+    </div>
+}
+
+<p class="foot">Ensō · version 0.4 · @(Sync.User is null ? "Your data is stored only in this browser." : "Saved in this browser and your Google account.")</p>
+
+@code {
+    private enum Confirm { None, Sample, Erase, SignOut }
+
+    private static readonly (string Value, string Label)[] Themes =
+        [("system", "System"), ("light", "Light"), ("dark", "Dark")];
+
+    private Confirm confirm;
+    private string? restoreMessage;
+
+    private string ConfirmText => confirm switch
+    {
+        Confirm.Sample => "Replace your habits with six sample habits and five months of history?",
+        Confirm.SignOut => "Sign out? Your habits stay safe in your Google account and are removed from this device.",
+        _ when Sync.User is not null => "Erase every habit and check-in, here and in your Google account? This can't be undone.",
+        _ => "Erase every habit and check-in on this device? This can't be undone.",
+    };
+
+    private string StateText => Sync.State switch
+    {
+        SyncState.Connecting => "Connecting…",
+        SyncState.Saving => "Saving…",
+        SyncState.Offline => "Offline · changes will sync later",
+        _ => "Synced to your Google account",
+    };
+
+    private string StateClass => Sync.State switch
+    {
+        SyncState.Synced => "ok",
+        SyncState.Offline => "off",
+        _ => "busy",
+    };
+
+    private string Initial => (Store.Name ?? " ").Trim()[..1].ToUpperInvariant();
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        Sync.Changed += OnChanged;
+    }
+
+    private async Task RestoreAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            await using var stream = e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var reader = new StreamReader(stream);
+            var ok = await Store.RestoreAsync(await reader.ReadToEndAsync());
+            restoreMessage = ok ? $"Restored from {e.File.Name}." : "That file isn't an Ensō backup.";
+        }
+        catch (IOException)
+        {
+            restoreMessage = "That file is too large to be an Ensō backup.";
+        }
+    }
+
+    private async Task RunConfirmedAsync()
+    {
+        if (confirm == Confirm.Sample)
+            await Store.LoadSampleAsync();
+        else if (confirm == Confirm.Erase)
+            await Store.ClearAllAsync();
+        else if (confirm == Confirm.SignOut)
+        {
+            confirm = Confirm.None;
+            await Sync.SignOutAsync();
+            Nav.NavigateTo("welcome", replace: true);
+            return;
+        }
+        confirm = Confirm.None;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Sync.Changed -= OnChanged;
+    }
+}

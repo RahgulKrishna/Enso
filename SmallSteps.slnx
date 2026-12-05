@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SmallSteps.Core/SmallSteps.Core.csproj" />
+    <Project Path="src/SmallSteps.UI/SmallSteps.UI.csproj" />
+    <Project Path="src/SmallSteps.Web/SmallSteps.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SmallSteps.Core.Tests/SmallSteps.Core.Tests.csproj" />
+    <Project Path="tests/SmallSteps.UI.Tests/SmallSteps.UI.Tests.csproj" />
+  </Folder>
+</Solution>

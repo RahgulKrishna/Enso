@@ -1,0 +1,114 @@
+using System.Text.Json.Serialization;
+using SmallSteps.Core;
+
+namespace SmallSteps.UI.Services;
+
+/// <summary>What is saved on the device (and later in Firestore). Version it so the format can change safely.</summary>
+/// <remarks>
+/// v1 stored <see cref="Done"/> (date → habit ids). v2 stores <see cref="Counts"/> (date → habit id → taps)
+/// so a habit can have a goal like "8 glasses". v1 data is migrated on load.
+/// </remarks>
+public sealed class StoredData
+{
+    public const int CurrentVersion = 2;
+
+    public int Version { get; set; } = CurrentVersion;
+    public bool Onboarded { get; set; }
+    public string? Name { get; set; }
+    public bool SoundsOn { get; set; } = true;
+    public string Theme { get; set; } = "system";
+    public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>When this data last changed, in Unix milliseconds. The newer copy wins when devices sync.</summary>
+    public long UpdatedAt { get; set; }
+
+    /// <summary>The Google account (Firebase uid) this device copy belongs to, if any.</summary>
+    public string? LinkedUid { get; set; }
+
+    public List<StoredHabit> Habits { get; set; } = [];
+
+    /// <summary>Taps by date ("yyyy-MM-dd") → habit id → count.</summary>
+    public Dictionary<string, Dictionary<string, int>> Counts { get; set; } = [];
+
+    /// <summary>v1 only: done check-ins by date → habit ids. Read for migration, never written.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? Done { get; set; }
+}
+
+public sealed class StoredHabit
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Icon { get; set; } = "";
+    public string? Note { get; set; }
+    public List<DayOfWeek> Days { get; set; } = [];
+    public string CreatedOn { get; set; } = "";
+    public bool Archived { get; set; }
+    public int Order { get; set; }
+    public int Target { get; set; } = 1;
+    public string? Unit { get; set; }
+
+    public Habit ToHabit() => new(Id, Name, Icon, Note, Days.ToHashSet(),
+        DateOnly.ParseExact(CreatedOn, "yyyy-MM-dd"), Archived, Order,
+        Math.Clamp(Target, 1, Habit.MaxTarget), Unit);
+
+    public static StoredHabit From(Habit h) => new()
+    {
+        Id = h.Id,
+        Name = h.Name,
+        Icon = h.Icon,
+        Note = h.Note,
+        Days = h.Days.OrderBy(d => d).ToList(),
+        CreatedOn = h.CreatedOn.ToString("yyyy-MM-dd"),
+        Archived = h.Archived,
+        Order = h.Order,
+        Target = h.Target,
+        Unit = h.Unit,
+    };
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(StoredData))]
+internal sealed partial class StoredDataJson : JsonSerializerContext;
+
+/// <summary>Combines two copies of the data so nothing is lost (used the first time a device signs in).</summary>
+public static class StoredDataMerge
+{
+    /// <summary>
+    /// Settings come from <paramref name="remote"/>. Habits are the union by id (remote wins for a habit both have).
+    /// For each habit and day the higher tap count is kept.
+    /// </summary>
+    public static StoredData Merge(StoredData local, StoredData remote)
+    {
+        var habits = remote.Habits.ToList();
+        var known = habits.Select(h => h.Id).ToHashSet();
+        var nextOrder = habits.Count == 0 ? 0 : habits.Max(h => h.Order) + 1;
+        foreach (var h in local.Habits.Where(h => !known.Contains(h.Id)).OrderBy(h => h.Order))
+        {
+            h.Order = nextOrder++;
+            habits.Add(h);
+        }
+
+        var counts = new Dictionary<string, Dictionary<string, int>>();
+        foreach (var source in new[] { remote.Counts, local.Counts })
+            foreach (var (date, perHabit) in source)
+            {
+                var day = counts.TryGetValue(date, out var d) ? d : counts[date] = [];
+                foreach (var (id, n) in perHabit)
+                    day[id] = Math.Max(day.GetValueOrDefault(id), n);
+            }
+
+        return new StoredData
+        {
+            Onboarded = local.Onboarded || remote.Onboarded,
+            Name = string.IsNullOrWhiteSpace(remote.Name) ? local.Name : remote.Name,
+            SoundsOn = remote.SoundsOn,
+            Theme = remote.Theme,
+            WeekStart = remote.WeekStart,
+            UpdatedAt = Math.Max(local.UpdatedAt, remote.UpdatedAt),
+            LinkedUid = local.LinkedUid,
+            Habits = habits,
+            Counts = counts,
+        };
+    }
+}

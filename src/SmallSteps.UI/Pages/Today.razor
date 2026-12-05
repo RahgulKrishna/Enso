@@ -1,0 +1,153 @@
+@page "/"
+@implements IDisposable
+@inject HabitStore Store
+@inject NavigationManager Nav
+@inject IBrowser Browser
+
+<PageTitle>Today · Ensō</PageTitle>
+
+<header class="today-head">
+    <div>
+        <p class="greet">@Store.Greeting</p>
+        <p class="eyebrow">@Selected.ToString("dddd, d MMMM", Culture)</p>
+        <h1 class="large-title">@(Selected == Store.Today ? "Today" : Selected.ToString("dddd", Culture))</h1>
+    </div>
+    <a class="round-btn" href="habit/new" aria-label="Add habit"><Icon Name="plus" Size="18" Stroke="2" /></a>
+</header>
+
+<WeekStrip Today="Store.Today" @bind-Selected="Selected" HasAllDone="AllDone" WeekStart="Store.WeekStart" />
+
+@if (Store.Active.Count == 0)
+{
+    <section class="empty">
+        <h2>Start your first habit</h2>
+        <p>Pick something small you can do every day.</p>
+        <a class="btn btn-dark" href="habit/new">Add a habit</a>
+        <button type="button" class="btn btn-plain" @onclick="Store.LoadSampleAsync">Try with sample habits</button>
+    </section>
+}
+else if (habits.Count == 0)
+{
+    <section class="empty">
+        <h2>Nothing scheduled</h2>
+        <p>None of your habits repeat on this day.</p>
+    </section>
+}
+else
+{
+    <div class="count">
+        <span class="count-main" aria-live="polite">@CountText</span>
+        @if (Selected != Store.Today)
+        {
+            <button type="button" class="link" @onclick="() => Selected = Store.Today">Back to today</button>
+        }
+    </div>
+
+    <div class="list" @ref="listRef">
+        @foreach (var habit in habits)
+        {
+            <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
+                      Hint="@HintFor(habit)" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)" />
+        }
+    </div>
+
+    @if (habits.Count > 1)
+    {
+        <div class="list-foot">
+            @if (reordering)
+            {
+                <span class="sub">Drag the handles to change the order</span>
+                <button type="button" class="link strong" @onclick="() => reordering = false">Done</button>
+            }
+            else
+            {
+                <button type="button" class="link" @onclick="() => reordering = true">Reorder</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    private DateOnly _selected;
+    private IReadOnlyList<Habit> habits = [];
+    private ElementReference listRef;
+    private bool reordering;
+    private DotNetObjectReference<Today>? selfRef;
+
+    private DateOnly Selected
+    {
+        get => _selected;
+        set { _selected = value; habits = Store.ScheduledOn(value); }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (!Store.Onboarded && Store.Active.Count == 0)
+        {
+            Nav.NavigateTo("welcome", replace: true);
+            return;
+        }
+        Selected = Store.Today;
+        Store.Changed += OnStoreChanged;
+    }
+
+    private string CountText
+    {
+        get
+        {
+            var done = habits.Count(h => Store.IsDone(h.Id, Selected));
+            return done == habits.Count ? "All done" : $"{done} of {habits.Count} done";
+        }
+    }
+
+    private string? HintFor(Habit habit)
+    {
+        var streak = Selected == Store.Today ? Store.CurrentStreak(habit) : 0;
+        var streakText = streak >= 2 ? $"{streak} day streak" : null;
+        var scheduleText = habit.Days.Count < 7 ? DaysText(habit.Days) : null;
+        var goalText = habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : null;
+        return string.Join(" · ", new[] { goalText ?? habit.Note, streakText ?? scheduleText }.Where(s => !string.IsNullOrEmpty(s)));
+    }
+
+    internal static string DaysText(IReadOnlySet<DayOfWeek> days) =>
+        days.Count == 7 ? "Every day"
+        : string.Join(", ", Enumerable.Range(1, 7).Select(i => (DayOfWeek)(i % 7)).Where(days.Contains)
+            .Select(d => Culture.DateTimeFormat.GetAbbreviatedDayName(d)));
+
+    private bool AllDone(DateOnly day)
+    {
+        var scheduled = Store.ScheduledOn(day);
+        return scheduled.Count > 0 && scheduled.All(h => Store.IsDone(h.Id, day));
+    }
+
+    private void OnStoreChanged()
+    {
+        habits = Store.ScheduledOn(_selected);
+        InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!reordering)
+            return;
+        selfRef ??= DotNetObjectReference.Create(this);
+        try { await Browser.EnableReorderAsync(listRef, selfRef); }
+        catch (Exception) { /* drag is optional; arrow keys and taps still work */ }
+    }
+
+    [JSInvokable]
+    public Task OnReorder(string habitId, int newIndex)
+    {
+        // the list shows only habits scheduled on the selected day; map its position onto the full order
+        var target = newIndex < habits.Count ? habits[newIndex].Id : habits[^1].Id;
+        var full = Store.Active.ToList();
+        return Store.ReorderAsync(habitId, full.FindIndex(h => h.Id == target));
+    }
+
+    public void Dispose()
+    {
+        Store.Changed -= OnStoreChanged;
+        selfRef?.Dispose();
+    }
+}

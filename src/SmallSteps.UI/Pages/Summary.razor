@@ -1,0 +1,173 @@
+@page "/summary"
+@implements IDisposable
+@inject HabitStore Store
+
+<PageTitle>Summary · Ensō</PageTitle>
+
+<h1 class="large-title page-top">Summary</h1>
+
+@if (Store.Active.Count == 0)
+{
+    <section class="empty">
+        <p>Add a habit and check in for a few days. Your results will show up here.</p>
+        <a class="btn btn-dark" href="habit/new">Add a habit</a>
+    </section>
+}
+else
+{
+    <div class="seg" role="tablist" aria-label="Period">
+        @foreach (var p in Enum.GetValues<Period>())
+        {
+            <button type="button" role="tab" class="@(p == period ? "on" : "")" aria-selected="@(p == period ? "true" : "false")"
+                    @onclick="() => Select(p)">@Periods.Label(p)</button>
+        }
+    </div>
+
+    <p class="eyebrow range"><Icon Name="calendar" Size="14" Stroke="2" />@RangeText(report.Range)</p>
+
+    <div class="headline">
+        <DonutChart Percent="report.Total.Percent" />
+        <div class="head-text">
+            <div class="pct-k">Completion · @(report.HasPrevious ? $"vs. previous {PeriodWords}" : $"tracking since {StartText}")</div>
+        </div>
+        @if (report.DeltaPoints is { } d)
+        {
+            <span class="delta @(d > 0 ? "up" : d < 0 ? "down" : "")">@(d > 0 ? "▲" : d < 0 ? "▼" : "") @(d == 0 ? "No change" : $"{Math.Abs(d)}%")</span>
+        }
+        else if (!report.HasPrevious)
+        {
+            <span class="delta">New</span>
+        }
+    </div>
+
+    <div class="stats">
+        <div><div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
+        <div><div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
+        <div><div class="v">@report.BestStreak</div><div class="k">Best streak</div></div>
+    </div>
+
+    <div class="section"><span>Trend</span><span>Completion</span></div>
+    <LineChart Points="trend" Weekly="weekly" />
+
+    <div class="section"><span>Where your check-ins went</span><span>Share</span></div>
+    <PieChart Items="slices" />
+
+    @if (report.Strongest is not null || report.NeedsCare is not null || report.HardestDay is not null)
+    {
+        <div class="insights">
+            @if (report.Strongest is { } s)
+            {
+                <div class="ins"><span class="ik">Strongest</span><span class="iv"><span class="tile sm"><Icon Name="@s.Habit.Icon" Size="16" /></span>@s.Habit.Name · @s.Tally.Percent%</span></div>
+            }
+            @if (report.NeedsCare is { } n)
+            {
+                <div class="ins"><span class="ik">Needs care</span><span class="iv"><span class="tile sm"><Icon Name="@n.Habit.Icon" Size="16" /></span>@n.Habit.Name · @n.Tally.Percent%</span></div>
+            }
+            @if (report.HardestDay is { } h)
+            {
+                <div class="ins"><span class="ik">Hardest day</span><span class="iv">@Culture.DateTimeFormat.GetDayName(h.Day) · @h.Tally.Percent%</span></div>
+            }
+        </div>
+    }
+
+    <div class="section"><span>Habits</span><span>Done of scheduled</span></div>
+    @foreach (var r in report.Habits)
+    {
+        <a class="hb" href="@($"habit/{r.Habit.Id}")">
+            <span class="tile sm"><Icon Name="@r.Habit.Icon" Size="16" /></span>
+            <span class="hb-mid">
+                <span class="nm">@r.Habit.Name</span>
+                <span class="track"><span style="width:@(r.Tally.Percent ?? 0)%"></span></span>
+            </span>
+            <span class="r">@(r.Tally.Percent is { } hp ? $"{hp}%" : "–")<small>@r.Tally.Done of @r.Tally.Scheduled</small></span>
+        </a>
+    }
+
+    <div class="section"><span>By weekday</span><span>Completion</span></div>
+    <div class="wk">
+        @foreach (var w in report.Weekdays)
+        {
+            var p = w.Tally.Percent;
+            <div class="@(report.HardestDay?.Day == w.Day ? "low" : "")">
+                <span class="wv">@(p is null ? "–" : p.ToString())</span>
+                <b style="height:@(((p ?? 0) * 0.6).ToString("0.#", CultureInfo.InvariantCulture))px"></b>
+                <span>@Culture.DateTimeFormat.GetAbbreviatedDayName(w.Day)[0]</span>
+            </div>
+        }
+    </div>
+
+    @if (report.Months.Count > 0)
+    {
+        <div class="section"><span>By month</span><span>Completion</span></div>
+        <div class="months">
+            @foreach (var m in report.Months)
+            {
+                <div class="mrow">
+                    <span>@Culture.DateTimeFormat.GetAbbreviatedMonthName(m.Month)[..3]</span>
+                    <span class="track"><span style="width:@(m.Tally.Percent ?? 0)%"></span></span>
+                    <span>@(m.Tally.Percent is { } mp ? $"{mp}%" : "–")</span>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="alltime">
+        <b>@allTime.Total.Done.ToString("N0") check-ins all time</b>
+        Since @StartText · @allTime.Range.Days.ToString("N0") @(allTime.Range.Days == 1 ? "day" : "days") · @allTime.PerfectDays perfect @(allTime.PerfectDays == 1 ? "day" : "days")
+    </div>
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    private Period period = Period.Days30;
+    private SummaryReport report = default!;
+    private SummaryReport allTime = default!;
+    private IReadOnlyList<DayResult> trend = [];
+    private bool weekly;
+    private IReadOnlyList<PieChart.Slice> slices = [];
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        Build();
+    }
+
+    private void Select(Period p)
+    {
+        period = p;
+        Build();
+    }
+
+    private void Build()
+    {
+        var habits = Store.Active;
+        report = Summaries.For(period, habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress);
+        allTime = Summaries.AllTime(habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress);
+        trend = report.Trend();
+        weekly = trend.Count < report.Daily.Count(d => d.Tally.Scheduled > 0);
+        slices = report.Habits.Select(r => new PieChart.Slice(r.Habit.Name, r.Tally.Done)).ToList();
+    }
+
+    private string PeriodWords => period switch
+    {
+        Period.Days7 => "7 days",
+        Period.Days30 => "30 days",
+        Period.Months3 => "3 months",
+        _ => "year",
+    };
+
+    private string StartText => allTime.Range.Start.ToString("d MMM yyyy", Culture);
+
+    private static string RangeText(DateRange r) =>
+        r.Start.Year == r.End.Year
+            ? $"{r.Start.ToString("d MMM", Culture)} – {r.End.ToString("d MMM yyyy", Culture)}"
+            : $"{r.Start.ToString("d MMM yyyy", Culture)} – {r.End.ToString("d MMM yyyy", Culture)}";
+
+    private void OnChanged()
+    {
+        Build();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

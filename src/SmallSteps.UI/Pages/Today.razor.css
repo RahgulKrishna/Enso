@@ -1,0 +1,80 @@
+.today-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-top: 8px;
+}
+
+.round-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    margin-bottom: 4px;
+}
+
+.count {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 4px 0 2px;
+}
+
+.count-main {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.list ::deep .row:last-child {
+    border-bottom: none;
+}
+
+.empty {
+    text-align: center;
+    padding: 48px 0 0;
+}
+
+.empty h2 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+}
+
+.empty p {
+    color: var(--sub);
+    margin: 0 0 28px;
+}
+
+.greet {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 2px;
+}
+
+.list-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    min-height: 32px;
+}
+
+.list-foot .link {
+    margin-left: auto;
+    font-size: 15px;
+}
+
+.list-foot .strong {
+    font-weight: 600;
+}
+
+.list-foot .sub {
+    font-size: 13px;
+    color: var(--sub);
+}

@@ -1,0 +1,113 @@
+.welcome {
+    min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 24px;
+}
+
+.hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.mark {
+    color: var(--text);
+    margin-bottom: 26px;
+    animation: mark-in .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@keyframes mark-in {
+    from { opacity: 0; transform: rotate(-40deg) scale(.85); }
+    to { opacity: 1; transform: none; }
+}
+
+.hero-tag {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 6px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mark { animation: none; }
+}
+
+.hero-title {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    margin: 0;
+}
+
+.hero-sub {
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--sub);
+    margin: 12px 0 0;
+}
+
+.fine {
+    font-size: 12px;
+    color: var(--sub);
+    text-align: center;
+    margin: 6px 0 0;
+}
+
+.name-field {
+    display: block;
+    margin: 0 0 14px;
+    text-align: left;
+}
+
+.name-field span {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sub);
+    margin-bottom: 8px;
+}
+
+.name-field input {
+    width: 100%;
+    height: 50px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    background: var(--fill);
+    color: var(--text);
+    padding: 0 14px;
+    font: inherit;
+    font-size: 17px;
+    outline: none;
+}
+
+.name-field input:focus {
+    border-color: var(--text);
+}
+
+.google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.google svg {
+    background: #fff;
+    border-radius: 50%;
+    padding: 2px;
+    box-sizing: content-box;
+}
+
+.google:disabled {
+    opacity: 0.6;
+}
+
+.err {
+    font-size: 13px;
+    color: var(--danger);
+    text-align: center;
+    margin: 4px 0 0;
+}

@@ -1,0 +1,87 @@
+@* Share of check-ins by habit. Monochrome: each slice is a lighter shade of the text color. *@
+@if (Slices.Count == 0)
+{
+    <p class="chart-empty">No check-ins in this period yet.</p>
+}
+else
+{
+    <div class="pie-wrap">
+        <svg class="pie" viewBox="-1 -1 2 2" role="img" aria-label="@AriaText">
+            @if (Slices.Count == 1)
+            {
+                <circle cx="0" cy="0" r="1" style="opacity:@Shade(0)" class="slice" />
+            }
+            else
+            {
+                var start = 0.0;
+                for (var i = 0; i < Slices.Count; i++)
+                {
+                    var share = (double)Slices[i].Value / Total;
+                    <path class="slice" d="@SlicePath(start, start + share)" style="opacity:@Shade(i)" />
+                    start += share;
+                }
+            }
+        </svg>
+        <ul class="legend">
+            @for (var i = 0; i < Slices.Count; i++)
+            {
+                var s = Slices[i];
+                <li>
+                    <span class="sw" style="opacity:@Shade(i)"></span>
+                    <span class="ln">@s.Label</span>
+                    <span class="lp">@Percents[i]%</span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    public sealed record Slice(string Label, int Value);
+
+    private static readonly string[] Shades = ["1", ".78", ".6", ".45", ".32", ".22", ".14"];
+
+    /// <summary>Slices, largest first. Anything past six is grouped as "Other".</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<Slice> Items { get; set; } = [];
+
+    private List<Slice> Slices = [];
+    private int Total;
+    private int[] Percents = [];
+
+    protected override void OnParametersSet()
+    {
+        var sorted = Items.Where(s => s.Value > 0).OrderByDescending(s => s.Value).ToList();
+        Slices = sorted.Count <= 7
+            ? sorted
+            : [.. sorted.Take(6), new Slice("Other", sorted.Skip(6).Sum(s => s.Value))];
+        Total = Slices.Sum(s => s.Value);
+        Percents = LargestRemainder(Slices.Select(s => s.Value).ToArray(), Total);
+    }
+
+    /// <summary>Whole-number percentages that always add up to exactly 100.</summary>
+    public static int[] LargestRemainder(int[] values, int total)
+    {
+        if (total == 0)
+            return new int[values.Length];
+        var exact = values.Select(v => 100.0 * v / total).ToArray();
+        var result = exact.Select(e => (int)Math.Floor(e)).ToArray();
+        var left = 100 - result.Sum();
+        foreach (var i in Enumerable.Range(0, values.Length).OrderByDescending(i => exact[i] - result[i]).Take(left))
+            result[i]++;
+        return result;
+    }
+
+    private static string Shade(int i) => Shades[Math.Min(i, Shades.Length - 1)];
+
+    private static string Pt(double turn)
+    {
+        var a = 2 * Math.PI * turn - Math.PI / 2; // start at 12 o'clock
+        return string.Create(CultureInfo.InvariantCulture, $"{Math.Cos(a):0.####} {Math.Sin(a):0.####}");
+    }
+
+    private static string SlicePath(double from, double to) =>
+        $"M0 0 L{Pt(from)} A1 1 0 {(to - from > .5 ? 1 : 0)} 1 {Pt(to)} Z";
+
+    private string AriaText => "Share of check-ins: " +
+        string.Join(", ", Slices.Select((s, i) => $"{s.Label} {Percents[i]}%"));
+}

@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Optional: set the SMALLSTEPS_ARTIFACTS environment variable to a short folder (e.g. C:\b\ss)
+    to keep bin/obj out of deep paths. Windows limits paths to 260 characters, and Blazor's
+    WebAssembly build creates long file names under obj\.
+  -->
+  <PropertyGroup Condition="'$(SMALLSTEPS_ARTIFACTS)' != ''">
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(SMALLSTEPS_ARTIFACTS)</ArtifactsPath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

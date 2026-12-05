@@ -1,0 +1,23 @@
+@inherits LayoutComponentBase
+@inject HabitStore Store
+@inject CloudSync Sync
+
+<div class="app">
+    <main class="screen">
+        @if (_ready)
+        {
+            @Body
+        }
+    </main>
+</div>
+
+@code {
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Store.EnsureLoadedAsync();
+        _ready = true;
+        _ = Sync.EnsureStartedAsync(); // loads Google sign-in in the background
+    }
+}

@@ -1,0 +1,202 @@
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 0;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.main:focus-visible, .tick:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+.tile {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: var(--fill);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    flex: none;
+    transition: background-color .18s ease, color .18s ease;
+}
+
+.meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.name {
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color .18s ease;
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--sub);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tick {
+    all: unset;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid var(--faint);
+    display: grid;
+    place-items: center;
+    color: transparent;
+    transition: all .18s ease;
+}
+
+.tick:active .circle {
+    transform: scale(.88);
+}
+
+.done .tile {
+    background: var(--text);
+    color: var(--bg);
+}
+
+.done .name {
+    color: var(--sub);
+}
+
+.done .circle {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+}
+
+/* ---- counted habits: a ring that fills with each tap ---- */
+.ring {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    transition: background-color .18s ease, transform .12s ease;
+}
+
+.ring svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.ring circle {
+    fill: none;
+    stroke-width: 2.5;
+}
+
+.ring .track {
+    stroke: var(--line);
+}
+
+.ring .fill {
+    stroke: var(--text);
+    stroke-linecap: round;
+    transition: stroke-dasharray .25s ease;
+}
+
+.ring .n {
+    position: relative;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.tick:active .ring {
+    transform: scale(.88);
+}
+
+.done .ring {
+    background: var(--text);
+    color: var(--bg);
+}
+
+.done .ring .track, .done .ring .fill {
+    stroke: var(--text);
+}
+
+.partial .tile {
+    box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+/* ---- reorder mode ---- */
+.row {
+    background: var(--bg);
+    position: relative;
+    transition: transform .18s ease;
+}
+
+.row.dragging {
+    transition: none;
+    z-index: 5;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+    border-radius: 12px;
+}
+
+.reordering .main {
+    pointer-events: none;
+}
+
+.grip {
+    all: unset;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    color: var(--sub);
+    cursor: grab;
+    touch-action: none;
+    flex: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.grip:active {
+    cursor: grabbing;
+}
+
+.grip:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: -4px;
+    border-radius: 12px;
+}

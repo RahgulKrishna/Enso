@@ -1,0 +1,97 @@
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using SmallSteps.UI.Services;
+
+namespace SmallSteps.UI.Tests;
+
+/// <summary>In-memory stand-in for localStorage and downloads.</summary>
+public sealed class FakeBrowser : IBrowser
+{
+    public Dictionary<string, string> Storage { get; } = [];
+    public string? Theme { get; private set; }
+    public (string Name, string Text)? LastDownload { get; private set; }
+
+    public Task<string?> LoadAsync(string key) => Task.FromResult(Storage.GetValueOrDefault(key));
+    public Task SaveAsync(string key, string value) { Storage[key] = value; return Task.CompletedTask; }
+    public Task SetThemeAsync(string theme) { Theme = theme; return Task.CompletedTask; }
+    public Task DownloadAsync(string fileName, string text, string mime) { LastDownload = (fileName, text); return Task.CompletedTask; }
+    public List<string> Sounds { get; } = [];
+    public Task PlaySoundAsync(string kind) { Sounds.Add(kind); return Task.CompletedTask; }
+    public Task EnableReorderAsync(Microsoft.AspNetCore.Components.ElementReference list, object target) => Task.CompletedTask;
+}
+
+/// <summary>In-memory stand-in for Firebase: one account document per uid.</summary>
+public sealed class FakeCloud : ICloud
+{
+    public Dictionary<string, string> Docs { get; } = [];
+    public List<string> Saves { get; } = [];
+    public CloudUser? Account { get; set; } = new("uid-1", "Rahgul Kumar", "r@example.com", null);
+    public string SignInResult { get; set; } = "ok";
+    public bool Online { get; set; } = true;
+    public bool SignedOut { get; private set; }
+
+    public event Func<CloudUser?, Task>? UserChanged;
+    public event Func<string, Task>? RemoteChanged;
+    public event Action<bool>? Saved;
+
+    public Task<bool> StartAsync() => Task.FromResult(Online);
+
+    public async Task<string> SignInAsync()
+    {
+        if (SignInResult == "ok" && UserChanged is { } h)
+            await h(Account);
+        return SignInResult;
+    }
+
+    public async Task SignOutAsync()
+    {
+        SignedOut = true;
+        if (UserChanged is { } h)
+            await h(null);
+    }
+
+    public Task<string?> LoadAsync(string uid) =>
+        Task.FromResult(Online ? Docs.GetValueOrDefault(uid, "") : null);
+
+    public Task SaveAsync(string uid, string json, long updatedAt)
+    {
+        Docs[uid] = json;
+        Saves.Add(json);
+        Saved?.Invoke(true);
+        return Task.CompletedTask;
+    }
+
+    public Task WatchAsync(string uid) => Task.CompletedTask;
+
+    /// <summary>Simulates another device saving to the account.</summary>
+    public Task PushFromOtherDeviceAsync(string uid, string json)
+    {
+        Docs[uid] = json;
+        return RemoteChanged?.Invoke(json) ?? Task.CompletedTask;
+    }
+}
+
+/// <summary>A bUnit context with a fixed clock (Thu 3 Dec 2026) and an in-memory store.</summary>
+public abstract class AppTestContext : BunitContext
+{
+    protected FakeBrowser Browser { get; } = new();
+    protected FakeCloud Cloud { get; } = new();
+    protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 3, 9, 41, 0, TimeSpan.Zero));
+    protected HabitStore Store { get; }
+    protected CloudSync Sync { get; }
+
+    protected AppTestContext(bool withSamples = true)
+    {
+        Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        Store = new HabitStore(Clock, Browser);
+        Sync = new CloudSync(Store, Cloud) { UploadDelay = TimeSpan.Zero };
+        Services.AddSingleton<TimeProvider>(Clock);
+        Services.AddSingleton<IBrowser>(Browser);
+        Services.AddSingleton(Store);
+        Services.AddSingleton<ICloud>(Cloud);
+        Services.AddSingleton(Sync);
+        if (withSamples)
+            Store.LoadSampleAsync().GetAwaiter().GetResult();
+    }
+}

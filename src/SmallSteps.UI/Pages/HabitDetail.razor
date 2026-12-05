@@ -1,0 +1,300 @@
+@page "/habit/{Id}"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+@inject NavigationManager Nav
+
+@if (habit is not null)
+{
+    <PageTitle>@habit.Name · Ensō</PageTitle>
+
+    <section class="top">
+        <nav class="nav">
+            <a class="nav-link back" href=""><Icon Name="chevron-left" Size="20" Stroke="2" /> Today</a>
+            <button type="button" class="more-btn" aria-label="More actions" aria-expanded="@(menuOpen ? "true" : "false")"
+                    @onclick="() => menuOpen = !menuOpen"><Icon Name="more" Size="22" Stroke="2.5" /></button>
+        </nav>
+
+        @if (menuOpen)
+        {
+            <div class="menu" role="menu">
+                <a role="menuitem" href="@($"habit/{habit.Id}/edit")">Edit habit</a>
+                <button type="button" role="menuitem" @onclick="ToggleArchiveAsync">@(habit.Archived ? "Restore habit" : "Archive")</button>
+                <button type="button" role="menuitem" class="danger" @onclick="() => { confirmDelete = true; menuOpen = false; }">Delete habit</button>
+            </div>
+        }
+
+        @if (confirmDelete)
+        {
+            <div class="confirm" role="alertdialog" aria-label="Confirm delete">
+                <p>Delete "@habit.Name" and all of its check-ins? This can't be undone.</p>
+                <button type="button" class="btn btn-danger" @onclick="DeleteAsync">Delete permanently</button>
+                <button type="button" class="btn btn-plain" @onclick="() => confirmDelete = false">Cancel</button>
+            </div>
+        }
+
+        <span class="tile lg"><Icon Name="@habit.Icon" Size="30" Stroke="1.6" /></span>
+        <h1 class="title">@habit.Name</h1>
+        <p class="eyebrow">@SubTitle</p>
+
+        @if (habit.Archived)
+        {
+            <p class="archived">Archived. It's hidden from Today and Summary.</p>
+        }
+        else if (habit.IsScheduledOn(Store.Today))
+        {
+            var count = Store.CountOn(habit.Id, Store.Today);
+            var done = Store.IsDone(habit.Id, Store.Today);
+            <button type="button" class="today-tap @(done ? "done" : "")" @onclick="() => Store.TapAsync(habit.Id, Store.Today)">
+                <span class="tt-text">
+                    <span class="tt-main">@(habit.IsCounted ? $"{count} of {habit.GoalText} today" : done ? "Done today" : "Not done yet today")</span>
+                    <span class="tt-sub">@(done ? "Tap to clear" : habit.IsCounted ? "Tap to add one" : "Tap to check in")</span>
+                </span>
+                <span class="tt-ring">
+                    <DonutChart Percent="@((int)Math.Round(Store.ProgressOn(habit.Id, Store.Today) * 100))" Size="52" ShowLabel="false" />
+                    @if (done)
+                    {
+                        <Icon Name="check" Size="20" Stroke="3" Class="tt-check" />
+                    }
+                    else if (habit.IsCounted)
+                    {
+                        <span class="tt-n">@count</span>
+                    }
+                </span>
+            </button>
+        }
+
+        <div class="stats">
+            <div><div class="v">@current</div><div class="k">Streak</div></div>
+            <div><div class="v">@best</div><div class="k">Best streak</div></div>
+            <div><div class="v">@(last30.Percent is { } p ? $"{p}%" : "–")</div><div class="k">Last 30 days</div></div>
+        </div>
+
+        <div class="section"><span>Last 8 weeks</span><span>@history.Done of @history.Scheduled days</span></div>
+        <div class="dots" role="img" aria-label="@($"Goal reached on {history.Done} of {history.Scheduled} scheduled days in the last 8 weeks")">
+            @foreach (var day in WeekDays)
+            {
+                <span class="dh">@Culture.DateTimeFormat.GetAbbreviatedDayName(day)[0]</span>
+            }
+            @foreach (var day in Grid)
+            {
+                <i class="@DotClass(day)" style="@DotStyle(day)" title="@DotTitle(day)"></i>
+            }
+        </div>
+        <div class="legend">
+            <span><i class="on"></i>Done</span>
+            @if (habit.IsCounted)
+            {
+                <span><i class="part" style="--p:.5"></i>Part way</span>
+            }
+            <span><i></i>Missed</span><span><i class="skip"></i>Off day</span>
+        </div>
+
+        <a class="handle" href="@($"habit/{habit.Id}#summary")">
+            <Icon Name="chevron-up" Size="18" Stroke="2.25" />
+            Swipe up for summary
+        </a>
+    </section>
+
+    <section id="summary" class="summary">
+        <h2 class="sum-title">Summary</h2>
+        <div class="seg" role="tablist" aria-label="Period">
+            @foreach (var per in Enum.GetValues<Period>())
+            {
+                <button type="button" role="tab" class="@(per == period ? "on" : "")" aria-selected="@(per == period ? "true" : "false")"
+                        @onclick="() => SelectPeriod(per)">@Periods.Label(per)</button>
+            }
+        </div>
+        <p class="eyebrow range"><Icon Name="calendar" Size="14" Stroke="2" />@RangeText(report.Range)</p>
+
+        <div class="headline">
+            <DonutChart Percent="report.Total.Percent" />
+            <div class="head-text">
+                <div class="ht-main">@report.Total.Done of @report.Total.Scheduled days</div>
+                <div class="ht-sub">@(habit.IsCounted ? "Goal reached · partial days count toward the %" : "Done on scheduled days")</div>
+            </div>
+            @if (report.DeltaPoints is { } d)
+            {
+                <span class="delta @(d > 0 ? "up" : d < 0 ? "down" : "")">@(d > 0 ? "▲" : d < 0 ? "▼" : "") @(d == 0 ? "No change" : $"{Math.Abs(d)}%")</span>
+            }
+        </div>
+
+        <div class="stats">
+            @if (habit.IsCounted)
+            {
+                <div><div class="v">@totalCount.ToString("N0")</div><div class="k">@Unit in total</div></div>
+                <div><div class="v">@average.ToString("0.#", CultureInfo.InvariantCulture)</div><div class="k">Average a day</div></div>
+            }
+            else
+            {
+                <div><div class="v">@report.Total.Done</div><div class="k">Check-ins</div></div>
+                <div><div class="v">@(report.Total.Scheduled - report.Total.Done)</div><div class="k">Missed</div></div>
+            }
+            <div><div class="v">@report.BestStreak</div><div class="k">Best streak</div></div>
+        </div>
+
+        <div class="section"><span>Trend</span><span>Completion</span></div>
+        <LineChart Points="trend" Weekly="weekly" Caption="@(weekly ? null : "7-day average")" />
+
+        <div class="section"><span>By weekday</span><span>Completion</span></div>
+        <div class="wk">
+            @foreach (var w in report.Weekdays)
+            {
+                var wp = w.Tally.Percent;
+                <div class="@(report.HardestDay?.Day == w.Day ? "low" : "")">
+                    <span class="wv">@(wp is null ? "–" : wp.ToString())</span>
+                    <b style="height:@(((wp ?? 0) * 0.6).ToString("0.#", CultureInfo.InvariantCulture))px"></b>
+                    <span>@Culture.DateTimeFormat.GetAbbreviatedDayName(w.Day)[0]</span>
+                </div>
+            }
+        </div>
+        @if (report.HardestDay is { } hd)
+        {
+            <p class="note">@Culture.DateTimeFormat.GetDayName(hd.Day) is the hardest day for this habit.</p>
+        }
+
+        @if (report.Months.Count > 0)
+        {
+            <div class="section"><span>By month</span><span>Completion</span></div>
+            @foreach (var m in report.Months)
+            {
+                <div class="mrow">
+                    <span>@Culture.DateTimeFormat.GetAbbreviatedMonthName(m.Month)[..3]</span>
+                    <span class="track"><span style="width:@(m.Tally.Percent ?? 0)%"></span></span>
+                    <span>@(m.Tally.Percent is { } mp ? $"{mp}%" : "–")</span>
+                </div>
+            }
+        }
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    private const int Weeks = 8;
+
+    [Parameter] public string Id { get; set; } = "";
+
+    private Habit? habit;
+    private int current, best;
+    private Tally last30, history;
+    private bool confirmDelete, menuOpen;
+    private Period period = Period.Days30;
+    private SummaryReport report = default!;
+    private IReadOnlyList<DayResult> trend = [];
+    private bool weekly;
+    private int totalCount;
+    private double average;
+
+    protected override void OnInitialized() => Store.Changed += Refresh;
+
+    protected override void OnParametersSet() => Refresh();
+
+    private void Refresh()
+    {
+        habit = Store.Get(Id);
+        if (habit is null)
+        {
+            Nav.NavigateTo("", replace: true);
+            return;
+        }
+        var h = habit with { Archived = false }; // archived habits still show their history
+        var today = Store.Today;
+        bool Done(DateOnly d) => Store.IsDone(h.Id, d);
+        double Part(DateOnly d) => Store.ProgressOn(h.Id, d);
+        current = Streaks.Current(h, today, Done);
+        best = Streaks.Best(h, new DateRange(h.CreatedOn, today), today, Done);
+        last30 = Completion.Count(h, Periods.Full(Period.Days30, today), today, Done, Part);
+        history = Completion.Count(h, new DateRange(Grid.First(), today), today, Done, Part);
+        BuildSummary();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void SelectPeriod(Period p)
+    {
+        period = p;
+        BuildSummary();
+    }
+
+    private void BuildSummary()
+    {
+        var h = habit! with { Archived = false };
+        report = Summaries.For(period, [h], Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress);
+        var raw = report.Trend();
+        weekly = raw.Count < report.Daily.Count(d => d.Tally.Scheduled > 0);
+        // one habit is either done or not each day, so smooth daily points into a 7-day average
+        trend = weekly ? raw : raw.Select((p, i) => new DayResult(p.Day,
+            raw.Skip(Math.Max(0, i - 6)).Take(Math.Min(7, i + 1)).Aggregate(default(Tally), (s, x) => s + x.Tally))).ToList();
+
+        var days = report.Range.EachDay().Where(d => d <= Store.Today && h.IsScheduledOn(d)).ToList();
+        totalCount = days.Sum(d => Store.CountOn(h.Id, d));
+        var counted = days.Where(d => d < Store.Today || Store.IsDone(h.Id, d)).ToList(); // like %, today counts once done
+        average = counted.Count == 0 ? 0 : (double)counted.Sum(d => Store.CountOn(h.Id, d)) / counted.Count;
+    }
+
+    private string Unit => string.IsNullOrWhiteSpace(habit!.Unit) ? "Times" : char.ToUpperInvariant(habit.Unit[0]) + habit.Unit[1..];
+
+    private string SubTitle =>
+        string.Join(" · ", new[]
+            {
+                habit!.IsCounted ? $"Goal {habit.GoalText}" : null, habit.Note, Today.DaysText(habit.Days),
+                $"Since {habit.CreatedOn.ToString("d MMM yyyy", Culture)}",
+            }
+            .Where(s => !string.IsNullOrEmpty(s)));
+
+    private static string RangeText(DateRange r) =>
+        r.Start.Year == r.End.Year
+            ? $"{r.Start.ToString("d MMM", Culture)} – {r.End.ToString("d MMM yyyy", Culture)}"
+            : $"{r.Start.ToString("d MMM yyyy", Culture)} – {r.End.ToString("d MMM yyyy", Culture)}";
+
+    private IEnumerable<DayOfWeek> WeekDays =>
+        Enumerable.Range(0, 7).Select(i => (DayOfWeek)(((int)Store.WeekStart + i) % 7));
+
+    /// <summary>8 full weeks ending with the current week, in reading order.</summary>
+    private IReadOnlyList<DateOnly> Grid
+    {
+        get
+        {
+            var today = Store.Today;
+            var offset = ((int)today.DayOfWeek - (int)Store.WeekStart + 7) % 7;
+            var first = today.AddDays(-offset - 7 * (Weeks - 1));
+            return Enumerable.Range(0, Weeks * 7).Select(first.AddDays).ToList();
+        }
+    }
+
+    private string DotClass(DateOnly day)
+    {
+        var h = habit!;
+        if (day > Store.Today) return "future";
+        if (day < h.CreatedOn || !h.Days.Contains(day.DayOfWeek)) return "skip";
+        if (Store.IsDone(h.Id, day)) return "on";
+        if (Store.CountOn(h.Id, day) > 0) return "part";
+        return day == Store.Today ? "today" : "";
+    }
+
+    private string? DotStyle(DateOnly day) =>
+        DotClass(day) == "part"
+            ? string.Create(CultureInfo.InvariantCulture, $"--p:{Store.ProgressOn(habit!.Id, day):0.##}")
+            : null;
+
+    private string DotTitle(DateOnly day)
+    {
+        var text = day.ToString("ddd d MMM", Culture);
+        return habit!.IsCounted && day <= Store.Today && habit.IsScheduledOn(day)
+            ? $"{text}: {Store.CountOn(habit.Id, day)} of {habit.Target}"
+            : text;
+    }
+
+    private async Task ToggleArchiveAsync()
+    {
+        menuOpen = false;
+        await Store.SetArchivedAsync(habit!.Id, !habit.Archived);
+    }
+
+    private async Task DeleteAsync()
+    {
+        await Store.DeleteAsync(habit!.Id);
+        Nav.NavigateTo("");
+    }
+
+    public void Dispose() => Store.Changed -= Refresh;
+}

@@ -1,0 +1,82 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using SmallSteps.UI.Pages;
+
+namespace SmallSteps.UI.Tests;
+
+public class TodayPageTests : AppTestContext
+{
+    [Fact]
+    public void Shows_date_and_count()
+    {
+        var cut = Render<Today>();
+
+        Assert.Equal("Thursday, 3 December", cut.Find(".eyebrow").TextContent);
+        Assert.Equal("Today", cut.Find("h1").TextContent);
+        Assert.Equal("1 of 6 done", cut.Find(".count-main").TextContent);
+    }
+
+    [Fact]
+    public void Tapping_the_circle_checks_in_and_saves()
+    {
+        var cut = Render<Today>();
+
+        cut.FindAll("button.tick")[2].Click(); // Run (scheduled Thursday)
+
+        Assert.Equal("2 of 6 done", cut.Find(".count-main").TextContent);
+        Assert.Contains("s-run", Browser.Storage["smallsteps.v1"]);
+    }
+
+    [Fact]
+    public void Hints_show_note_first()
+    {
+        var cut = Render<Today>();
+
+        var hints = cut.FindAll(".hint").Select(h => h.TextContent).ToList();
+        Assert.StartsWith("20 min", hints[0]);
+        Assert.DoesNotContain(hints, h => h.Contains("HintFor"));
+    }
+
+    [Fact]
+    public void Habit_name_links_to_detail()
+    {
+        var cut = Render<Today>();
+
+        Assert.Equal("habit/s-read", cut.Find("a.main").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Future_days_are_disabled()
+    {
+        var cut = Render<Today>();
+
+        var days = cut.FindAll(".week button");
+        Assert.Equal(7, days.Count);
+        Assert.False(days[3].HasAttribute("disabled")); // Thursday = today
+        Assert.True(days[4].HasAttribute("disabled"));  // Friday
+    }
+}
+
+public class TodayFirstRunTests : AppTestContext
+{
+    public TodayFirstRunTests() : base(withSamples: false) { }
+
+    [Fact]
+    public void First_visit_goes_to_welcome()
+    {
+        Render<Today>();
+
+        Assert.EndsWith("/welcome", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task After_onboarding_shows_empty_state()
+    {
+        await Store.CompleteOnboardingAsync();
+
+        var cut = Render<Today>();
+
+        Assert.Equal("Start your first habit", cut.Find(".empty h2").TextContent);
+    }
+}

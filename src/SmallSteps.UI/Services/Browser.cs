@@ -1,0 +1,46 @@
+using Microsoft.JSInterop;
+
+namespace SmallSteps.UI.Services;
+
+/// <summary>Device storage and browser features. Swapped for a fake in tests.</summary>
+public interface IBrowser
+{
+    Task<string?> LoadAsync(string key);
+    Task SaveAsync(string key, string value);
+    Task SetThemeAsync(string theme);
+    Task DownloadAsync(string fileName, string text, string mime);
+
+    /// <summary>Plays a short tap sound: "drop", "tick", "done" or "undo". Also vibrates briefly where supported.</summary>
+    Task PlaySoundAsync(string kind);
+
+    /// <summary>Turns on drag-to-reorder for the rows inside <paramref name="list"/>; calls OnReorder(id, index) on <paramref name="target"/>.</summary>
+    Task EnableReorderAsync(Microsoft.AspNetCore.Components.ElementReference list, object target);
+}
+
+public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
+{
+    private Task<IJSObjectReference>? _module;
+
+    private Task<IJSObjectReference> Module =>
+        _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/smallsteps.js").AsTask();
+
+    public async Task<string?> LoadAsync(string key) => await (await Module).InvokeAsync<string?>("load", key);
+
+    public async Task SaveAsync(string key, string value) => await (await Module).InvokeVoidAsync("save", key, value);
+
+    public async Task SetThemeAsync(string theme) => await (await Module).InvokeVoidAsync("setTheme", theme);
+
+    public async Task DownloadAsync(string fileName, string text, string mime) =>
+        await (await Module).InvokeVoidAsync("download", fileName, text, mime);
+
+    public async Task PlaySoundAsync(string kind) => await (await Module).InvokeVoidAsync("play", kind);
+
+    public async Task EnableReorderAsync(Microsoft.AspNetCore.Components.ElementReference list, object target) =>
+        await (await Module).InvokeVoidAsync("enableReorder", list, target);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is { IsCompletedSuccessfully: true })
+            await _module.Result.DisposeAsync();
+    }
+}

@@ -1,0 +1,36 @@
+<div class="week" role="group" aria-label="Choose a day">
+    @foreach (var day in Week)
+    {
+        var future = day > Today;
+        var selected = day == Selected;
+        <button type="button" class="day @(selected ? "on" : "") @(future ? "future" : "")"
+                disabled="@future" aria-pressed="@(selected ? "true" : "false")"
+                aria-label="@day.ToString("dddd d MMMM", Culture)"
+                @onclick="() => SelectedChanged.InvokeAsync(day)">
+            <span class="d">@day.ToString("ddd", Culture)[0]</span>
+            <span class="n">@day.Day</span>
+            <span class="dot @(HasAllDone(day) ? "" : "off")"></span>
+        </button>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+    [Parameter, EditorRequired] public DateOnly Selected { get; set; }
+    [Parameter] public EventCallback<DateOnly> SelectedChanged { get; set; }
+    [Parameter] public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
+    /// <summary>Returns true when every habit scheduled on that day was done (shows a dot).</summary>
+    [Parameter] public Func<DateOnly, bool> HasAllDone { get; set; } = _ => false;
+
+    private IEnumerable<DateOnly> Week
+    {
+        get
+        {
+            var offset = ((int)Today.DayOfWeek - (int)WeekStart + 7) % 7;
+            var first = Today.AddDays(-offset);
+            return Enumerable.Range(0, 7).Select(first.AddDays);
+        }
+    }
+}
