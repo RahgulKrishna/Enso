@@ -191,6 +191,9 @@ h1:focus { outline: none; }
 .boot {
     position: fixed;
     inset: 0;
+    z-index: 50;
+    background: var(--bg);
+    transition: opacity .35s ease, transform .35s ease;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -239,20 +242,35 @@ h1:focus { outline: none; }
     animation: boot-word .6s .15s ease both;
 }
 
-.boot-pct {
-    font-size: 12px;
-    color: var(--sub);
-    font-variant-numeric: tabular-nums;
-    min-height: 16px;
+/* the app is ready: fade the overlay away (the brush keeps moving, so nothing freezes) */
+.boot.boot-out {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
 }
 
-.boot-pct::after {
-    content: var(--blazor-load-percentage-text, "");
+/* download progress: Blazor sets --blazor-load-percentage while the app downloads */
+.boot-bar {
+    width: 72px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--fill-2);
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.boot-bar span {
+    display: block;
+    height: 100%;
+    width: var(--blazor-load-percentage, 0%);
+    background: var(--text);
+    transition: width .2s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .boot-stroke { animation: none; stroke-dasharray: 101 0; }
     .boot-word, .boot-tag { animation: none; }
+    .boot { transition: none; }
 }
 
 /* ===== Error bar ===== */
