@@ -84,6 +84,26 @@ $env:SMALLSTEPS_ARTIFACTS = "C:\b\ss"
 - Sign-in works only on domains listed in Firebase → Authentication → Settings → **Authorized domains**
   (`localhost` is there by default; add your PC's LAN IP for phone testing and your Vercel domain after deploying).
 
+## Reminders (push notifications)
+- Each habit can have a reminder time (Edit → Reminder). Settings → **Habit reminders** turns them on for a device.
+- The device asks for notification permission, gets a push token from **Firebase Cloud Messaging**, and saves
+  `{ token, timeZone }` to `users/{uid}/devices/{id}`.
+- `.github/workflows/reminders.yml` runs every 15 minutes. `scripts/reminders/send-reminders.mjs` reads each user's
+  habits and sends a reminder when the time has passed (up to 90 minutes late), the habit is due today and isn't done yet.
+  It remembers what it sent in `users/{uid}/meta/reminders`, so nothing is sent twice. The rules are in `plan.mjs` (tested).
+- The app's service worker (`sw-push.js`) shows the notification; tapping it opens the app.
+- iPhone: web push works only after **Add to Home Screen** (iOS 16.4+).
+- GitHub may run scheduled jobs a few minutes late, and pauses them after 60 days without commits.
+
+One-time setup:
+1. Firebase → Project settings → **Cloud Messaging** → Web Push certificates → **Generate key pair**.
+   Put the public key in `Program.cs` (`VapidKey`).
+2. Firebase → Project settings → **Service accounts** → **Generate new private key**. In GitHub → Settings →
+   Secrets and variables → Actions, add it as `FIREBASE_SERVICE_ACCOUNT` (paste the whole JSON). Never commit this file.
+
+## New versions
+A new version downloads in the background. When it's ready the app shows "A new version of Ensō is ready · Refresh".
+
 ## Deploy (Vercel)
 Vercel builds and hosts the app straight from GitHub. Its build machines have no .NET SDK, so
 `scripts/vercel-build.sh` installs .NET 10 for the build and runs `dotnet publish`; Vercel serves `out/wwwroot`.

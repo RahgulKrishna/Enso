@@ -486,3 +486,7 @@ out/
 
 # local Claude Code settings
 .claude/
+
+# Firebase service account keys must never be committed (they go in GitHub secrets)
+*firebase-adminsdk*.json
+serviceAccount*.json

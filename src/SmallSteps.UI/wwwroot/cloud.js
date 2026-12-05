@@ -12,6 +12,9 @@ let A, F;           // firebase-auth and firebase-firestore modules
 let auth, db;       // instances
 let dotnet;         // C# JsCloud
 let unwatch = null; // stops the live listener
+let firebaseApp;    // the initialized app
+let vapidKey = null; // Cloud Messaging web push key (reminders)
+let M;              // firebase-messaging module, loaded only when reminders are used
 
 export async function start(configJson, ref) {
     dotnet = ref;
@@ -23,7 +26,9 @@ export async function start(configJson, ref) {
     A = authModule;
     F = storeModule;
 
-    const firebaseApp = app.initializeApp(JSON.parse(configJson));
+    const { vapidKey: key, ...config } = JSON.parse(configJson);
+    vapidKey = key || null;
+    firebaseApp = app.initializeApp(config);
     auth = A.getAuth(firebaseApp);
     try {
         // keep a copy of the data on the device so reads work offline and writes queue up
@@ -63,6 +68,8 @@ export async function signIn() {
 
 export async function signOut() {
     if (unwatch) { unwatch(); unwatch = null; }
+    // this device stops getting the account's reminders
+    if (auth.currentUser) { try { await disableReminders(auth.currentUser.uid); } catch { /* offline */ } }
     await A.signOut(auth);
 }
 
@@ -94,4 +101,61 @@ export function watch(uid) {
             dotnet.invokeMethodAsync('OnRemote', snap.data().json);
         }
     }, () => { /* permission or network error: next sign-in retries */ });
+}
+
+// ---------- reminders (web push through Firebase Cloud Messaging) ----------
+// This device saves its push token and time zone to users/{uid}/devices/{id}.
+// A scheduled job (scripts/reminders) reads the account's habits and sends a reminder
+// at each habit's time when it isn't done yet.
+
+const TOKEN_KEY = 'enso-push-token';
+
+const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+export async function remindersStatus() {
+    if (!vapidKey) return 'not-configured';
+    if (isIos() && !isInstalled()) return 'install';   // iPhone: web push only works from the Home Screen app
+    if (!window.isSecureContext || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    return Notification.permission === 'granted' && localStorage.getItem(TOKEN_KEY) ? 'on' : 'off';
+}
+
+async function deviceId(token) {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+    return [...new Uint8Array(bytes)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function enableReminders(uid, ask) {
+    const status = await remindersStatus();
+    if (status !== 'off' && status !== 'on') return status;
+    M ??= await import(CDN + 'firebase-messaging.js');
+    if (!(await M.isSupported())) return 'unsupported';
+    if (Notification.permission !== 'granted') {
+        if (!ask) return 'off';
+        const answer = await Notification.requestPermission();
+        if (answer !== 'granted') return answer === 'denied' ? 'denied' : 'off';
+    }
+    const registration = await navigator.serviceWorker.ready;
+    const token = await M.getToken(M.getMessaging(firebaseApp), { vapidKey, serviceWorkerRegistration: registration });
+    const old = localStorage.getItem(TOKEN_KEY);
+    if (old && old !== token) { try { await F.deleteDoc(F.doc(db, 'users', uid, 'devices', await deviceId(old))); } catch { } }
+    await F.setDoc(F.doc(db, 'users', uid, 'devices', await deviceId(token)), {
+        token,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        updatedAt: F.serverTimestamp(),
+    });
+    localStorage.setItem(TOKEN_KEY, token);
+    return 'on';
+}
+
+export async function disableReminders(uid) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    if (!token) return;
+    try { await F.deleteDoc(F.doc(db, 'users', uid, 'devices', await deviceId(token))); } catch { }
+    try {
+        M ??= await import(CDN + 'firebase-messaging.js');
+        await M.deleteToken(M.getMessaging(firebaseApp));
+    } catch { }
 }

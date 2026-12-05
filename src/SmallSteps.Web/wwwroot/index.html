@@ -65,7 +65,41 @@
         })();
     </script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-    <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
+    <div id="update" class="update" role="status" hidden>
+        <span>A new version of Ensō is ready.</span>
+        <button type="button">Refresh</button>
+    </div>
+    <script>
+        // Offline support + "new version" notice. A new version downloads in the background;
+        // the user decides when to switch to it, so a refresh never interrupts a tap.
+        (function () {
+            if (!('serviceWorker' in navigator)) return;
+            var banner = document.getElementById('update'), switching = false, waiting = null;
+            function offer(worker) {
+                waiting = worker;
+                banner.hidden = false;
+            }
+            banner.querySelector('button').addEventListener('click', function () {
+                switching = true;
+                if (waiting) waiting.postMessage('skip-waiting');
+            });
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+                if (switching) location.reload();
+            });
+            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function (reg) {
+                if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+                reg.addEventListener('updatefound', function () {
+                    var worker = reg.installing;
+                    worker.addEventListener('statechange', function () {
+                        if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker);
+                    });
+                });
+                // look for a new version when the app comes back to the screen, and hourly while it's open
+                document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update(); });
+                setInterval(function () { reg.update(); }, 60 * 60 * 1000);
+            });
+        })();
+    </script>
 </body>
 
 </html>

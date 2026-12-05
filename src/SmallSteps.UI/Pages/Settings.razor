@@ -4,6 +4,7 @@
 @inject HabitStore Store
 @inject CloudSync Sync
 @inject NavigationManager Nav
+@inject Reminders Reminders
 
 <PageTitle>Settings · Ensō</PageTitle>
 
@@ -44,6 +45,16 @@ else if (Sync.User is null)
 {
     <p class="note">Sign in to back up your habits and get them back on a new phone.</p>
 }
+
+<p class="gt">Reminders</p>
+<div class="group">
+    <label class="it toggle-row @(CanToggleReminders ? "" : "off")">
+        <span class="it-left"><Icon Name="bell" Size="18" /> Habit reminders</span>
+        <input type="checkbox" class="switch" @key="Reminders.Status" checked="@(Reminders.Status == ReminderStatus.On)" disabled="@(!CanToggleReminders || busy)"
+               @onchange="ToggleRemindersAsync" />
+    </label>
+</div>
+<p class="note @(ReminderProblem ? "err" : "")">@ReminderNote</p>
 
 <p class="gt">Sounds</p>
 <div class="group">
@@ -134,6 +145,38 @@ else if (Sync.User is null)
         [("system", "System"), ("light", "Light"), ("dark", "Dark")];
 
     private Confirm confirm;
+    private bool busy;
+
+    private bool CanToggleReminders => Reminders.SignedIn
+        && Reminders.Status is ReminderStatus.On or ReminderStatus.Off or ReminderStatus.Failed;
+
+    private bool ReminderProblem => Reminders.Status is ReminderStatus.Blocked or ReminderStatus.Failed;
+
+    private string ReminderNote => !Reminders.SignedIn
+        ? "Sign in with Google to get reminders. They're sent from your account, so the app can know what's done."
+        : Reminders.Status switch
+        {
+            ReminderStatus.On => "Set a time on any habit (Edit → Reminder). You only get it if the habit isn't done yet.",
+            ReminderStatus.Blocked => "Notifications are blocked for Ensō. Allow them in your browser's site settings, then try again.",
+            ReminderStatus.NeedsInstall => "On iPhone, add Ensō to your Home Screen first (Share → Add to Home Screen), then open it from there.",
+            ReminderStatus.Unsupported => "This browser can't show reminders. Try Chrome, Edge or the installed app.",
+            ReminderStatus.NotConfigured => "Reminders are being set up. They'll be ready in an update soon.",
+            ReminderStatus.Failed => "Couldn't turn reminders on. Check your connection and try again.",
+            _ => "Get a nudge at the time you choose for each habit.",
+        };
+
+    private async Task ToggleRemindersAsync(ChangeEventArgs e)
+    {
+        busy = true;
+        try
+        {
+            if (e.Value is true)
+                await Reminders.TurnOnAsync();
+            else
+                await Reminders.TurnOffAsync();
+        }
+        finally { busy = false; }
+    }
     private string? restoreMessage;
 
     private string ConfirmText => confirm switch
@@ -165,6 +208,8 @@ else if (Sync.User is null)
     {
         Store.Changed += OnChanged;
         Sync.Changed += OnChanged;
+        Reminders.Changed += OnChanged;
+        _ = Reminders.RefreshAsync();
     }
 
     private async Task RestoreAsync(InputFileChangeEventArgs e)
@@ -204,5 +249,6 @@ else if (Sync.User is null)
     {
         Store.Changed -= OnChanged;
         Sync.Changed -= OnChanged;
+        Reminders.Changed -= OnChanged;
     }
 }

@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dueReminders, localTime, message } from './plan.mjs';
+
+const water = { id: 'w', name: 'Drink water', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], createdOn: '2026-11-01', target: 8, unit: 'glasses', reminder: '10:00' };
+const read = { id: 'r', name: 'Read', note: '20 min', days: [1, 2, 3, 4, 5], createdOn: '2026-11-01', target: 1, reminder: '21:30' };
+
+// Thursday 3 Dec 2026
+const at = (hh, mm) => ({ date: '2026-12-03', weekday: 4, minutes: hh * 60 + mm });
+
+test('local time follows the time zone', () => {
+    const now = new Date('2026-12-03T04:40:00Z');                 // 10:10 in India
+    assert.deepEqual(localTime(now, 'Asia/Kolkata'), { date: '2026-12-03', weekday: 4, minutes: 10 * 60 + 10 });
+    assert.equal(localTime(now, 'America/Los_Angeles').date, '2026-12-02'); // still yesterday there
+});
+
+test('due once the time has passed, not before', () => {
+    const data = { habits: [water], counts: {} };
+    assert.equal(dueReminders(data, at(9, 59)).length, 0);
+    assert.equal(dueReminders(data, at(10, 0)).length, 1);
+    assert.equal(dueReminders(data, at(11, 20)).length, 1);       // a late run still sends
+    assert.equal(dueReminders(data, at(11, 31)).length, 0);       // too late: skip rather than nag at night
+});
+
+test('not sent twice the same day', () => {
+    const data = { habits: [water], counts: {} };
+    assert.equal(dueReminders(data, at(10, 15), { w: '2026-12-03' }).length, 0);
+    assert.equal(dueReminders(data, at(10, 15), { w: '2026-12-02' }).length, 1);
+});
+
+test('skipped when done, sent when only partly done', () => {
+    assert.equal(dueReminders({ habits: [water], counts: { '2026-12-03': { w: 8 } } }, at(10, 5)).length, 0);
+    const [due] = dueReminders({ habits: [water], counts: { '2026-12-03': { w: 3 } } }, at(10, 5));
+    assert.equal(due.count, 3);
+    assert.deepEqual(message(due), { title: 'Drink water', body: '3 of 8 glasses so far. Keep going.' });
+});
+
+test('only on the habit\'s days, not archived, not before it existed', () => {
+    const saturday = { date: '2026-12-05', weekday: 6, minutes: 21 * 60 + 40 };
+    assert.equal(dueReminders({ habits: [read] }, saturday).length, 0);
+    assert.equal(dueReminders({ habits: [read] }, at(21, 40)).length, 1);
+    assert.equal(dueReminders({ habits: [{ ...read, archived: true }] }, at(21, 40)).length, 0);
+    assert.equal(dueReminders({ habits: [{ ...read, createdOn: '2026-12-04' }] }, at(21, 40)).length, 0);
+    assert.equal(dueReminders({ habits: [{ ...read, reminder: null }] }, at(21, 40)).length, 0);
+});
+
+test('message for a once-a-day habit uses its note', () => {
+    assert.deepEqual(message({ habit: read, count: 0, target: 1 }), { title: 'Read', body: '20 min · one small step for today.' });
+});

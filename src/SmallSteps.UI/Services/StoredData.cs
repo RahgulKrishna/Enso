@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using SmallSteps.Core;
 
@@ -48,9 +49,13 @@ public sealed class StoredHabit
     public int Target { get; set; } = 1;
     public string? Unit { get; set; }
 
+    /// <summary>Reminder time "HH:mm" (local), or null. The reminder sender reads this from Firestore.</summary>
+    public string? Reminder { get; set; }
+
     public Habit ToHabit() => new(Id, Name, Icon, Note, Days.ToHashSet(),
         DateOnly.ParseExact(CreatedOn, "yyyy-MM-dd"), Archived, Order,
-        Math.Clamp(Target, 1, Habit.MaxTarget), Unit);
+        Math.Clamp(Target, 1, Habit.MaxTarget), Unit,
+        TimeOnly.TryParseExact(Reminder, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null);
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -64,6 +69,7 @@ public sealed class StoredHabit
         Order = h.Order,
         Target = h.Target,
         Unit = h.Unit,
+        Reminder = h.Reminder?.ToString("HH:mm", CultureInfo.InvariantCulture),
     };
 }
 

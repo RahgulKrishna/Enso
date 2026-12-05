@@ -321,18 +321,18 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     // ---------- habits ----------
 
     public async Task<Habit> AddAsync(string name, string icon, string? note, IReadOnlySet<DayOfWeek> days,
-        int target = 1, string? unit = null)
+        int target = 1, string? unit = null, TimeOnly? reminder = null)
     {
         var order = _habits.Count == 0 ? 0 : _habits.Max(h => h.Order) + 1;
         var habit = new Habit(Guid.NewGuid().ToString("N")[..12], name.Trim(), icon, Clean(note), days, Today,
-            Order: order, Target: ClampTarget(target), Unit: target > 1 ? Clean(unit) : null);
+            Order: order, Target: ClampTarget(target), Unit: target > 1 ? Clean(unit) : null, Reminder: reminder);
         _habits.Add(habit);
         await SaveAsync();
         return habit;
     }
 
     public Task UpdateAsync(string id, string name, string icon, string? note, IReadOnlySet<DayOfWeek> days,
-        int target = 1, string? unit = null)
+        int target = 1, string? unit = null, TimeOnly? reminder = null)
     {
         var i = _habits.FindIndex(h => h.Id == id);
         if (i < 0)
@@ -340,7 +340,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         _habits[i] = _habits[i] with
         {
             Name = name.Trim(), Icon = icon, Note = Clean(note), Days = days,
-            Target = ClampTarget(target), Unit = target > 1 ? Clean(unit) : null,
+            Target = ClampTarget(target), Unit = target > 1 ? Clean(unit) : null, Reminder = reminder,
         };
         return SaveAsync();
     }

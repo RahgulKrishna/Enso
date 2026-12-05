@@ -22,5 +22,6 @@ builder.Services.AddSingleton(new FirebaseSettings(
     AppId: "1:714914329606:web:16ec6e7529a2224bc6ff87"));
 builder.Services.AddSingleton<ICloud, JsCloud>();
 builder.Services.AddSingleton<CloudSync>();
+builder.Services.AddSingleton<Reminders>();
 
 await builder.Build().RunAsync();

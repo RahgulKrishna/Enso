@@ -64,6 +64,30 @@ public sealed class FakeCloud : ICloud
 
     public Task WatchAsync(string uid) => Task.CompletedTask;
 
+    public string RemindersState { get; set; } = "off";
+    public string ReminderAnswer { get; set; } = "on";
+    public List<string> ReminderDevices { get; } = [];
+
+    public Task<string> RemindersStatusAsync() => Task.FromResult(RemindersState);
+
+    public Task<string> EnableRemindersAsync(string uid, bool ask)
+    {
+        if (RemindersState is "off" or "on" && (ask || RemindersState == "on"))
+        {
+            RemindersState = ReminderAnswer;
+            if (ReminderAnswer == "on" && !ReminderDevices.Contains(uid))
+                ReminderDevices.Add(uid);
+        }
+        return Task.FromResult(RemindersState);
+    }
+
+    public Task DisableRemindersAsync(string uid)
+    {
+        ReminderDevices.Remove(uid);
+        RemindersState = "off";
+        return Task.CompletedTask;
+    }
+
     /// <summary>Simulates another device saving to the account.</summary>
     public Task PushFromOtherDeviceAsync(string uid, string json)
     {
@@ -80,17 +104,20 @@ public abstract class AppTestContext : BunitContext
     protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 3, 9, 41, 0, TimeSpan.Zero));
     protected HabitStore Store { get; }
     protected CloudSync Sync { get; }
+    protected Reminders Reminders { get; }
 
     protected AppTestContext(bool withSamples = true)
     {
         Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
         Store = new HabitStore(Clock, Browser);
         Sync = new CloudSync(Store, Cloud) { UploadDelay = TimeSpan.Zero };
+        Reminders = new Reminders(Cloud, Sync);
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<IBrowser>(Browser);
         Services.AddSingleton(Store);
         Services.AddSingleton<ICloud>(Cloud);
         Services.AddSingleton(Sync);
+        Services.AddSingleton(Reminders);
         if (withSamples)
             Store.LoadSampleAsync().GetAwaiter().GetResult();
     }

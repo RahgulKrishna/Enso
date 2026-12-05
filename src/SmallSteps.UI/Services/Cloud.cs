@@ -12,8 +12,10 @@ public sealed record CloudUser(string Uid, string? Name, string? Email, string? 
 }
 
 /// <summary>Firebase web app settings (from the Firebase console). Not secret: access is enforced by Firestore rules.</summary>
+/// <param name="VapidKey">Cloud Messaging "Web Push certificate" public key; reminders stay off until it is set.</param>
 public sealed record FirebaseSettings(
-    string ApiKey, string AuthDomain, string ProjectId, string StorageBucket, string MessagingSenderId, string AppId);
+    string ApiKey, string AuthDomain, string ProjectId, string StorageBucket, string MessagingSenderId, string AppId,
+    string? VapidKey = null);
 
 /// <summary>Sign-in and cloud storage. Swapped for a fake in tests.</summary>
 public interface ICloud
@@ -41,6 +43,14 @@ public interface ICloud
     Task SaveAsync(string uid, string json, long updatedAt);
 
     Task WatchAsync(string uid);
+
+    /// <summary>"on", "off", "denied", "install" (iPhone, not on the Home Screen), "unsupported" or "not-configured".</summary>
+    Task<string> RemindersStatusAsync();
+
+    /// <summary>Registers this device for push reminders (asking for permission when <paramref name="ask"/>). Returns a status.</summary>
+    Task<string> EnableRemindersAsync(string uid, bool ask);
+
+    Task DisableRemindersAsync(string uid);
 }
 
 public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, IAsyncDisposable
@@ -80,6 +90,13 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, 
         await (await Module).InvokeVoidAsync("save", uid, json, updatedAt);
 
     public async Task WatchAsync(string uid) => await (await Module).InvokeVoidAsync("watch", uid);
+
+    public async Task<string> RemindersStatusAsync() => await (await Module).InvokeAsync<string>("remindersStatus");
+
+    public async Task<string> EnableRemindersAsync(string uid, bool ask) =>
+        await (await Module).InvokeAsync<string>("enableReminders", uid, ask);
+
+    public async Task DisableRemindersAsync(string uid) => await (await Module).InvokeVoidAsync("disableReminders", uid);
 
     [JSInvokable]
     public async Task OnAuth(string? userJson)

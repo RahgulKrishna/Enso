@@ -3,6 +3,7 @@
 @layout BareLayout
 @inject HabitStore Store
 @inject NavigationManager Nav
+@inject Reminders Reminders
 
 <PageTitle>@(IsNew ? "New habit" : "Edit habit") · Ensō</PageTitle>
 
@@ -105,6 +106,25 @@
         }
     </fieldset>
 
+    <fieldset class="field">
+        <legend class="lab">Reminder <span class="optional">optional</span></legend>
+        <div class="remind-row">
+            <label class="remind-toggle">
+                <Icon Name="bell" Size="18" />
+                <span>Remind me</span>
+                <input type="checkbox" class="switch" checked="@remind" @onchange="e => remind = e.Value is true" />
+            </label>
+            @if (remind)
+            {
+                <input type="time" class="input time" value="@ReminderText" @onchange="SetReminder" aria-label="Reminder time" required />
+            }
+        </div>
+        @if (remind)
+        {
+            <span class="help">@ReminderHelp</span>
+        }
+    </fieldset>
+
     <label class="field">
         <span class="lab">Note <span class="optional">optional</span></span>
         <input class="input" @bind="note" maxlength="30" placeholder="e.g. 20 min, before bed" autocomplete="off" />
@@ -150,6 +170,8 @@
     private bool counted;
     private int target = 8;
     private string? unit;
+    private bool remind;
+    private TimeOnly reminder = new(9, 0);
     private HashSet<DayOfWeek> days = Habit.EveryDay.ToHashSet();
     private string? nameError, daysError;
 
@@ -185,6 +207,20 @@
         counted = habit.IsCounted;
         target = habit.IsCounted ? habit.Target : 8;
         unit = habit.Unit;
+        remind = habit.Reminder is not null;
+        reminder = habit.Reminder ?? new(9, 0);
+    }
+
+    private string ReminderText => reminder.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private string ReminderHelp => Reminders.Status == ReminderStatus.On
+        ? $"On {Today.DaysText(days).ToLowerInvariant()} at {reminder.ToString("h:mm tt", Culture)}, only if it isn't done by then."
+        : "Turn on reminders in Settings to get it.";
+
+    private void SetReminder(ChangeEventArgs e)
+    {
+        if (TimeOnly.TryParseExact(e.Value as string, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
+            reminder = at;
     }
 
     private void UseIdea(Idea idea)
@@ -230,12 +266,12 @@
         var goal = counted ? target : 1;
         if (IsNew)
         {
-            await Store.AddAsync(name, icon, note, days, goal, unit);
+            await Store.AddAsync(name, icon, note, days, goal, unit, remind ? reminder : null);
             Nav.NavigateTo("");
         }
         else
         {
-            await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit);
+            await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit, remind ? reminder : null);
             Nav.NavigateTo($"habit/{Id}");
         }
     }
