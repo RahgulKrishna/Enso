@@ -132,7 +132,12 @@ def app_errors() -> str:
 
 # ---------- the run ----------
 
-adb("install", "-r", "-g", APK, check=True, timeout=300)
+try:
+    adb("wait-for-device", timeout=300)
+    adb("install", "-r", "-g", APK, check=True, timeout=300)
+except Exception as e:  # say why in the annotations, not only in the log
+    annotate("error", "Could not install the APK", str(e))
+    sys.exit(1)
 adb("logcat", "-c")
 
 started = time.time()
