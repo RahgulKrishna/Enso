@@ -11,6 +11,10 @@ on:
         description: Only print what would be sent
         type: boolean
         default: false
+      send_again:
+        description: Send again reminders already sent today (for testing)
+        type: boolean
+        default: false
 
 concurrency:
   group: reminders
@@ -40,4 +44,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ inputs.dry_run }}
+          SEND_AGAIN: ${{ inputs.send_again }}
         run: npm run send

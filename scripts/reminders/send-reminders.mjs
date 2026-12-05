@@ -33,7 +33,8 @@ for (const doc of (await db.collectionGroup('devices').get()).docs) {
     users.get(uid).push({ ref: doc.ref, token, timeZone: timeZone || 'UTC', updated: doc.updateTime?.toMillis() ?? 0 });
 }
 
-let sentCount = 0;
+let sentCount = 0, failedCount = 0;
+const errors = new Map();   // error code -> how many
 for (const [uid, devices] of users) {
     try {
         const state = await db.doc(`users/${uid}/state/main`).get();
@@ -44,7 +45,7 @@ for (const [uid, devices] of users) {
         const timeZone = devices.reduce((a, b) => (b.updated > a.updated ? b : a)).timeZone;
         const local = localTime(now, timeZone);
         const metaRef = db.doc(`users/${uid}/meta/reminders`);
-        const sent = (await metaRef.get()).get('sent') ?? {};
+        const sent = process.env.SEND_AGAIN === 'true' ? {} : (await metaRef.get()).get('sent') ?? {};
 
         const due = dueReminders(data, local, sent);
         if (due.length === 0) continue;
@@ -59,6 +60,9 @@ for (const [uid, devices] of users) {
                 webpush: { headers: { Urgency: 'high', TTL: String(60 * 60) } },
             });
             sentCount += result.successCount;
+            failedCount += result.failureCount;
+            for (const r of result.responses)
+                if (r.error) errors.set(r.error.code, (errors.get(r.error.code) ?? 0) + 1);
             // forget devices that uninstalled or revoked permission
             await Promise.all(result.responses.map((r, i) => {
                 const code = r.error?.code;
@@ -76,4 +80,7 @@ for (const [uid, devices] of users) {
     }
 }
 
-console.log(`::notice title=Reminders::Checked ${users.size} user(s), sent ${sentCount} notification(s).`);
+const deviceCount = [...users.values()].reduce((n, d) => n + d.length, 0);
+for (const [code, n] of errors) console.log(`::warning title=Not delivered::${n} × ${code}`);
+console.log(`::notice title=Reminders::Checked ${users.size} user(s) with ${deviceCount} device(s). ` +
+    `Sent ${sentCount} notification(s)${failedCount ? `, ${failedCount} failed` : ''}.`);

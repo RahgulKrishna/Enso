@@ -51,6 +51,9 @@ public interface ICloud
     Task<string> EnableRemindersAsync(string uid, bool ask);
 
     Task DisableRemindersAsync(string uid);
+
+    /// <summary>Shows a notification on this device right now. Returns "shown" or the browser's error.</summary>
+    Task<string> TestNotificationAsync();
 }
 
 public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, IAsyncDisposable
@@ -97,6 +100,8 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings) : ICloud, 
         await (await Module).InvokeAsync<string>("enableReminders", uid, ask);
 
     public async Task DisableRemindersAsync(string uid) => await (await Module).InvokeVoidAsync("disableReminders", uid);
+
+    public async Task<string> TestNotificationAsync() => await (await Module).InvokeAsync<string>("testNotification");
 
     [JSInvokable]
     public async Task OnAuth(string? userJson)

@@ -70,6 +70,13 @@ public sealed class Reminders
         Changed?.Invoke();
     }
 
+    /// <summary>Shows a test notification here, to check this phone can show Ensō's notifications at all.</summary>
+    public async Task<string> TestAsync()
+    {
+        try { return await _cloud.TestNotificationAsync(); }
+        catch (Exception e) { return e.Message; }
+    }
+
     private void OnSyncChanged()
     {
         // once per signed-in account per app run

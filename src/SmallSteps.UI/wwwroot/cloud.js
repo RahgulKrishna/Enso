@@ -159,3 +159,22 @@ export async function disableReminders(uid) {
         await M.deleteToken(M.getMessaging(firebaseApp));
     } catch { }
 }
+
+// Shows a notification right away through the app's service worker (the same way a reminder is shown),
+// so the user can check this phone lets Ensō show notifications.
+export async function testNotification() {
+    try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return 'Notifications are not allowed for Ensō.';
+        const registration = await navigator.serviceWorker.ready;
+        await registration.showNotification('Ensō', {
+            body: 'Test notification. Your reminders will look like this.',
+            icon: 'icon-192.png',
+            tag: 'enso-test',
+            renotify: true,
+            data: { url: '/' },
+        });
+        return 'shown';
+    } catch (error) {
+        return String(error?.message || error);
+    }
+}

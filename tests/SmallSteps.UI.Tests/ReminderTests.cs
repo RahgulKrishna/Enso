@@ -90,6 +90,19 @@ public class RemindersSettingTests : AppTestContext
     }
 
     [Fact]
+    public async Task Test_notification_can_be_sent_when_reminders_are_on()
+    {
+        await Sync.SignInAsync();
+        await Reminders.TurnOnAsync();
+        var cut = Render<Settings>();
+
+        cut.Find("button.test-notify").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Sent. If you don't see it", cut.Markup));
+        Assert.Equal(1, Cloud.TestNotifications);
+    }
+
+    [Fact]
     public async Task Turning_off_forgets_this_device()
     {
         await Sync.SignInAsync();

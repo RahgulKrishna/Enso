@@ -88,6 +88,14 @@ public sealed class FakeCloud : ICloud
         return Task.CompletedTask;
     }
 
+    public int TestNotifications { get; private set; }
+
+    public Task<string> TestNotificationAsync()
+    {
+        TestNotifications++;
+        return Task.FromResult("shown");
+    }
+
     /// <summary>Simulates another device saving to the account.</summary>
     public Task PushFromOtherDeviceAsync(string uid, string json)
     {
