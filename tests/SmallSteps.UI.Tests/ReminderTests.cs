@@ -96,6 +96,7 @@ public class RemindersSettingTests : AppTestContext
         await Reminders.TurnOnAsync();
         var cut = Render<Settings>();
 
+        Assert.Equal("sounds/enso-bell.wav", cut.Find("a.get-sound").GetAttribute("href"));
         cut.Find("button.test-notify").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Sent. If you don't see it", cut.Markup));

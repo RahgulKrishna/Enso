@@ -58,8 +58,15 @@ else if (Sync.User is null)
         <button type="button" class="it test-notify" @onclick="TestNotificationAsync" disabled="@testing">
             <span class="it-left"><Icon Name="bell" Size="18" /> @(testing ? "Sending…" : "Send a test notification")</span><span class="chev">›</span>
         </button>
+        <a class="it get-sound" href="sounds/enso-bell.wav" download="Enso bell.wav">
+            <span class="it-left"><Icon Name="bell" Size="18" /> Get the Ensō sound</span><span class="chev">›</span>
+        </a>
     }
 </div>
+@if (Reminders.Status == ReminderStatus.On)
+{
+    <p class="note">For Ensō's own bell sound: download it here, then on your phone open Settings → Apps → Ensō → Notifications → Sound, and choose "Enso bell".</p>
+}
 @if (testMessage is not null)
 {
     <p class="note @(testOk ? "" : "err")" role="status">@testMessage</p>
@@ -146,7 +153,7 @@ else if (Sync.User is null)
     </div>
 }
 
-<p class="foot">Ensō · version 0.7 · @(Sync.User is null ? "Your data is stored only in this browser." : "Saved in this browser and your Google account.")</p>
+<p class="foot">Ensō · version 0.8 · @(Sync.User is null ? "Your data is stored only in this browser." : "Saved in this browser and your Google account.")</p>
 
 @code {
     private enum Confirm { None, Sample, Erase, SignOut }
