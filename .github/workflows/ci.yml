@@ -1,4 +1,4 @@
-name: CI and deploy
+name: CI
 
 on:
   push:
@@ -9,13 +9,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Tests every push and pull request. Vercel deploys on its own (see vercel.json and scripts/vercel-build.sh).
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -24,6 +25,9 @@ jobs:
 
       - name: Build
         run: dotnet build --no-restore -c Release
+
+      - name: Publish (same as the Vercel build)
+        run: dotnet publish src/SmallSteps.Web -c Release -o out
 
       - name: Test
         run: dotnet test --no-build -c Release --logger "trx" --results-directory TestResults
@@ -48,34 +52,8 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-results
           path: TestResults
 
-  deploy:
-    # Deploys only from main, and only once the Vercel secrets exist.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Publish Blazor app
-        run: dotnet publish src/SmallSteps.Web -c Release -o out
-
-      - name: Deploy to Vercel (production)
-        if: env.VERCEL_TOKEN != ''
-        run: npx --yes vercel@latest deploy out/wwwroot --prod --yes --token "$VERCEL_TOKEN"
-
-      - name: Vercel not set up yet
-        if: env.VERCEL_TOKEN == ''
-        run: echo "::notice::Skipping deploy. Add VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID repository secrets to enable it."

@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo 'no install step: the build installs .NET'",
+  "buildCommand": "bash scripts/vercel-build.sh",
+  "outputDirectory": "out/wwwroot",
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [

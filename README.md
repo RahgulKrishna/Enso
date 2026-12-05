@@ -27,7 +27,7 @@ Built with **Blazor WebAssembly (.NET 10)**, installable on any phone as a PWA, 
 | Auth and data | Firebase Authentication + Firestore via JS interop (M1) |
 | Icons | [Lucide](https://lucide.dev) line icons, inline SVG (ISC license) |
 | Tests | xUnit, bUnit |
-| CI/CD | GitHub Actions → Vercel |
+| CI/CD | GitHub Actions (tests) · Vercel (build and hosting) |
 
 ## Project layout
 ```
@@ -85,14 +85,14 @@ $env:SMALLSTEPS_ARTIFACTS = "C:\b\ss"
   (`localhost` is there by default; add your PC's LAN IP for phone testing and your Vercel domain after deploying).
 
 ## Deploy (Vercel)
-The workflow in `.github/workflows/ci-deploy.yml` tests every push and pull request, then on `main` publishes
-the app and deploys `out/wwwroot` to Vercel. Vercel's build machines have no .NET SDK, so GitHub Actions does the build.
+Vercel builds and hosts the app straight from GitHub. Its build machines have no .NET SDK, so
+`scripts/vercel-build.sh` installs .NET 10 for the build and runs `dotnet publish`; Vercel serves `out/wwwroot`.
+`vercel.json` (repo root) holds the build settings, the single-page-app fallback and the caching headers.
 
 One-time setup:
-1. Create a Vercel project (Framework preset: **Other**, no build command).
-2. Create a token at vercel.com/account/tokens.
-3. In the GitHub repo → Settings → Secrets and variables → Actions, add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
-   (the IDs are in the Vercel project's settings, or in `.vercel/project.json` after running `vercel link`).
+1. Sign in at vercel.com with GitHub.
+2. **Add New → Project →** import this repository. The settings come from `vercel.json`, so just press **Deploy**.
+3. Add the Vercel domain (e.g. `enso.vercel.app`) in Firebase → Authentication → Settings → **Authorized domains**.
 
-Until the secrets exist, CI still runs and the deploy step is skipped with a notice.
-`src/SmallSteps.Web/wwwroot/vercel.json` adds the single-page-app fallback and caching headers.
+After that every push to `main` goes live, and every pull request gets its own preview link.
+GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every push and pull request.
