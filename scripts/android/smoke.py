@@ -1,0 +1,181 @@
+"""Opens the Ensō APK on an Android emulator and taps through first use, like a new user would.
+
+Run by .github/workflows/android.yml (job "emulator") with the emulator already booted:
+    python3 scripts/android/smoke.py out/Enso.apk
+
+It reads the screen through uiautomator (the app's web view shows up there with its text and button
+positions), so it needs no test hooks in the app. Every step's screen text, any error on screen and the
+app's errors from logcat go to the run's annotations and summary; screenshots go to the shots/ folder.
+Exits 1 if a step didn't reach the screen it should.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import time
+
+PKG = "com.rahgulkrishna.enso"
+APK = sys.argv[1] if len(sys.argv) > 1 else "out/Enso.apk"
+SHOTS = "shots"
+os.makedirs(SHOTS, exist_ok=True)
+
+failures: list[str] = []
+summary: list[str] = ["# Ensō on the Android emulator", ""]
+shot_no = 0
+
+
+def adb(*args: str, check: bool = False, timeout: int = 60) -> str:
+    r = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(args)} failed: {r.stderr or r.stdout}")
+    return r.stdout
+
+
+def screen() -> str:
+    """The current screen as uiautomator XML ('' if the dump failed, e.g. while the screen is changing)."""
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", timeout=30)
+    return adb("shell", "cat", "/sdcard/ui.xml", timeout=30)
+
+
+def texts(xml: str) -> list[str]:
+    found = []
+    for m in re.finditer(r'(?:text|content-desc)="([^"]+)"', xml):
+        t = m.group(1).replace("&amp;", "&").replace("&quot;", '"').replace("&#10;", " ").strip()
+        if t and t not in found:
+            found.append(t)
+    return found
+
+
+def wait_for(*wanted: str, seconds: int = 30) -> tuple[str | None, str]:
+    """Waits until any of the texts is on screen. Returns (the text found or None, the last screen)."""
+    end = time.time() + seconds
+    xml = ""
+    while time.time() < end:
+        xml = screen()
+        joined = " | ".join(texts(xml))
+        for w in wanted:
+            if w.lower() in joined.lower():
+                return w, xml
+        time.sleep(1.5)
+    return None, xml
+
+
+def tap(label: str, xml: str | None = None) -> bool:
+    """Taps the centre of the first element whose text starts with the label."""
+    xml = xml or screen()
+    for m in re.finditer(r"<node [^>]*>", xml):
+        node = m.group(0)
+        t = re.search(r'(?:text|content-desc)="([^"]*)"', node)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+        if t and b and t.group(1).strip().lower().startswith(label.lower()):
+            x1, y1, x2, y2 = map(int, b.groups())
+            if x2 > x1 and y2 > y1:
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                return True
+    return False
+
+
+def tap_class(cls: str, xml: str) -> bool:
+    for m in re.finditer(r"<node [^>]*>", xml):
+        node = m.group(0)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+        if f'class="{cls}"' in node and b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            return True
+    return False
+
+
+def shot(name: str) -> None:
+    global shot_no
+    shot_no += 1
+    with open(f"{SHOTS}/{shot_no:02d}-{name}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=30).stdout)
+
+
+def annotate(kind: str, title: str, message: str) -> None:
+    message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+    print(f"::{kind} title={title}::{message[:3500]}", flush=True)
+
+
+def step(name: str, ok: bool, xml: str, note: str = "") -> None:
+    shown = texts(xml)
+    on_screen = " | ".join(shown)[:1500] or "(nothing readable on screen)"
+    errorish = any(w in on_screen for w in ("Something went wrong", "Exception", "taking too long"))
+    good = ok and not errorish
+    if not good:
+        failures.append(name)
+    shot(re.sub(r"\W+", "-", name.lower()).strip("-"))
+    summary.append(f"## {'✅' if good else '❌'} {name}")
+    if note:
+        summary.append(note)
+    summary.append("")
+    summary.append("```")
+    summary.append("\n".join(shown)[:3000])
+    summary.append("```")
+    summary.append("")
+    annotate("notice" if good else "error", f"{'OK' if good else 'FAILED'}: {name}", (note + "\n" if note else "") + on_screen)
+
+
+def app_errors() -> str:
+    """The app's errors and web view console lines from logcat."""
+    log = adb("logcat", "-d", "-v", "brief", timeout=60)
+    keep = [
+        line for line in log.splitlines()
+        if re.search(r"CONSOLE|chromium.*(Uncaught|Error)|Exception|DOTNET|mono-rt|monodroid|FATAL|AndroidRuntime|"
+                     r"blazor|Blazor|SmallSteps", line)
+        and "ExceptionHandler" not in line
+    ]
+    return "\n".join(keep[-120:])
+
+
+# ---------- the run ----------
+
+adb("install", "-r", "-g", APK, check=True, timeout=300)
+adb("logcat", "-c")
+
+started = time.time()
+adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+found, xml = wait_for("Use without an account", "Continue with Google", "Something went wrong",
+                      "taking too long", seconds=120)
+step("First screen", found in ("Use without an account", "Continue with Google"), xml,
+     f"Opened in {time.time() - started:.0f} s." if found else "The welcome screen never appeared.")
+
+if found in ("Use without an account", "Continue with Google"):
+    tap("Continue with Google", xml)
+    found, xml = wait_for("next update", "Something went wrong", seconds=20)
+    step("Continue with Google says sign-in comes next", found == "next update", xml)
+
+    tap("Use without an account", xml)
+    found, xml = wait_for("What should we call you", "Something went wrong", seconds=20)
+    step("Use without an account", found == "What should we call you", xml)
+
+    if found == "What should we call you":
+        tap_class("android.widget.EditText", xml)
+        time.sleep(1)
+        adb("shell", "input", "text", "Tester")
+        adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
+        time.sleep(1)
+        tap("Get started")
+        found, xml = wait_for("New habit", "Today", "Something went wrong", seconds=30)
+        step("Get started opens New habit", found == "New habit", xml)
+
+        # the app opened again later should skip the welcome
+        adb("shell", "am", "force-stop", PKG)
+        time.sleep(2)
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
+        step("Opened again skips the welcome", found in ("Today", "New habit"), xml)
+
+errors = app_errors()
+summary += ["## App log (errors and console)", "", "```", errors[-6000:] or "(none)", "```"]
+annotate("warning" if errors else "notice", "App log", errors[-3500:] or "(none)")
+
+with open(os.environ.get("GITHUB_STEP_SUMMARY", "summary.md"), "a", encoding="utf-8") as f:
+    f.write("\n".join(summary) + "\n")
+
+if failures:
+    print("Failed: " + ", ".join(failures))
+    sys.exit(1)
+print("All steps passed.")
