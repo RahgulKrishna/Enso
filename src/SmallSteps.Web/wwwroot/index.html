@@ -66,8 +66,8 @@
     </script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
     <div id="update" class="update" role="status" hidden>
-        <span>A new version of Ensō is ready.</span>
-        <button type="button">Refresh</button>
+        <span>Ensō has an update. Tap Update to get the latest version.</span>
+        <button type="button">Update</button>
     </div>
     <script>
         // Offline support + "new version" notice. A new version downloads in the background;
@@ -95,8 +95,8 @@
                     });
                 });
                 // look for a new version when the app comes back to the screen, and hourly while it's open
-                document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update(); });
-                setInterval(function () { reg.update(); }, 60 * 60 * 1000);
+                document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () { }); });
+                setInterval(function () { reg.update().catch(function () { }); }, 60 * 60 * 1000); // offline: try again later
             });
         })();
     </script>

@@ -102,7 +102,7 @@ One-time setup:
    Secrets and variables → Actions, add it as `FIREBASE_SERVICE_ACCOUNT` (paste the whole JSON). Never commit this file.
 
 ## New versions
-A new version downloads in the background. When it's ready the app shows "A new version of Ensō is ready · Refresh".
+A new version downloads in the background. When it's ready the app shows "Ensō has an update · Update".
 
 ## Deploy (Vercel)
 Vercel builds and hosts the app straight from GitHub. Its build machines have no .NET SDK, so

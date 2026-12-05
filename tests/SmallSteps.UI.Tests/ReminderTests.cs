@@ -108,3 +108,36 @@ public class RemindersSettingTests : AppTestContext
     public void Status_from_the_browser_is_understood(string raw, ReminderStatus expected) =>
         Assert.Equal(expected, Reminders.Parse(raw));
 }
+
+public class ReminderTimeInputTests : AppTestContext
+{
+    public ReminderTimeInputTests() : base(withSamples: false) { }
+
+    [Theory]
+    [InlineData("19:19")]
+    [InlineData("19:19:00")]
+    public void Phone_time_formats_are_saved(string value)
+    {
+        var cut = Render<EditHabit>();
+        cut.Find("input").Input("Workout");
+        cut.Find(".remind-toggle input").Change(true);
+
+        cut.Find("input.time").Input(value);   // phones send "input" while the picker moves
+        cut.Find("form").Submit();
+
+        Assert.Equal(new TimeOnly(19, 19), Store.Active.Single().Reminder);
+    }
+
+    [Fact]
+    public async Task Changing_the_time_of_an_existing_habit_is_saved()
+    {
+        var habit = await Store.AddAsync("Workout", "dumbbell", null, Habit.EveryDay, reminder: new TimeOnly(9, 0));
+        var cut = Render<EditHabit>(p => p.Add(x => x.Id, habit.Id));
+
+        Assert.Equal("09:00", cut.Find("input.time").GetAttribute("value"));
+        cut.Find("input.time").Change("19:19");
+        cut.Find("form").Submit();
+
+        Assert.Equal(new TimeOnly(19, 19), Store.Get(habit.Id)!.Reminder);
+    }
+}

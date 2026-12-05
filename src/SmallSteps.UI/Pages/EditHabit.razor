@@ -116,7 +116,9 @@
             </label>
             @if (remind)
             {
-                <input type="time" class="input time" value="@ReminderText" @onchange="SetReminder" aria-label="Reminder time" required />
+                @* oninput as well as change: phone time pickers don't always send "change" before Save is tapped *@
+                <input type="time" class="input time" value="@ReminderText" @oninput="e => SetReminder(e.Value as string)"
+                       @onchange="e => SetReminder(e.Value as string)" aria-label="Reminder time" required />
             }
         </div>
         @if (remind)
@@ -217,10 +219,11 @@
         ? $"On {Today.DaysText(days).ToLowerInvariant()} at {reminder.ToString("h:mm tt", Culture)}, only if it isn't done by then."
         : "Turn on reminders in Settings to get it.";
 
-    private void SetReminder(ChangeEventArgs e)
+    /// <summary>Time inputs send "19:19", some phones "19:19:00". Seconds are dropped.</summary>
+    private void SetReminder(string? value)
     {
-        if (TimeOnly.TryParseExact(e.Value as string, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
-            reminder = at;
+        if (TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
+            reminder = new TimeOnly(at.Hour, at.Minute);
     }
 
     private void UseIdea(Idea idea)
