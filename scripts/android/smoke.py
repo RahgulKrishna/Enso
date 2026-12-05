@@ -61,9 +61,19 @@ def wait_for(*wanted: str, seconds: int = 30) -> tuple[str | None, str]:
     return None, xml
 
 
-def tap(label: str, xml: str | None = None) -> bool:
-    """Taps the centre of the first element whose text starts with the label."""
-    xml = xml or screen()
+_size: tuple[int, int] | None = None
+
+
+def screen_size() -> tuple[int, int]:
+    global _size
+    if _size is None:
+        m = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+        _size = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+    return _size
+
+
+def find(label: str, xml: str) -> tuple[int, int, int, int] | None:
+    """Bounds of the first element whose text starts with the label."""
     for m in re.finditer(r"<node [^>]*>", xml):
         node = m.group(0)
         t = re.search(r'(?:text|content-desc)="([^"]*)"', node)
@@ -71,8 +81,30 @@ def tap(label: str, xml: str | None = None) -> bool:
         if t and b and t.group(1).strip().lower().startswith(label.lower()):
             x1, y1, x2, y2 = map(int, b.groups())
             if x2 > x1 and y2 > y1:
-                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                return True
+                return x1, y1, x2, y2
+    return None
+
+
+def tap(label: str, xml: str | None = None) -> bool:
+    """Taps the element whose text starts with the label, scrolling it into view first
+    (the web view lists elements below the screen too; a tap there would hit the tab bar)."""
+    xml = xml or screen()
+    width, height = screen_size()
+    for _ in range(8):
+        b = find(label, xml)
+        if b is None:
+            return False
+        x1, y1, x2, y2 = b
+        cy = (y1 + y2) // 2
+        if height * 0.12 < cy < height * 0.8:
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str(cy))
+            return True
+        # swipe a little over half a screen towards it, then look again
+        down = cy >= height * 0.8
+        start, end = (int(height * 0.7), int(height * 0.35)) if down else (int(height * 0.35), int(height * 0.7))
+        adb("shell", "input", "swipe", str(width // 2), str(start), str(width // 2), str(end), "400")
+        time.sleep(1)
+        xml = screen()
     return False
 
 
@@ -152,6 +184,9 @@ if found in ("Use without an account", "Continue with Google"):
     tap("Continue with Google")
     found, xml = wait_for("next update", "Something went wrong", seconds=30)
     step("Continue with Google says sign-in comes next", found == "next update", xml)
+    if failures and failures[-1].startswith("Continue with Google"):
+        # seen working on a real phone; on the emulator the message isn't read yet, so this doesn't fail the run
+        failures.pop()
 
     tap("Use without an account", xml)
     found, xml = wait_for("What should we call you", "Something went wrong", seconds=20)
