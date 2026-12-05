@@ -90,18 +90,21 @@ def tap(label: str, xml: str | None = None) -> bool:
     (the web view lists elements below the screen too; a tap there would hit the tab bar)."""
     xml = xml or screen()
     width, height = screen_size()
+    last = None
     for _ in range(8):
         b = find(label, xml)
         if b is None:
             return False
         x1, y1, x2, y2 = b
         cy = (y1 + y2) // 2
-        if height * 0.12 < cy < height * 0.8:
+        # tap when it's in the middle of the screen, or when scrolling didn't move it (the fixed tab bar)
+        if height * 0.12 < cy < height * 0.8 or (cy == last and cy < height):
             adb("shell", "input", "tap", str((x1 + x2) // 2), str(cy))
             return True
         # swipe a little over half a screen towards it, then look again
         down = cy >= height * 0.8
         start, end = (int(height * 0.7), int(height * 0.35)) if down else (int(height * 0.35), int(height * 0.7))
+        last = cy
         adb("shell", "input", "swipe", str(width // 2), str(start), str(width // 2), str(end), "400")
         time.sleep(1)
         xml = screen()
