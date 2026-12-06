@@ -1,0 +1,21 @@
+.enso-brush {
+    display: block;
+    color: var(--text);
+}
+
+.eb-stroke {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 80;
+    stroke-linecap: round;
+    transition: stroke-dasharray .4s ease;
+}
+
+.eb-ink {
+    fill: currentColor;
+}
+
+.eb-ghost {
+    fill: currentColor;
+    opacity: .14;
+}

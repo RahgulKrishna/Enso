@@ -1,3 +1,4 @@
+using Bunit;
 using System.Text.Json;
 using SmallSteps.UI.Services;
 
@@ -42,4 +43,82 @@ public class AppReleaseTests
     [InlineData("""{ "message": "Not Found" }""")]              // no release at all
     public void Nothing_is_offered_without_a_versioned_apk(string json) =>
         Assert.Null(AppRelease.Newer(Parse(json), current: 1));
+}
+
+public class ReleaseNotesTests
+{
+    [Fact]
+    public void Only_the_bullet_points_are_kept_and_at_most_four()
+    {
+        var notes = string.Join("\n",
+            "The What's new of the next release.", "", "- Heatmap of your last 6 months", "* Badges open from Settings",
+            "• Updates right inside the app", "-not a point", "- Faster start", "- One too many");
+
+        Assert.Equal(
+            ["Heatmap of your last 6 months", "Badges open from Settings", "Updates right inside the app", "Faster start"],
+            AppRelease.Bullets(notes));
+    }
+
+    [Fact]
+    public void The_release_carries_its_notes()
+    {
+        var latest = new GitHubRelease("v1.1.13", [new GitHubAsset("Enso.apk", "https://example.test/Enso.apk", 1)], "- Heatmap\r\n- Badges");
+
+        Assert.Equal(["Heatmap", "Badges"], AppRelease.Newer(latest, 12)!.Notes);
+    }
+}
+
+public class UpdateSheetTests : Bunit.BunitContext
+{
+    private static readonly AppRelease Release = new(13, "1.1.13", "https://example.test/Enso.apk", 1, ["Heatmap", "Badges"]);
+
+    [Fact]
+    public void It_shows_only_the_line_and_Update_until_swiped_up()
+    {
+        var updates = 0;
+        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+            .Add(x => x.Release, Release)
+            .Add(x => x.OnUpdate, () => updates++));
+
+        Assert.Equal("A new version of Ensō is available", cut.Find(".us-title").TextContent);
+        Assert.Empty(cut.FindAll(".us-notes li"));
+
+        cut.Find(".us-grab").Click(); // the same as swiping up
+        Assert.Equal(2, cut.FindAll(".us-notes li").Count);
+        Assert.Contains("1.1.13", cut.Find(".us-sub").TextContent);
+
+        cut.Find(".us-btn").Click();
+        Assert.Equal(1, updates);
+    }
+
+    [Fact]
+    public void While_downloading_the_enso_draws_the_progress_and_it_cant_be_closed()
+    {
+        var closed = 0;
+        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+            .Add(x => x.Release, Release)
+            .Add(x => x.Stage, UpdateStage.Downloading)
+            .Add(x => x.Percent, 45)
+            .Add(x => x.OnClose, () => closed++));
+
+        Assert.Equal("Updating Ensō", cut.Find(".us-title").TextContent);
+        Assert.Equal("45%", cut.Find(".us-sub").TextContent);
+        Assert.Contains("stroke-dasharray: 45 101", cut.Find(".eb-stroke").GetAttribute("style"));
+        Assert.Empty(cut.FindAll(".us-btn"));
+
+        cut.Find(".us-backdrop").Click();
+        Assert.Equal(0, closed);
+    }
+
+    [Fact]
+    public void Tapping_outside_closes_it()
+    {
+        var closed = 0;
+        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+            .Add(x => x.Release, Release)
+            .Add(x => x.OnClose, () => closed++));
+
+        cut.Find(".us-backdrop").Click();
+        Assert.Equal(1, closed);
+    }
 }

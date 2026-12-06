@@ -155,6 +155,7 @@ jobs:
             echo "::notice title=No new release::$tag is already out. Raise ApplicationVersion in $project to send an update."
             exit 0
           fi
-          git log -1 --format='%s%n%n%b' | grep -v '^Co-Authored-By' > notes.md
+          # what's new: the points in src/SmallSteps.Mobile/whats-new.md (the app shows the "- " lines)
+          cp src/SmallSteps.Mobile/whats-new.md notes.md
           gh release create "$tag" out/Enso.apk --title "Ensō $name.$code" --notes-file notes.md --latest
           echo "::notice title=Released $tag::Phones with Ensō get the Update prompt. Download: https://github.com/${{ github.repository }}/releases/latest/download/Enso.apk"

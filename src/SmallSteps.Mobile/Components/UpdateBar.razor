@@ -1,27 +1,21 @@
+@using SmallSteps.UI.Components
 @using SmallSteps.UI.Services
 @implements IDisposable
 @inject AppUpdates Updates
 
-@* "A new version is ready": shown on every screen when GitHub has a newer Ensō; Update installs it in place. *@
-@if (release is not null)
+@* Offers a newer Ensō from GitHub Releases in the update sheet; Update downloads it and opens Android's installer. *@
+@if (release is not null && release.Code != closedCode)
 {
-    <div class="update app-update" role="status">
-        <span>@Text</span>
-        @if (state != State.Downloading)
-        {
-            <button type="button" @onclick="InstallAsync">@(state == State.Failed ? "Try again" : "Update")</button>
-        }
-    </div>
+    <UpdateSheet Release="release" Stage="stage" Percent="percent" OnUpdate="InstallAsync" OnClose="() => closedCode = release.Code" />
 }
 
 @code {
-    private enum State { Ready, Downloading, Downloaded, Failed }
-
     private readonly CancellationTokenSource stop = new();
     private AppRelease? release;
-    private State state;
+    private UpdateStage stage;
     private int percent;
     private string? downloaded;
+    private int closedCode; // closed for now: shown again when the app starts next time or a newer one comes out
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -47,25 +41,17 @@
 
     private async Task CheckAsync()
     {
-        if (state == State.Downloading)
+        if (stage == UpdateStage.Downloading)
             return;
         var newer = await Updates.CheckAsync(stop.Token);
         if (newer is not null && newer.Code != release?.Code)
         {
             release = newer;
-            state = State.Ready;
+            stage = UpdateStage.Ready;
             downloaded = null;
             await InvokeAsync(StateHasChanged);
         }
     }
-
-    private string Text => state switch
-    {
-        State.Downloading => $"Downloading Ensō {release!.Version}… {percent}%",
-        State.Downloaded => "Tap Update, then Install on the next screen.",
-        State.Failed => "The download didn't finish. Check your internet.",
-        _ => $"Ensō {release!.Version} is ready. Tap Update to install it.",
-    };
 
     private async Task InstallAsync()
     {
@@ -73,7 +59,7 @@
         {
             if (downloaded is null || !File.Exists(downloaded))
             {
-                state = State.Downloading;
+                stage = UpdateStage.Downloading;
                 percent = 0;
                 var progress = new Progress<double>(p =>
                 {
@@ -85,13 +71,13 @@
                 });
                 downloaded = await Updates.DownloadAsync(release!, progress, stop.Token);
             }
-            state = State.Downloaded;
+            stage = UpdateStage.Downloaded;
             StateHasChanged();
             await Updates.OpenInstallerAsync(downloaded);
         }
         catch (Exception) when (!stop.IsCancellationRequested)
         {
-            state = State.Failed;
+            stage = UpdateStage.Failed;
             downloaded = null;
         }
     }

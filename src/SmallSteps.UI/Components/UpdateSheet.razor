@@ -1,0 +1,81 @@
+@* The "new version" sheet that slides up from the bottom (Android app). Minimal by default: the ensō, one short line
+   and Update. Swiping it up shows the version and what's new; swiping it down or tapping outside closes it.
+   While downloading, the ensō draws itself as the progress. *@
+
+<div class="us-backdrop" @onclick="CloseAsync"></div>
+<div class="us-sheet @(expanded ? "open" : "")" role="dialog" aria-label="Update Ensō"
+     @ontouchstart="TouchStart" @ontouchend="TouchEndAsync">
+    <button type="button" class="us-grab" aria-label="@(expanded ? "Hide what's new" : "Show what's new")" @onclick="() => expanded = !expanded"></button>
+    <EnsoBrush Size="38" Percent="@(Stage == UpdateStage.Downloading ? Percent : null)" />
+    <p class="us-title">@Title</p>
+
+    @if (Stage == UpdateStage.Downloading)
+    {
+        <p class="us-sub">@Percent%</p>
+    }
+    else
+    {
+        @if (expanded)
+        {
+            <p class="us-sub">Version @Release.Version</p>
+            @if (Release.Notes is { Count: > 0 } notes)
+            {
+                <ul class="us-notes">
+                    @foreach (var note in notes)
+                    {
+                        <li>@note</li>
+                    }
+                </ul>
+            }
+        }
+        <button type="button" class="us-btn" @onclick="OnUpdate">@ButtonText</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AppRelease Release { get; set; } = default!;
+    [Parameter] public UpdateStage Stage { get; set; }
+
+    /// <summary>Download progress, 0 to 100.</summary>
+    [Parameter] public int Percent { get; set; }
+
+    [Parameter] public EventCallback OnUpdate { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool expanded;
+    private double startY;
+
+    private string Title => Stage switch
+    {
+        UpdateStage.Downloading => "Updating Ensō",
+        UpdateStage.Downloaded => "Ready to install",
+        UpdateStage.Failed => "The download stopped",
+        _ => "A new version of Ensō is available",
+    };
+
+    private string ButtonText => Stage switch
+    {
+        UpdateStage.Downloaded => "Install",
+        UpdateStage.Failed => "Try again",
+        _ => "Update",
+    };
+
+    private void TouchStart(TouchEventArgs e) => startY = e.Touches.FirstOrDefault()?.ClientY ?? 0;
+
+    /// <summary>Up opens what's new; down closes what's new, then the sheet.</summary>
+    private async Task TouchEndAsync(TouchEventArgs e)
+    {
+        var moved = (e.ChangedTouches.FirstOrDefault()?.ClientY ?? startY) - startY;
+        if (moved < -24)
+            expanded = true;
+        else if (moved > 40)
+        {
+            if (expanded)
+                expanded = false;
+            else
+                await CloseAsync();
+        }
+    }
+
+    private Task CloseAsync() => Stage == UpdateStage.Downloading ? Task.CompletedTask : OnClose.InvokeAsync();
+}
