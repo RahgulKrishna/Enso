@@ -503,8 +503,9 @@ public class ReminderHistoryTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_has_one_Reminder_logs_row_with_todays_count_and_no_list()
+    public async Task Settings_has_one_Reminder_logs_row_with_todays_count_and_no_list()
     {
+        await Store.LoadSampleAsync(); // the habits the sample day is about
         Services.AddSingleton<IPhoneAlarms>(new FakePhoneAlarms { Log = SampleDay() });
         Clock.SetUtcNow(new DateTimeOffset(Now, TimeSpan.Zero));
 
@@ -517,8 +518,9 @@ public class ReminderHistoryTests : AppTestContext
     }
 
     [Fact]
-    public void Reminder_logs_lists_todays_reminders()
+    public async Task Reminder_logs_lists_todays_reminders()
     {
+        await Store.LoadSampleAsync(); // the habits the sample day is about
         Services.AddSingleton<IPhoneAlarms>(new FakePhoneAlarms { Log = SampleDay() });
         Clock.SetUtcNow(new DateTimeOffset(Now, TimeSpan.Zero));
 
@@ -529,8 +531,9 @@ public class ReminderHistoryTests : AppTestContext
     }
 
     [Fact]
-    public void Reminder_logs_leave_out_habits_that_are_no_longer_on_this_device()
+    public async Task Reminder_logs_leave_out_habits_that_are_no_longer_on_this_device()
     {
+        await Store.LoadSampleAsync(); // the habits the sample day is about
         var log = SampleDay();
         log.Rang(H("old-account", "Yoga"), Now.Date.AddHours(7), Now.Date.AddHours(7)); // signed out since
         log.Rang(AlarmText.TestHabit(alarm: true), Now.Date.AddHours(14), Now.Date.AddHours(14));
