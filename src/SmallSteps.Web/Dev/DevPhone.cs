@@ -70,6 +70,7 @@ public sealed class DevPhoneAlarms : IPhoneAlarms
     public void Leave() { }
     public void Test(bool alarm) { }
     public void Report(string problem) { }
+    public void Forget() { }
 
     public PhoneAlarmStatus Status() => new("Read · today 18:55", null, null, true,
         ["6 Dec 15:00:02 alarm Gym: screen off, locked", "now: exact on, battery optimised"]);

@@ -66,6 +66,13 @@ public sealed class ReminderLog
     private ReminderEntry? Open(string habitId, DateTime now) =>
         Entries.LastOrDefault(e => e.HabitId == habitId && !e.Closed && e.Due > now.AddHours(-12));
 
+    /// <summary>
+    /// Only the reminders of habits that are on this device now, and test alarms: a habit that left with a sign-out,
+    /// Erase all data or a delete has no rows.
+    /// </summary>
+    public ReminderLog Of(Func<string, bool> isHere) =>
+        new() { Entries = Entries.Where(e => e.HabitId == AlarmText.TestId || isHere(e.HabitId)).ToList() };
+
     /// <summary>Only today and yesterday are kept.</summary>
     private void Trim(DateTime now) => Entries.RemoveAll(e => e.Due.Date < now.Date.AddDays(-1));
 }

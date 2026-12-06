@@ -131,7 +131,8 @@
     private int CameToday(IPhoneAlarms phone)
     {
         var now = Time.GetLocalNow().DateTime;
-        return ReminderRows.For(phone.History(), AlarmBook.From(Store), now, DateOnly.FromDateTime(now), Store.IsDone)
+        return ReminderRows.For(phone.History().Of(id => Store.Get(id) is not null), AlarmBook.From(Store), now,
+                DateOnly.FromDateTime(now), Store.IsDone)
             .Count(r => r.State != ReminderState.NotYet);
     }
 

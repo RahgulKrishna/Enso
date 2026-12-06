@@ -470,6 +470,23 @@ if found in ("Use without an account", "Continue with Google"):
              f"Test tapped: {tested}. Recent apps cleared first: {cleared}. Alarm screen: {rang is not None}. "
              f"Answered: {answered}. Ensō cards after: {' / '.join(cards) or 'none'}. In front: {' / '.join(top)[:200]}")
 
+        # Erase all data takes the reminder logs with it: they were about habits that are gone
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        found, xml = wait_for("Today", "Something went wrong", seconds=30)
+        tap("Settings", xml)
+        found, xml = wait_for("Backup and data", "Something went wrong", seconds=20)
+        tap("Backup and data", xml)
+        found, xml = wait_for("Erase all data", "Something went wrong", seconds=20)
+        tap("Erase all data", xml)
+        found, xml = wait_for("Erase everything", seconds=10)
+        erased = found is not None and tap("Erase everything", xml)
+        time.sleep(2)
+        back()
+        found, xml = wait_for("Reminder logs", "Something went wrong", seconds=15)
+        tap("Reminder logs", xml)
+        found, xml = wait_for("No reminders today", seconds=20)
+        step("Erase all data also clears the reminder logs", found == "No reminders today", xml, f"Erased: {erased}.")
+
 errors = app_errors()
 js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]
 if js_errors:

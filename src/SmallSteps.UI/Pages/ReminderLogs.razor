@@ -16,7 +16,7 @@
 
 @if (Phone is { } phone)
 {
-    <ReminderLogsView Log="phone.History()" Book="AlarmBook.From(Store)" Now="Time.GetLocalNow().DateTime"
+    <ReminderLogsView Log="phone.History().Of(id => Store.Get(id) is not null)" Book="AlarmBook.From(Store)" Now="Time.GetLocalNow().DateTime"
                       IsDone="Done" Lines="phone.Status().Log" />
 }
 else

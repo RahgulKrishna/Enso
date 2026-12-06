@@ -485,6 +485,24 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             return LoadHistory();
     }
 
+    public void Forget()
+    {
+        lock (LogLock)
+        {
+            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+            var edit = prefs?.Edit();
+            if (prefs is null || edit is null)
+                return;
+            IEnumerable<string> keys = prefs.All?.Keys ?? (IEnumerable<string>)Array.Empty<string>();
+            // when each old reminder was due: without this, they would be named as "didn't ring"
+            foreach (var key in keys.Where(k => k.StartsWith(DuePrefix, StringComparison.Ordinal)).ToList())
+                edit.Remove(key);
+            foreach (var key in new[] { HistoryKey, LogKey, ProblemKey, ProblemAtKey, LastKey, PlanKey })
+                edit.Remove(key);
+            edit.Commit();
+        }
+    }
+
     /// <summary>Changes the saved history (today's and yesterday's reminders). Never breaks a reminder.</summary>
     internal static void Record(Action<ReminderLog> change)
     {

@@ -31,6 +31,12 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     public event Action? Changed;
 
+    /// <summary>
+    /// The habits on this device were removed or replaced as a whole (sign-out, Erase all data, sample habits).
+    /// Raised before <see cref="Changed"/>: what the phone recorded about the old habits (the reminder logs) goes too.
+    /// </summary>
+    public event Action? Wiped;
+
     public DateOnly Today => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
     public int Hour => time.GetLocalNow().Hour;
     public bool Onboarded { get; private set; }
@@ -243,6 +249,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Name = null;
         LinkedUid = null;
         UpdatedAt = 0;
+        Wiped?.Invoke();
         Changed?.Invoke();
         await PersistAsync();
     }
@@ -579,6 +586,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     {
         _habits.Clear();
         _counts.Clear();
+        Wiped?.Invoke();
         return SaveAsync();
     }
 
@@ -660,6 +668,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         _counts[("s-read", Today)] = 1;
         _counts[("s-water", Today)] = 5;
         Onboarded = true;
+        Wiped?.Invoke(); // the habits before are gone
         return SaveAsync();
     }
 

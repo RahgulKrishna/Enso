@@ -44,6 +44,12 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public void Answer(string habitId, bool will) => Answers.Add((habitId, will));
     public ReminderLog Log { get; set; } = new();
     public ReminderLog History() => Log;
+    public int Forgotten { get; private set; }
+    public void Forget()
+    {
+        Forgotten++;
+        Log = new();
+    }
     public void Snooze(string habitId, int minutes) { }
     public void Leave() { }
     public PhoneAlarmStatus State { get; set; } = new(null, null, null, true);
@@ -406,22 +412,23 @@ public class ReminderHistoryTests : AppTestContext
 
     private static Habit H(string id, string name) => new(id, name, "bell", null, Habit.EveryDay, DateOnly.MinValue);
 
+    /// <summary>A day of reminders for the test device's sample habits (Gym, Run, Drink water).</summary>
     private static ReminderLog SampleDay()
     {
         var log = new ReminderLog();
-        var gym = H("gym", "Gym");
+        var gym = H("s-gym", "Gym");
         log.Rang(gym, Now.Date.AddHours(15).AddMinutes(19), Now.Date.AddHours(15).AddMinutes(19));
-        log.Snoozed("gym", 5, Now.Date.AddHours(15).AddMinutes(19));
+        log.Snoozed("s-gym", 5, Now.Date.AddHours(15).AddMinutes(19));
         log.Rang(gym, Now, Now.Date.AddHours(15).AddMinutes(24), again: true);
-        log.Snoozed("gym", 5, Now.Date.AddHours(15).AddMinutes(24));
+        log.Snoozed("s-gym", 5, Now.Date.AddHours(15).AddMinutes(24));
         log.Rang(gym, Now, Now.Date.AddHours(15).AddMinutes(29), again: true);
-        log.Answered("gym", will: true, Now.Date.AddHours(15).AddMinutes(29));
+        log.Answered("s-gym", will: true, Now.Date.AddHours(15).AddMinutes(29));
 
-        var walk = H("walk", "Walk");
-        log.Rang(walk, Now.Date.AddHours(12).AddMinutes(42), Now.Date.AddHours(12).AddMinutes(42));
-        log.Answered("walk", will: false, Now.Date.AddHours(12).AddMinutes(43));
+        var run = H("s-run", "Run");
+        log.Rang(run, Now.Date.AddHours(12).AddMinutes(42), Now.Date.AddHours(12).AddMinutes(42));
+        log.Answered("s-run", will: false, Now.Date.AddHours(12).AddMinutes(43));
 
-        log.Missed(H("water", "Water"), Now.Date.AddHours(8).AddMinutes(30), Now.Date.AddHours(9));
+        log.Missed(H("s-water", "Water"), Now.Date.AddHours(8).AddMinutes(30), Now.Date.AddHours(9));
         return log;
     }
 
@@ -430,7 +437,7 @@ public class ReminderHistoryTests : AppTestContext
     {
         var rows = ReminderRows.For(SampleDay(), new AlarmBook(), Now, Today, (_, _) => false);
 
-        Assert.Equal(["Gym", "Walk", "Water"], rows.Select(r => r.Name));
+        Assert.Equal(["Gym", "Run", "Water"], rows.Select(r => r.Name));
         Assert.Equal((true, 2, ReminderState.Will), (rows[0].Rang, rows[0].Snoozes, rows[0].State));
         Assert.Equal((true, 0, ReminderState.NotToday), (rows[1].Rang, rows[1].Snoozes, rows[1].State));
         Assert.Equal((false, ReminderState.Missed), (rows[2].Rang, rows[2].State));
@@ -518,6 +525,38 @@ public class ReminderHistoryTests : AppTestContext
         var cut = Render<ReminderLogs>();
 
         Assert.Equal("Reminder logs", cut.Find("h1").TextContent);
-        Assert.Equal(["Gym", "Walk", "Water"], cut.FindAll(".rh-habit").Select(e => e.TextContent));
+        Assert.Equal(["Gym", "Run", "Water"], cut.FindAll(".rh-habit").Select(e => e.TextContent));
+    }
+
+    [Fact]
+    public void Reminder_logs_leave_out_habits_that_are_no_longer_on_this_device()
+    {
+        var log = SampleDay();
+        log.Rang(H("old-account", "Yoga"), Now.Date.AddHours(7), Now.Date.AddHours(7)); // signed out since
+        log.Rang(AlarmText.TestHabit(alarm: true), Now.Date.AddHours(14), Now.Date.AddHours(14));
+        Services.AddSingleton<IPhoneAlarms>(new FakePhoneAlarms { Log = log });
+        Clock.SetUtcNow(new DateTimeOffset(Now, TimeSpan.Zero));
+
+        Assert.Equal(["Gym", "Test reminder", "Run", "Water"],
+            Render<ReminderLogs>().FindAll(".rh-habit").Select(e => e.TextContent));
+        Assert.Contains("4 today", Render<Settings>().Find(".phone-logs").TextContent);
+    }
+
+    [Fact]
+    public async Task Sign_out_Erase_all_data_and_sample_habits_wipe_what_the_phone_recorded()
+    {
+        var events = new List<string>();
+        Store.Wiped += () => events.Add("wiped");
+        Store.Changed += () => events.Add("changed");
+
+        await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(21, 0));
+        Assert.DoesNotContain("wiped", events); // an ordinary change keeps the logs
+
+        foreach (var wipe in new Func<Task>[] { Sync.SignOutAsync, Store.ClearAllAsync, Store.LoadSampleAsync })
+        {
+            events.Clear();
+            await wipe();
+            Assert.Equal("wiped", events.FirstOrDefault()); // before the alarms are set again from what's left
+        }
     }
 }

@@ -24,6 +24,7 @@
             return;
         await Store.EnsureLoadedAsync();
         loaded = true;
+        Store.Wiped += OnWiped;
         Store.Changed += OnChanged;
         Alarms.Rang += OnRang;
         Sync();
@@ -31,6 +32,13 @@
     }
 
     private void OnChanged() => Sync();
+
+    /// <summary>Signed out or erased: the reminder logs were about habits that are gone, so they go too.</summary>
+    private void OnWiped()
+    {
+        try { Alarms.Forget(); }
+        catch (Exception) { } // never worth a crash: the next change sets the alarms again
+    }
 
     /// <summary>Done today, a new time, a habit removed: set the phone's alarms again.</summary>
     private void Sync()
@@ -112,6 +120,7 @@
 
     public void Dispose()
     {
+        Store.Wiped -= OnWiped;
         Store.Changed -= OnChanged;
         Alarms.Rang -= OnRang;
         clock?.Dispose();

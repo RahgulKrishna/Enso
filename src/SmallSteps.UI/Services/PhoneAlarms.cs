@@ -67,6 +67,12 @@ public interface IPhoneAlarms
     /// <summary>Today's and yesterday's reminders: rang, snoozed, answered, or dropped by the phone.</summary>
     ReminderLog History();
 
+    /// <summary>
+    /// Forgets the reminder history, the technical log and the last problem: the habits they were about left this
+    /// device (sign-out, Erase all data). Alarms are set again from the habits that remain.
+    /// </summary>
+    void Forget();
+
     /// <summary>Asks again in a few minutes.</summary>
     void Snooze(string habitId, int minutes);
 
