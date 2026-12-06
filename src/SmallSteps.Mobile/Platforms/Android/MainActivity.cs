@@ -1,5 +1,7 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
+using Android.OS;
 
 namespace SmallSteps.Mobile;
 
@@ -8,4 +10,17 @@ namespace SmallSteps.Mobile;
                            ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        if (savedInstanceState is null) // not when Android rebuilds the screen: the alarm was already shown
+            AndroidPhoneAlarms.Instance.Open(this, Intent);
+    }
+
+    /// <summary>An alarm (or its notification) opened the app while it was already running.</summary>
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        AndroidPhoneAlarms.Instance.Open(this, intent);
+    }
 }

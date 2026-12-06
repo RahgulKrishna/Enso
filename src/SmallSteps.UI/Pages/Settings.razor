@@ -5,6 +5,7 @@
 @inject CloudSync Sync
 @inject NavigationManager Nav
 @inject Reminders Reminders
+@inject IServiceProvider Services
 
 <PageTitle>Settings · Ensō</PageTitle>
 
@@ -47,6 +48,23 @@ else if (Sync.User is null)
 }
 
 <p class="gt">Reminders</p>
+@if (Phone is { } phone)
+{
+    @* the Android app rings reminders itself; it only needs the phone's OK to show them *@
+    <div class="group">
+        <button type="button" class="it phone-notify" @onclick="AllowNotificationsAsync" disabled="@phone.NotificationsAllowed">
+            <span class="it-left"><Icon Name="bell" Size="18" /> Notifications</span>
+            <span class="@(phone.NotificationsAllowed ? "state" : "chev")">@(phone.NotificationsAllowed ? "On" : "Allow ›")</span>
+        </button>
+        <button type="button" class="it phone-fullscreen" @onclick="() => phone.OpenSettings(fullScreen: true)" disabled="@phone.FullScreenAllowed">
+            <span class="it-left"><Icon Name="alarm-clock" Size="18" /> Full-screen alarms</span>
+            <span class="@(phone.FullScreenAllowed ? "state" : "chev")">@(phone.FullScreenAllowed ? "On" : "Allow ›")</span>
+        </button>
+    </div>
+    <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet.</p>
+}
+else
+{
 <div class="group">
     <label class="it toggle-row @(CanToggleReminders ? "" : "off")">
         <span class="it-left"><Icon Name="bell" Size="18" /> Habit reminders</span>
@@ -68,6 +86,7 @@ else if (Sync.User is null)
     <p class="note @(testOk ? "" : "err")" role="status">@testMessage</p>
 }
 <p class="note @(ReminderProblem ? "err" : "")">@ReminderNote</p>
+}
 
 <p class="gt">Sounds</p>
 <div class="group">
@@ -166,6 +185,15 @@ else if (Sync.User is null)
 
     private Confirm confirm;
     private bool busy;
+
+    /// <summary>The phone's own alarms (Android app); null on the web.</summary>
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private async Task AllowNotificationsAsync()
+    {
+        if (Phone is { } phone && !await phone.AllowNotificationsAsync())
+            phone.OpenSettings(fullScreen: false);
+    }
 
     private bool CanToggleReminders => Reminders.SignedIn
         && Reminders.Status is ReminderStatus.On or ReminderStatus.Off or ReminderStatus.Failed;

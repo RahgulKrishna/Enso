@@ -52,6 +52,14 @@ public sealed class StoredHabit
     /// <summary>Reminder time "HH:mm" (local), or null. The reminder sender reads this from Firestore.</summary>
     public string? Reminder { get; set; }
 
+    /// <summary>Phone app: minutes before <see cref="Reminder"/> to ask (0 = on time).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RemindBefore { get; set; }
+
+    /// <summary>Phone app: ring a full-screen alarm instead of a notification.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Alarm { get; set; }
+
     /// <summary>Rest days ("yyyy-MM-dd"), or null when none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Rests { get; set; }
@@ -60,7 +68,8 @@ public sealed class StoredHabit
         DateOnly.ParseExact(CreatedOn, "yyyy-MM-dd"), Archived, Order,
         Math.Clamp(Target, 1, Habit.MaxTarget), Unit,
         TimeOnly.TryParseExact(Reminder, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null,
-        Rests is { Count: > 0 } ? Rests.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null);
+        Rests is { Count: > 0 } ? Rests.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null,
+        Habit.RemindBeforeChoices.Contains(RemindBefore) ? RemindBefore : 0, Alarm);
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -76,6 +85,8 @@ public sealed class StoredHabit
         Unit = h.Unit,
         Reminder = h.Reminder?.ToString("HH:mm", CultureInfo.InvariantCulture),
         Rests = h.Rests is { Count: > 0 } ? h.Rests.Order().Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList() : null,
+        RemindBefore = h.RemindBefore,
+        Alarm = h.Alarm,
     };
 }
 

@@ -1,0 +1,238 @@
+using System.Text.Json;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using SmallSteps.Core;
+using SmallSteps.UI.Components;
+using SmallSteps.UI.Pages;
+using SmallSteps.UI.Services;
+
+namespace SmallSteps.UI.Tests;
+
+/// <summary>Stands in for the Android app's alarms.</summary>
+public sealed class FakePhoneAlarms : IPhoneAlarms
+{
+    public AlarmBook? Book { get; private set; }
+    public bool NotificationsAllowed { get; set; } = true;
+    public bool FullScreenAllowed { get; set; } = true;
+    public int Asked { get; private set; }
+    public List<string> Opened { get; } = [];
+
+    public void Set(AlarmBook book) => Book = book;
+
+    public Task<bool> AllowNotificationsAsync()
+    {
+        Asked++;
+        return Task.FromResult(NotificationsAllowed);
+    }
+
+    public void OpenSettings(bool fullScreen) => Opened.Add(fullScreen ? "full-screen" : "notifications");
+
+    public event Action? Rang;
+    public string? Ringing { get; set; }
+    public string? TakeRinging() => Ringing;
+    public void Ring() => Rang?.Invoke();
+    public void Stop(string habitId) { }
+    public void Snooze(string habitId, int minutes) { }
+    public void Leave() { }
+}
+
+public class AlarmBookTests : AppTestContext
+{
+    public AlarmBookTests() : base(withSamples: false) { }
+
+    [Fact]
+    public async Task Book_has_habits_with_a_reminder_and_what_is_done_today()
+    {
+        var read = await Store.AddAsync("Read", "book-open", "20 min", Habit.EveryDay, reminder: new(19, 0), remindBefore: 5, alarm: true);
+        await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+        await Store.TapAsync(read.Id, Store.Today);
+
+        var book = AlarmBook.From(Store);
+
+        var saved = Assert.Single(book.Habits);
+        Assert.Equal(5, saved.RemindBefore);
+        Assert.True(saved.Alarm);
+        Assert.Equal(["2026-12-03"], book.Done[read.Id]);
+        Assert.Equal(1, book.Streaks[read.Id]);
+        // done today, so the next one is tomorrow, 5 minutes early
+        Assert.Equal(new DateTime(2026, 12, 4, 18, 55, 0), book.Next(read.Id, new DateTime(2026, 12, 3, 9, 41, 0)));
+    }
+
+    [Fact]
+    public async Task Book_survives_saving_on_the_phone()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(7, 0), remindBefore: 15);
+
+        var json = JsonSerializer.Serialize(AlarmBook.From(Store), AlarmBookJson.Default.AlarmBook);
+        var copy = JsonSerializer.Deserialize(json, AlarmBookJson.Default.AlarmBook)!;
+
+        Assert.Equal(15, copy.Find(read.Id)!.RemindBefore);
+        Assert.Equal(new TimeOnly(7, 0), copy.Find(read.Id)!.Reminder);
+    }
+
+    [Fact]
+    public async Task Before_and_style_are_saved_with_the_habit()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(7, 0), remindBefore: 30, alarm: true);
+
+        var copy = HabitStore.Parse(Store.ExportJson())!.Habits.Single().ToHabit();
+
+        Assert.Equal(30, copy.RemindBefore);
+        Assert.True(copy.Alarm);
+        Assert.Equal(30, Store.Get(h.Id)!.RemindBefore);
+    }
+
+    [Fact]
+    public async Task An_odd_before_value_falls_back_to_on_time()
+    {
+        var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(7, 0), remindBefore: 7);
+
+        Assert.Equal(0, Store.Get(h.Id)!.RemindBefore);
+    }
+}
+
+public class AlarmTextTests
+{
+    [Theory]
+    [InlineData("Read", "Time to read")]
+    [InlineData("Drink water", "Time to drink water")]
+    [InlineData("Gym", "Time for Gym")]
+    public void Title_reads_naturally(string name, string expected) => Assert.Equal(expected, AlarmText.Title(name));
+
+    [Fact]
+    public void When_says_how_long_until_the_habit()
+    {
+        Assert.Equal("in 5 min · 7:00 AM", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 6, 55, 0)));
+        Assert.Equal("7:00 AM", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 7, 0, 0)));
+    }
+
+    [Fact]
+    public void Detail_joins_the_note_and_the_streak()
+    {
+        Assert.Equal("20 min · 12-day streak", AlarmText.Detail("20 min", 12));
+        Assert.Equal("20 min", AlarmText.Detail("20 min", 0));
+        Assert.Equal("", AlarmText.Detail(null, 0));
+    }
+}
+
+public class AlarmScreenTests : BunitContext
+{
+    private static readonly Habit Read = new("h1", "Read", "book-open", "20 min", Habit.EveryDay, new(2026, 11, 1),
+        Reminder: new(7, 0), RemindBefore: 5, Alarm: true);
+
+    private IRenderedComponent<AlarmScreen> Show(List<string> said) => Render<AlarmScreen>(p => p
+        .Add(x => x.Habit, Read)
+        .Add(x => x.Streak, 12)
+        .Add(x => x.Now, new DateTime(2026, 12, 3, 6, 55, 0))
+        .Add(x => x.OnWill, () => said.Add("will"))
+        .Add(x => x.OnNotToday, () => said.Add("not today"))
+        .Add(x => x.OnSnooze, (int m) => said.Add($"snooze {m}")));
+
+    [Fact]
+    public void Shows_the_time_the_habit_and_the_choices()
+    {
+        var cut = Show([]);
+
+        Assert.Equal("6:55", cut.Find(".al-now").TextContent);
+        Assert.Equal("in 5 min · 7:00 AM", cut.Find(".al-when").TextContent);
+        Assert.Equal("Time to read", cut.Find(".al-title").TextContent);
+        Assert.Equal("20 min · 12-day streak", cut.Find(".al-detail").TextContent);
+        Assert.Equal(["5 min", "10 min", "15 min"], cut.FindAll(".al-chip").Select(c => c.TextContent));
+        Assert.Contains("Remind me in", cut.Find(".al-later").TextContent);
+    }
+
+    [Fact]
+    public void Sliding_right_says_I_will_and_left_says_not_today()
+    {
+        var said = new List<string>();
+        var cut = Show(said);
+        var track = cut.Find(".al-track");
+
+        track.PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 200 });
+        track.PointerMove(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 300 });
+        track.PointerUp(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 300 });
+
+        track.PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 200 });
+        track.PointerUp(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 100 });
+
+        // a short slide does nothing: it springs back
+        track.PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 200 });
+        track.PointerUp(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 240 });
+
+        Assert.Equal(["will", "not today"], said);
+    }
+
+    [Fact]
+    public void Tapping_a_time_snoozes_and_the_labels_answer_too()
+    {
+        var said = new List<string>();
+        var cut = Show(said);
+
+        cut.FindAll(".al-chip")[1].Click();
+        cut.Find(".al-yes").Click();
+        cut.Find(".al-no").Click();
+
+        Assert.Equal(["snooze 10", "will", "not today"], said);
+    }
+}
+
+public class EditHabitPhoneTests : AppTestContext
+{
+    private readonly FakePhoneAlarms phone = new();
+
+    public EditHabitPhoneTests() : base(withSamples: false) => Services.AddSingleton<IPhoneAlarms>(phone);
+
+    [Fact]
+    public void On_the_phone_a_reminder_can_ask_early_and_ring_like_an_alarm()
+    {
+        var cut = Render<EditHabit>();
+        cut.Find("input").Input("Read");
+        cut.Find(".remind-toggle input").Change(true);
+        cut.Find("input.time").Change("07:00");
+
+        cut.FindAll(".seg.four button").Single(b => b.TextContent == "5 min").Click();
+        cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
+
+        Assert.Contains("Rings at 6:55 AM on every day", cut.Find(".help").TextContent);
+        cut.Find("form").Submit();
+
+        var habit = Store.Active.Single();
+        Assert.Equal(5, habit.RemindBefore);
+        Assert.True(habit.Alarm);
+    }
+
+    [Fact]
+    public void Turning_on_a_reminder_asks_for_notifications_and_offers_settings_if_refused()
+    {
+        phone.NotificationsAllowed = false;
+        var cut = Render<EditHabit>();
+
+        cut.Find(".remind-toggle input").Change(true);
+        Assert.Equal(1, phone.Asked);
+
+        cut.Find(".allow").Click();
+        Assert.Equal(["notifications"], phone.Opened);
+    }
+
+    [Fact]
+    public void Alarm_style_offers_the_full_screen_setting_when_it_is_off()
+    {
+        phone.FullScreenAllowed = false;
+        var cut = Render<EditHabit>();
+        cut.Find(".remind-toggle input").Change(true);
+        cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
+
+        Assert.Equal("Allow full-screen alarms", cut.Find(".allow").TextContent);
+    }
+
+    [Fact]
+    public void Settings_shows_the_phones_notification_state()
+    {
+        phone.NotificationsAllowed = false;
+        var cut = Render<Settings>();
+
+        Assert.Contains("Allow", cut.Find(".phone-notify").TextContent);
+        Assert.Contains("On", cut.Find(".phone-fullscreen").TextContent);
+        Assert.DoesNotContain("Habit reminders", cut.Markup);
+    }
+}

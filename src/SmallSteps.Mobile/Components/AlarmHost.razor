@@ -1,0 +1,89 @@
+@using SmallSteps.Core
+@using SmallSteps.UI.Components
+@using SmallSteps.UI.Services
+@implements IDisposable
+@inject HabitStore Store
+@inject IPhoneAlarms Alarms
+
+@* Keeps the phone's alarms in step with the habits, and shows the alarm screen when one is opened. *@
+@if (habit is not null)
+{
+    <AlarmScreen Habit="habit" Streak="Store.CurrentStreak(habit)" Now="now"
+                 OnWill="WillAsync" OnNotToday="NotTodayAsync" OnSnooze="SnoozeAsync" />
+}
+
+@code {
+    private Habit? habit;
+    private DateTime now = DateTime.Now;
+    private Timer? clock;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        await Store.EnsureLoadedAsync();
+        loaded = true;
+        Store.Changed += OnChanged;
+        Alarms.Rang += OnRang;
+        Sync();
+        OnRang(); // opened by an alarm before the app had started
+    }
+
+    private void OnChanged() => Sync();
+
+    /// <summary>Done today, a new time, a habit removed: set the phone's alarms again.</summary>
+    private void Sync()
+    {
+        try
+        {
+            Alarms.Set(AlarmBook.From(Store));
+        }
+        catch (Exception)
+        {
+            // alarms must never take the app down; they're set again on the next change
+        }
+    }
+
+    private void OnRang()
+    {
+        if (!loaded || Alarms.TakeRinging() is not { } id)
+            return;
+        _ = InvokeAsync(() =>
+        {
+            habit = Store.Get(id);
+            now = DateTime.Now;
+            clock ??= new Timer(_ => InvokeAsync(() => { now = DateTime.Now; StateHasChanged(); }), null, 15_000, 15_000);
+            StateHasChanged();
+        });
+    }
+
+    private Task WillAsync() => CloseAsync(null);
+
+    private Task NotTodayAsync() => CloseAsync(null);
+
+    private Task SnoozeAsync(int minutes) => CloseAsync(minutes);
+
+    private Task CloseAsync(int? snooze)
+    {
+        if (habit is { } h)
+        {
+            if (snooze is { } m)
+                Alarms.Snooze(h.Id, m);
+            else
+                Alarms.Stop(h.Id);
+        }
+        habit = null;
+        clock?.Dispose();
+        clock = null;
+        Alarms.Leave();
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Alarms.Rang -= OnRang;
+        clock?.Dispose();
+    }
+}

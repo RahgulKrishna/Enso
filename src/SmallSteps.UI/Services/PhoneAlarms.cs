@@ -1,0 +1,128 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+using SmallSteps.Core;
+
+namespace SmallSteps.UI.Services;
+
+/// <summary>
+/// Reminders that ring on the phone itself (the Android app), even when the app is closed.
+/// Not registered in the web app: pages ask for it with <c>GetService</c> and fall back to web reminders.
+/// </summary>
+public interface IPhoneAlarms
+{
+    /// <summary>Saves what the phone needs to know and sets each habit's next reminder.</summary>
+    void Set(AlarmBook book);
+
+    bool NotificationsAllowed { get; }
+
+    /// <summary>Asks for the notification permission (Android 13+). True when notifications can be shown.</summary>
+    Task<bool> AllowNotificationsAsync();
+
+    /// <summary>Android 14+ asks the user before an app may show full-screen alarms.</summary>
+    bool FullScreenAllowed { get; }
+
+    /// <summary>Opens the phone's settings page for notifications, or for full-screen alarms.</summary>
+    void OpenSettings(bool fullScreen);
+
+    /// <summary>Raised when an alarm was opened (tapped, or shown on the lock screen): call <see cref="TakeRinging"/>.</summary>
+    event Action? Rang;
+
+    /// <summary>The habit id whose alarm should be shown now, once.</summary>
+    string? TakeRinging();
+
+    /// <summary>Stops the sound and removes the notification.</summary>
+    void Stop(string habitId);
+
+    /// <summary>Asks again in a few minutes.</summary>
+    void Snooze(string habitId, int minutes);
+
+    /// <summary>After answering an alarm that woke the phone: back to the lock screen (or wherever the user was).</summary>
+    void Leave();
+}
+
+/// <summary>Everything the phone needs to ring reminders while the app is closed. Saved on the phone.</summary>
+public sealed class AlarmBook
+{
+    /// <summary>Habits with a reminder.</summary>
+    public List<StoredHabit> Habits { get; set; } = [];
+
+    /// <summary>Habit id → days ("yyyy-MM-dd") already done, so no reminder comes that day.</summary>
+    public Dictionary<string, List<string>> Done { get; set; } = [];
+
+    /// <summary>Habit id → current streak, for the notification text.</summary>
+    public Dictionary<string, int> Streaks { get; set; } = [];
+
+    public static AlarmBook From(HabitStore store)
+    {
+        var book = new AlarmBook();
+        var today = store.Today;
+        foreach (var h in store.Active.Where(h => h.Reminder is not null))
+        {
+            book.Habits.Add(StoredHabit.From(h));
+            book.Streaks[h.Id] = store.CurrentStreak(h);
+            // the day after too: "30 min before 00:10" rings the evening before
+            var done = new[] { today, today.AddDays(1) }.Where(d => store.IsDone(h.Id, d))
+                .Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList();
+            if (done.Count > 0)
+                book.Done[h.Id] = done;
+        }
+        return book;
+    }
+
+    public Habit? Find(string? habitId) => Habits.FirstOrDefault(h => h.Id == habitId)?.ToHabit();
+
+    /// <summary>When this habit's reminder goes off next, after <paramref name="now"/>.</summary>
+    public DateTime? Next(string habitId, DateTime now)
+    {
+        if (Find(habitId) is not { } habit)
+            return null;
+        var done = Done.GetValueOrDefault(habitId) ?? [];
+        return AlarmTimes.Next(habit, now, d => done.Contains(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(AlarmBook))]
+public sealed partial class AlarmBookJson : JsonSerializerContext;
+
+/// <summary>The words on the alarm screen and in the notification.</summary>
+public static class AlarmText
+{
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
+
+    // habit names that start with a doing word read as "Time to read"; the rest as "Time for gym"
+    private static readonly HashSet<string> Verbs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "read", "drink", "walk", "run", "cycle", "meditate", "stretch", "eat", "journal", "study", "sleep", "call",
+        "write", "practice", "practise", "pray", "cook", "clean", "learn", "go", "take", "do", "play", "swim", "jog",
+        "brush", "floss", "plan", "review", "water", "wake", "work", "code", "draw", "paint", "sing", "dance",
+    };
+
+    /// <summary>"Time to read", "Time for gym".</summary>
+    public static string Title(string name)
+    {
+        name = name.Trim();
+        var first = name.Split(' ', 2)[0];
+        return Verbs.Contains(first)
+            ? $"Time to {char.ToLowerInvariant(name[0])}{name[1..]}"
+            : $"Time for {name}";
+    }
+
+    /// <summary>"in 5 min · 7:00 AM", or "7:00 AM" when it's on time.</summary>
+    public static string When(TimeOnly habitTime, DateTime now)
+    {
+        var at = habitTime.ToString("h:mm tt", En);
+        var minutes = (int)Math.Ceiling((DateOnly.FromDateTime(now).ToDateTime(habitTime) - now).TotalMinutes);
+        if (minutes < 0)
+            minutes += 24 * 60; // the habit is just after midnight
+        return minutes is > 0 and <= 120 ? $"in {minutes} min · {at}" : at;
+    }
+
+    /// <summary>"20 min · 12-day streak".</summary>
+    public static string Detail(string? note, int streak) =>
+        string.Join(" · ", new[] { note, streak > 0 ? $"{streak}-day streak" : null }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    /// <summary>Notification title: "Read in 5 min", or "Time to read" when on time.</summary>
+    public static string NotificationTitle(Habit habit) =>
+        habit.RemindBefore > 0 ? $"{habit.Name} in {habit.RemindBefore} min" : Title(habit.Name);
+}

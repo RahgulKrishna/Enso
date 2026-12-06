@@ -225,3 +225,12 @@ label.it {
 .toggle-row.off .switch {
     opacity: .4;
 }
+
+.state {
+    color: var(--sub);
+    font-size: 15px;
+}
+
+.it:disabled {
+    cursor: default;
+}

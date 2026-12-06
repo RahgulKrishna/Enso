@@ -1,0 +1,207 @@
+/* Always dark, like a call screen. Fuji (藤, wisteria) purple is the only colour. */
+.al {
+    --fuji: #8B81C3;
+    --fuji-text: #A59ACA;
+    position: fixed;
+    inset: 0;
+    z-index: 980;
+    background: #000;
+    color: #f5f5f7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    padding: calc(env(safe-area-inset-top) + 56px) 24px calc(env(safe-area-inset-bottom) + 28px);
+    text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
+    animation: al-in .3s ease both;
+}
+
+.al p, .al h1 { margin: 0; }
+
+.al-now {
+    font-size: 44px;
+    font-weight: 250;
+    letter-spacing: -.5px;
+    line-height: 1.1;
+}
+
+.al-when {
+    margin-top: 4px !important;
+    font-size: 13px;
+    color: #8e8e93;
+}
+
+.al-call {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    margin-top: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.al-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--fuji);
+    animation: al-ring 2.4s ease-out infinite;
+}
+
+.al-ring.r2 { animation-delay: .8s; }
+.al-ring.r3 { animation-delay: 1.6s; }
+
+.al-tile {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: #25213F;
+    color: #C3BCE6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.al-tile ::deep .icon { width: 38px; height: 38px; }
+
+.al-title {
+    margin-top: 22px !important;
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.al-detail {
+    margin-top: 4px !important;
+    font-size: 13px;
+    color: #8e8e93;
+}
+
+.al-space { flex: 1; }
+
+/* the slider: drag the habit's icon left or right */
+.al-track {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+    height: 60px;
+    border-radius: 999px;
+    background: #1c1c1e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    touch-action: none;
+}
+
+/* resting: a soft purple glow on the "I will" side; sliding fills that side's colour */
+.al-fill {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+        rgba(142, 142, 147, calc(var(--no) * .45)) 0%,
+        transparent 50%,
+        rgba(139, 129, 195, calc(.2 + var(--yes) * .5)) 100%);
+}
+
+.al-no, .al-yes {
+    all: unset;
+    position: relative;
+    height: 100%;
+    padding: 0 20px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.al-no { color: #8e8e93; }
+.al-yes { color: var(--fuji-text); font-weight: 500; }
+
+.al-knob {
+    position: absolute;
+    left: 50%;
+    top: 7px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #f5f5f7;
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(calc(-50% + var(--dx)));
+    transition: transform .25s cubic-bezier(.2, .9, .3, 1);
+    animation: al-sway 2.8s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.al-track.drag .al-knob {
+    transition: none;
+    animation: none;
+}
+
+.al-later {
+    margin-top: 20px !important;
+    font-size: 12px;
+    color: #8e8e93;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.al-z {
+    color: var(--fuji);
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.al-z sup { font-size: 9px; }
+
+.al-chips {
+    margin-top: 10px;
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    gap: 8px;
+}
+
+.al-chip {
+    all: unset;
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    border-radius: 999px;
+    background: #1c1c1e;
+    color: #d1d1d6;
+    font-size: 13px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.al-chip:active, .al-no:active, .al-yes:active { opacity: .6; }
+
+@keyframes al-ring {
+    0% { transform: scale(.55); opacity: .85; }
+    100% { transform: scale(1.25); opacity: 0; }
+}
+
+@keyframes al-sway {
+    0%, 100% { transform: translateX(-50%); }
+    25% { transform: translateX(calc(-50% + 6px)); }
+    75% { transform: translateX(calc(-50% - 6px)); }
+}
+
+@keyframes al-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .al-ring, .al-knob { animation: none; }
+}

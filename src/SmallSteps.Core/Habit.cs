@@ -5,7 +5,9 @@ namespace SmallSteps.Core;
 /// <param name="Note">Optional short detail shown under the name, e.g. "20 min".</param>
 /// <param name="Target">How many times a day counts as done (1 = a simple yes/no habit, 8 = eight glasses).</param>
 /// <param name="Unit">What is counted, e.g. "glasses". Only used when <paramref name="Target"/> is above 1.</param>
-/// <param name="Reminder">Local time of day to send a reminder on scheduled days, if the habit isn't done yet.</param>
+/// <param name="Reminder">The habit's time of day: reminders come on scheduled days, if the habit isn't done yet.</param>
+/// <param name="RemindBefore">Minutes before <paramref name="Reminder"/> to ask (0 = on time). Used by the phone app.</param>
+/// <param name="Alarm">Phone app: ring a full-screen alarm instead of showing a notification.</param>
 public sealed record Habit(
     string Id,
     string Name,
@@ -18,8 +20,12 @@ public sealed record Habit(
     int Target = 1,
     string? Unit = null,
     TimeOnly? Reminder = null,
-    IReadOnlySet<DateOnly>? Rests = null)
+    IReadOnlySet<DateOnly>? Rests = null,
+    int RemindBefore = 0,
+    bool Alarm = false)
 {
+    /// <summary>The choices for "Ask me … before".</summary>
+    public static IReadOnlyList<int> RemindBeforeChoices { get; } = [0, 5, 15, 30];
     /// <summary>How many rest days a habit may take in one week.</summary>
     public const int RestsPerWeek = 1;
 

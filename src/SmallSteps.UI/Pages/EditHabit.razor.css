@@ -298,3 +298,33 @@
     color: var(--danger);
     text-align: center;
 }
+
+.sub-lab {
+    display: block;
+    font-size: 13px;
+    color: var(--sub);
+    margin: 14px 0 6px;
+}
+
+.seg.four {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.seg.four button {
+    font-size: 13px;
+}
+
+.allow {
+    all: unset;
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+}

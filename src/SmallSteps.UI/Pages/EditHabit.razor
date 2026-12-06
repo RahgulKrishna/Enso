@@ -4,6 +4,7 @@
 @inject HabitStore Store
 @inject NavigationManager Nav
 @inject Reminders Reminders
+@inject IServiceProvider Services
 
 <PageTitle>@(IsNew ? "New habit" : "Edit habit") · Ensō</PageTitle>
 
@@ -112,7 +113,7 @@
             <label class="remind-toggle">
                 <Icon Name="bell" Size="18" />
                 <span>Remind me</span>
-                <input type="checkbox" class="switch" checked="@remind" @onchange="e => remind = e.Value is true" />
+                <input type="checkbox" class="switch" checked="@remind" @onchange="ToggleRemindAsync" />
             </label>
             @if (remind)
             {
@@ -121,9 +122,35 @@
                        @onchange="e => SetReminder(e.Value as string)" aria-label="Reminder time" required />
             }
         </div>
+        @if (remind && Phone is not null)
+        {
+            <span class="sub-lab">Ask me</span>
+            <div class="seg four" role="radiogroup" aria-label="Ask me">
+                @foreach (var m in Habit.RemindBeforeChoices)
+                {
+                    <button type="button" role="radio" class="@(before == m ? "on" : "")" aria-checked="@(before == m ? "true" : "false")"
+                            @onclick="() => before = m">@(m == 0 ? "On time" : $"{m} min")</button>
+                }
+            </div>
+            <span class="sub-lab">Style</span>
+            <div class="seg" role="radiogroup" aria-label="Style">
+                <button type="button" role="radio" class="@(alarm ? "" : "on")" aria-checked="@(alarm ? "false" : "true")"
+                        @onclick="() => alarm = false">Notification</button>
+                <button type="button" role="radio" class="@(alarm ? "on" : "")" aria-checked="@(alarm ? "true" : "false")"
+                        @onclick="() => alarm = true">Alarm</button>
+            </div>
+        }
         @if (remind)
         {
             <span class="help">@ReminderHelp</span>
+            @if (Phone is { NotificationsAllowed: false })
+            {
+                <button type="button" class="allow" @onclick="AllowNotificationsAsync">Allow notifications</button>
+            }
+            else if (Phone is { FullScreenAllowed: false } && alarm)
+            {
+                <button type="button" class="allow" @onclick="() => Phone.OpenSettings(fullScreen: true)">Allow full-screen alarms</button>
+            }
         }
     </fieldset>
 
@@ -177,6 +204,8 @@
     private int target = 8;
     private string? unit;
     private bool remind;
+    private int before;
+    private bool alarm;
     private TimeOnly reminder = new(9, 0);
     private HashSet<DayOfWeek> days = Habit.EveryDay.ToHashSet();
     private string? nameError, daysError;
@@ -215,13 +244,43 @@
         unit = habit.Unit;
         remind = habit.Reminder is not null;
         reminder = habit.Reminder ?? new(9, 0);
+        before = habit.RemindBefore;
+        alarm = habit.Alarm;
+    }
+
+    /// <summary>The phone's own alarms (Android app); null on the web.</summary>
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private async Task ToggleRemindAsync(ChangeEventArgs e)
+    {
+        remind = e.Value is true;
+        if (remind && Phone is { NotificationsAllowed: false } phone)
+            await phone.AllowNotificationsAsync();
+    }
+
+    private async Task AllowNotificationsAsync()
+    {
+        if (Phone is { } phone && !await phone.AllowNotificationsAsync())
+            phone.OpenSettings(fullScreen: false); // asked before and said no: only the phone's settings can allow it now
     }
 
     private string ReminderText => reminder.ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    private string ReminderHelp => Reminders.Status == ReminderStatus.On
-        ? $"On {Today.DaysText(days).ToLowerInvariant()} at {reminder.ToString("h:mm tt", Culture)}, only if it isn't done by then."
-        : "Turn on reminders in Settings to get it.";
+    private string ReminderHelp
+    {
+        get
+        {
+            var on = Today.DaysText(days).ToLowerInvariant();
+            if (Phone is not null)
+            {
+                var at = reminder.AddMinutes(-before).ToString("h:mm tt", Culture);
+                return $"{(alarm ? "Rings" : "Asks")} at {at} on {on}, only if it isn't done yet.";
+            }
+            return Reminders.Status == ReminderStatus.On
+                ? $"On {on} at {reminder.ToString("h:mm tt", Culture)}, only if it isn't done by then."
+                : "Turn on reminders in Settings to get it.";
+        }
+    }
 
     /// <summary>Time inputs send "19:19", some phones "19:19:00". Seconds are dropped.</summary>
     private void SetReminder(string? value)
@@ -281,12 +340,12 @@
         var goal = counted ? target : 1;
         if (IsNew)
         {
-            await Store.AddAsync(name, icon, note, days, goal, unit, remind ? reminder : null);
+            await Store.AddAsync(name, icon, note, days, goal, unit, remind ? reminder : null, before, alarm);
             Nav.NavigateTo("");
         }
         else
         {
-            await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit, remind ? reminder : null);
+            await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit, remind ? reminder : null, before, alarm);
             Nav.NavigateTo($"habit/{Id}");
         }
     }
