@@ -79,6 +79,10 @@
     border-bottom: 1px solid var(--line);
     cursor: pointer;
     text-decoration: none;
+    /* all: unset turns text selection back on; a slow tap would select the label instead of opening it */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .it:last-child {
