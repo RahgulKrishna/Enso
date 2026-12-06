@@ -33,6 +33,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     public const string ActionNotToday = "com.rahgulkrishna.enso.NOT_TODAY";
 
     private const string Prefs = "enso.alarms";
+    private const string OpenedPrefix = "opened.";
     private const string BookKey = "book";
     private const string LastKey = "last";
     private const string ProblemKey = "problem";
@@ -364,8 +365,12 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     public bool OverAppsAllowed => Android.Provider.Settings.CanDrawOverlays(Ctx);
 
+    public bool WasOpened(PhoneSetting setting) =>
+        Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetBoolean(OpenedPrefix + setting, false) == true;
+
     public void OpenSettings(PhoneSetting setting)
     {
+        Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.PutBoolean(OpenedPrefix + setting, true)?.Apply();
         var package = Android.Net.Uri.Parse("package:" + Ctx.PackageName);
         var pages = setting switch
         {

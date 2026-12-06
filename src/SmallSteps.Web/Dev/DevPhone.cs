@@ -38,16 +38,29 @@ public sealed class DevPhoneAlarms : IPhoneAlarms
     public bool NotificationsAllowed => true;
     public bool FullScreenAllowed => true;
     public bool OverAppsAllowed => true;
-    public bool BatteryAllowed => false;
+    private bool battery, lockScreen;
+    public bool BatteryAllowed => battery;
     public bool NeedsAutostart => true;
     public bool HasLockScreenSwitch => true;
-    public bool? LockScreenAllowed => false;
+    public bool? LockScreenAllowed => lockScreen;
 
     public void Set(AlarmBook book) { }
     public Task<bool> AllowNotificationsAsync() => Task.FromResult(true);
-    public void OpenSettings(PhoneSetting setting) { }
-#pragma warning disable CS0067 // nothing changes on a pretend phone
+    private readonly HashSet<PhoneSetting> opened = [];
+    public void OpenSettings(PhoneSetting setting)
+    {
+        opened.Add(setting);
+        // pretend the user allowed it and came back
+        switch (setting)
+        {
+            case PhoneSetting.Battery: battery = true; break;
+            case PhoneSetting.LockScreen: lockScreen = true; break;
+        }
+        Changed?.Invoke();
+    }
+    public bool WasOpened(PhoneSetting setting) => opened.Contains(setting);
     public event Action? Changed;
+#pragma warning disable CS0067 // a pretend phone never rings
     public event Action? Rang;
 #pragma warning restore CS0067
     public AlarmOpened? TakeRinging() => null;

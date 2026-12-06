@@ -31,6 +31,7 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     }
 
     public void OpenSettings(PhoneSetting setting) => Opened.Add(setting);
+    public bool WasOpened(PhoneSetting setting) => Opened.Contains(setting);
 
     public event Action? Changed;
     public void Change() => Changed?.Invoke();

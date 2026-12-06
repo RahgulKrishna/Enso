@@ -356,6 +356,13 @@ if found in ("Use without an account", "Continue with Google"):
             help_text = next((t for t in texts(xml) if t.startswith("Rings at")), "(no 'Rings at' line)")
             tap("Add habit", xml)
             wait_for("Today", seconds=15)
+            # Today: "Finish reminder setup" (Display over other apps is still off here), opened into its checklist
+            found, xml = wait_for("Finish reminder setup", "Something went wrong", seconds=15)
+            if found == "Finish reminder setup":
+                tap("Finish reminder setup", xml)
+                found, xml = wait_for("Display over other apps", seconds=10)
+            step("Today shows the reminder setup card, and it opens into the permissions",
+                 found == "Display over other apps", xml)
             tap("Settings")
             found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
             tap("Permissions", xml)

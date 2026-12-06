@@ -17,6 +17,8 @@
 
 <WeekStrip Today="Store.Today" @bind-Selected="Selected" HasAllDone="AllDone" WeekStart="Store.WeekStart" />
 
+<ReminderSetupCard />
+
 @if (Store.Active.Count == 0)
 {
     <section class="empty">

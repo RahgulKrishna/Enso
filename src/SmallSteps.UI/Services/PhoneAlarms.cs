@@ -43,6 +43,12 @@ public interface IPhoneAlarms
     /// <summary>Opens the phone's own settings page for one of these permissions.</summary>
     void OpenSettings(PhoneSetting setting);
 
+    /// <summary>
+    /// That page was opened from Ensō at least once. For a switch the phone doesn't report (Auto-start), the reminder
+    /// setup counts this as done.
+    /// </summary>
+    bool WasOpened(PhoneSetting setting);
+
     /// <summary>Raised when the user may have changed a permission (the app came back to the front).</summary>
     event Action? Changed;
 

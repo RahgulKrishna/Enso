@@ -1,0 +1,150 @@
+@implements IDisposable
+@inject HabitStore Store
+@inject IServiceProvider Services
+
+@* Today, on the phone: "Finish reminder setup" while a reminder is set and the phone still holds something back.
+   Tapped, it opens into the permissions with a tick for each one done; once all are done it says so and can be closed. *@
+@if (Phone is { } phone && Shown(phone) is { } setup)
+{
+    <section class="rs @(open ? "open" : "") @(setup.Complete ? "complete" : "")" aria-label="Reminder setup">
+        <div class="rs-head">
+            <button type="button" class="rs-toggle" aria-expanded="@(open && !setup.Complete ? "true" : "false")"
+                    @onclick="() => open = !open" disabled="@setup.Complete">
+                <span class="ring" aria-hidden="true">
+                    <svg viewBox="0 0 44 44">
+                        <circle class="track" cx="22" cy="22" r="@R" />
+                        <circle class="arc" cx="22" cy="22" r="@R" stroke-dasharray="@Fmt(Circle)"
+                                stroke-dashoffset="@Fmt(Circle * (1 - (double)setup.Done / setup.Total))" />
+                    </svg>
+                    @if (setup.Complete)
+                    {
+                        <span class="ring-mark"><Icon Name="check" Size="16" Stroke="3" /></span>
+                    }
+                    else
+                    {
+                        <span class="ring-num">@setup.Done/@setup.Total</span>
+                    }
+                </span>
+                <span class="rs-text">
+                    <span class="rs-title">@(setup.Complete ? "Reminders are ready" : "Finish reminder setup")</span>
+                    <span class="rs-sub">@Sub(setup)</span>
+                </span>
+                @if (!setup.Complete)
+                {
+                    <span class="rs-chev" aria-hidden="true"><Icon Name="chevron-up" Size="18" /></span>
+                }
+            </button>
+            @if (setup.Complete)
+            {
+                <button type="button" class="rs-close" aria-label="Close" @onclick="() => closed = true">
+                    <Icon Name="x" Size="18" />
+                </button>
+            }
+        </div>
+
+        @if (open && !setup.Complete)
+        {
+            <ul class="rs-list">
+                @foreach (var step in setup.Steps)
+                {
+                    @if (IsDone(phone, step))
+                    {
+                        <li class="rs-step ok">
+                            <span class="mark"><Icon Name="check" Size="13" Stroke="3" /></span>
+                            <span class="rs-name">@step.Title</span>
+                        </li>
+                    }
+                    else
+                    {
+                        <li>
+                            <button type="button" class="rs-step" @onclick="() => OpenAsync(phone, step)">
+                                <span class="mark"></span>
+                                <span class="rs-step-text">
+                                    <span class="rs-name">@step.Title</span>
+                                    <span class="rs-detail">@step.Detail</span>
+                                </span>
+                                <span class="rs-pill">@(step.Allowed is null ? "Open" : "Allow")</span>
+                            </button>
+                        </li>
+                    }
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private const double R = 18;
+    private static readonly double Circle = 2 * Math.PI * R;
+
+    private bool open;
+    private bool sawMissing; // something was missing while this card was on screen: say "ready" when it's all done
+    private bool closed;
+
+    private sealed record Setup(IReadOnlyList<PhonePermission> Steps, IReadOnlyList<Habit> Reminded, int Done)
+    {
+        public int Total => Steps.Count;
+        public bool Complete => Done == Total;
+    }
+
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    /// <summary>
+    /// Done: allowed, or, for a switch the phone doesn't report (Auto-start), its page was opened from here.
+    /// </summary>
+    internal static bool IsDone(IPhoneAlarms phone, PhonePermission step) =>
+        step.Allowed == true || (step.Allowed is null && phone.WasOpened(step.Setting));
+
+    /// <summary>What to show now, or null for nothing: no reminder set, or nothing missing (and not just finished).</summary>
+    private Setup? Shown(IPhoneAlarms phone)
+    {
+        var reminded = Store.Active.Where(h => h.Reminder is not null).ToList();
+        if (reminded.Count == 0)
+            return null;
+        var steps = PhonePermissions.For(phone, phone.Status().Exact);
+        var setup = new Setup(steps, reminded, steps.Count(s => IsDone(phone, s)));
+        if (!setup.Complete)
+        {
+            sawMissing = true;
+            closed = false;
+            return setup;
+        }
+        return sawMissing && !closed ? setup : null;
+    }
+
+    private static string Sub(Setup setup)
+    {
+        if (setup.Complete)
+            return "All permissions are allowed.";
+        var left = setup.Total - setup.Done;
+        var who = setup.Reminded.Count == 1 ? $"{setup.Reminded[0].Name} rings" : "your reminders ring";
+        return $"{left} {(left == 1 ? "step" : "steps")} left so {who} on time";
+    }
+
+    private async Task OpenAsync(IPhoneAlarms phone, PhonePermission step)
+    {
+        if (step.Setting != PhoneSetting.Notifications)
+            phone.OpenSettings(step.Setting);
+        else if (!await phone.AllowNotificationsAsync())
+            phone.OpenSettings(PhoneSetting.Notifications); // said no before: only the phone's settings can allow it now
+        StateHasChanged();
+    }
+
+    private static string Fmt(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        if (Phone is { } phone)
+            phone.Changed += OnChanged; // back from the phone's settings: tick what was allowed
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        if (Phone is { } phone)
+            phone.Changed -= OnChanged;
+    }
+}
