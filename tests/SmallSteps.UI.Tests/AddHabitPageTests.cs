@@ -389,7 +389,7 @@ public class AddHabitPhoneTests : AppTestContext
         cut.Find(".next-step").Click(); // all four set: a green word opens its question again
         cut.Find(".tok-time").Click();
         cut.Find("input.time").Change("09:41");
-        Ask(cut, "remind");
+        cut.Find(".tok-remind").Click(); // opened again
         Assert.Contains("9:41 has passed today, so next: tomorrow.", cut.Find(".help").TextContent);
     }
 
