@@ -74,12 +74,15 @@ def screen_size() -> tuple[int, int]:
 
 
 def find(label: str, xml: str) -> tuple[int, int, int, int] | None:
-    """Bounds of the first element whose text starts with the label."""
+    """Bounds of the first element whose text starts with the label ("You$": whose text is exactly "You")."""
+    exact = label.endswith("$")
+    label = label.rstrip("$")
     for m in re.finditer(r"<node [^>]*>", xml):
         node = m.group(0)
         t = re.search(r'(?:text|content-desc)="([^"]*)"', node)
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
-        if t and b and t.group(1).strip().lower().startswith(label.lower()):
+        text = t.group(1).strip().lower() if t else ""
+        if t and b and (text == label.lower() if exact else text.startswith(label.lower())):
             x1, y1, x2, y2 = map(int, b.groups())
             if x2 > x1 and y2 > y1:
                 return x1, y1, x2, y2
@@ -275,7 +278,7 @@ if found in ("Use without an account", "Continue with Google"):
         step("Opened again skips the welcome", found == "Today", xml)
 
         # Settings → Appearance: Light, then Dark, then back to Settings
-        tap("Settings", xml)
+        tap("You$", xml)
         found, xml = wait_for("Appearance", "Something went wrong", seconds=20)
         if found == "Appearance":
             tap("Appearance", xml)
@@ -291,7 +294,7 @@ if found in ("Use without an account", "Continue with Google"):
         wait_for("Badges and levels", seconds=15)
 
         # Settings → Badges and levels, then the phone's back button returns to Settings
-        tap("Settings")
+        tap("You$")
         found, xml = wait_for("Badges and levels", "Something went wrong", seconds=20)
         if found == "Badges and levels":
             tap("Badges and levels", xml)
@@ -312,7 +315,7 @@ if found in ("Use without an account", "Continue with Google"):
 
         tap("Summary", xml)
         wait_for("Summary", seconds=10)
-        tap("Settings")
+        tap("You$")
         found, xml = wait_for("Appearance", seconds=10)
         back()
         found, xml = wait_for("Start your first habit", "Summary", "Something went wrong", seconds=15)
@@ -373,7 +376,7 @@ if found in ("Use without an account", "Continue with Google"):
                 found, xml = wait_for("Display over other apps", seconds=10)
             step("Today shows the reminder setup card, and it opens into the permissions",
                  found == "Display over other apps", xml)
-            tap("Settings")
+            tap("You$")
             found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
             tap("Permissions", xml)
             found, xml = wait_for("Next reminder", "Something went wrong", seconds=20)
@@ -453,7 +456,7 @@ if found in ("Use without an account", "Continue with Google"):
             time.sleep(2)
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             found, xml = wait_for("Today", "Something went wrong", seconds=30)
-            tap("Settings", xml)
+            tap("You$", xml)
             found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
             tap("Permissions", xml)
             found, xml = wait_for("Next reminder", "Something went wrong", seconds=20)
@@ -490,7 +493,7 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")  # "Display over other apps", as Settings asks
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "Something went wrong", seconds=30)
-        tap("Settings", xml)
+        tap("You$", xml)
         found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
         tap("Permissions", xml)
         found, xml = wait_for("Send a test alarm", "Something went wrong", seconds=20)
@@ -519,7 +522,7 @@ if found in ("Use without an account", "Continue with Google"):
         # Erase all data takes the reminder logs with it: they were about habits that are gone
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "Something went wrong", seconds=30)
-        tap("Settings", xml)
+        tap("You$", xml)
         found, xml = wait_for("Backup and data", "Something went wrong", seconds=20)
         tap("Backup and data", xml)
         found, xml = wait_for("Erase all data", "Something went wrong", seconds=20)

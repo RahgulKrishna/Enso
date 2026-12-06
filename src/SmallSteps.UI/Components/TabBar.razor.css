@@ -31,3 +31,29 @@
 .tabbar ::deep .tab.active {
     color: var(--text);
 }
+
+/* "You": a round photo (or initials, or a person) the size of the other icons; a ring when it's the open tab */
+.me {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--faint);
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.me img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.tabbar ::deep .tab.active .me {
+    color: var(--text);
+    box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text);
+}

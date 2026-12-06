@@ -11,17 +11,23 @@
 
 @* Only the categories: each row opens its own page (Settings → Permissions, Appearance, ...). *@
 <SettingsPage Title="Settings" Root="true">
-    <div class="group">
-        <button type="button" class="it profile" @onclick='() => Go("settings/account")'>
-            <span class="it-left">
-                <span class="avatar">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="22" /> }</span>
-                <span class="it-text">
-                    <span class="pname">@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</span>
-                    <span class="it-sub">@if (Sync.User is not null) { <span class="dot @SyncDot"></span> }@SyncText</span>
-                </span>
-            </span>
-            <span class="chev">›</span>
+    @* You, on top: your photo, name and Google account; tap it for the Account page *@
+    <div class="me-head">
+        <button type="button" class="profile" @onclick='() => Go("settings/account")'>
+            <span class="avatar">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="30" /> }</span>
+            <span class="pname">@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</span>
+            <span class="pmail">@(Sync.User?.Email ?? "Not signed in · saved on this device")</span>
+            @if (Sync.User is not null)
+            {
+                <span class="psync"><span class="dot @SyncDot"></span>@SyncText</span>
+            }
         </button>
+        @if (Sync.User is null)
+        {
+            <button type="button" class="google" @onclick="Sync.SignInAsync" disabled="@(Sync.State == SyncState.Connecting)">
+                @(Sync.State == SyncState.Connecting ? "Signing in…" : "Sign in with Google")
+            </button>
+        }
     </div>
 
     @if (Phone is { } phone)
@@ -141,7 +147,7 @@
     /// <summary>"AK" for Arun Kumar; empty without a name.</summary>
     private string Initials => AccountSettings.InitialsOf(Store.Name);
 
-    private string SyncText => Sync.User is null ? "Not signed in · saved on this device" : AccountSettings.SyncText(Sync.State);
+    private string SyncText => AccountSettings.SyncText(Sync.State);
 
     private string SyncDot => AccountSettings.SyncDot(Sync.State);
 

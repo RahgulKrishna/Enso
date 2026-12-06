@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using SmallSteps.Core;
+using SmallSteps.UI.Components;
 using SmallSteps.UI.Pages;
 using SmallSteps.UI.Services;
 
@@ -247,6 +248,55 @@ public class SettingsAccountTests : AppTestContext
         Assert.Contains("Synced to your Google account", cut.Markup);
         cut.FindAll("button.it").Single(b => b.TextContent.Contains("Sign out")).Click();
         Assert.Contains("stay safe in your Google account", cut.Find(".confirm p").TextContent);
+    }
+}
+
+/// <summary>The third tab is you: your Google photo in the tab bar, and your profile on top of Settings.</summary>
+public class YouTabTests : AppTestContext
+{
+    [Fact]
+    public void Signed_out_the_tab_is_a_person_and_Settings_offers_Google()
+    {
+        var tab = Render<TabBar>().FindAll(".tab")[2];
+        Assert.Equal("You", tab.TextContent.Trim());
+        Assert.Empty(tab.QuerySelectorAll("img"));
+        Assert.NotNull(tab.QuerySelector(".me svg"));
+
+        var cut = Render<Settings>();
+        Assert.Contains("Not signed in", cut.Find(".pmail").TextContent);
+        Assert.Equal("Sign in with Google", cut.Find(".google").TextContent.Trim());
+
+        cut.Find(".google").Click();
+
+        Assert.NotNull(Sync.User);
+        Assert.Contains("r@example.com", cut.Find(".pmail").TextContent);
+        Assert.Empty(cut.FindAll(".google"));
+    }
+
+    [Fact]
+    public async Task The_tab_shows_initials_from_the_name()
+    {
+        var bar = Render<TabBar>();
+
+        await Store.SetNameAsync("Arun Kumar");
+
+        Assert.Equal("AK", bar.Find(".me").TextContent);
+    }
+
+    [Fact]
+    public async Task Signed_in_the_Google_photo_is_in_the_tab_and_on_top_of_Settings()
+    {
+        Cloud.Account = new("uid-1", "Rahgul Kumar", "r@example.com", "https://photos.example/me.jpg");
+        var bar = Render<TabBar>();
+
+        await Sync.SignInAsync();
+
+        var img = bar.Find(".me img");
+        Assert.Equal("https://photos.example/me.jpg", img.GetAttribute("src"));
+        Assert.Equal("no-referrer", img.GetAttribute("referrerpolicy"));
+        var cut = Render<Settings>();
+        Assert.Equal("https://photos.example/me.jpg", cut.Find(".avatar img").GetAttribute("src"));
+        Assert.Contains("r@example.com", cut.Find(".profile").TextContent);
     }
 }
 

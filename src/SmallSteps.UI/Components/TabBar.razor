@@ -1,3 +1,7 @@
+@implements IDisposable
+@inject CloudSync Sync
+@inject HabitStore Store
+
 <nav class="tabbar" aria-label="Main">
     <NavLink class="tab" href="" Match="NavLinkMatch.All">
         <Icon Name="circle-check" Size="24" />
@@ -7,8 +11,27 @@
         <Icon Name="chart" Size="24" />
         <span>Summary</span>
     </NavLink>
-    <NavLink class="tab" href="settings">
-        <Icon Name="sliders" Size="24" />
-        <span>Settings</span>
+    @* the third tab is you: your Google photo, your initials, or a person; it opens your profile and settings *@
+    <NavLink class="tab you" href="settings">
+        <span class="me">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="16" /> }</span>
+        <span>You</span>
     </NavLink>
 </nav>
+
+@code {
+    private string Initials => Pages.AccountSettings.InitialsOf(Store.Name);
+
+    protected override void OnInitialized()
+    {
+        Sync.Changed += OnChanged;
+        Store.Changed += OnChanged;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Sync.Changed -= OnChanged;
+        Store.Changed -= OnChanged;
+    }
+}
