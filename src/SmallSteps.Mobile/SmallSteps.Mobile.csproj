@@ -20,7 +20,7 @@
     <ApplicationTitle>Ensō</ApplicationTitle>
     <ApplicationId>com.rahgulkrishna.enso</ApplicationId>
     <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
-    <ApplicationVersion>25</ApplicationVersion>
+    <ApplicationVersion>26</ApplicationVersion>
 
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>

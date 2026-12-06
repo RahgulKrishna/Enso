@@ -7,47 +7,8 @@ public class EditHabitTests : AppTestContext
 {
     public EditHabitTests() : base(withSamples: false) { }
 
-    [Fact]
-    public void Empty_name_shows_error_and_saves_nothing()
-    {
-        var cut = Render<EditHabit>();
 
-        cut.Find("form").Submit();
 
-        Assert.Equal("Give your habit a name.", cut.Find(".error").TextContent);
-        Assert.Equal("Give your habit a name.", cut.Find(".save-hint").TextContent); // also by the button, which may be far below
-        Assert.Empty(Store.Active);
-    }
-
-    [Fact]
-    public void No_days_shows_error()
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Stretch");
-        for (var i = 0; i < 7; i++)
-            cut.FindAll("button.day")[i].Click(); // all seven start selected; turn them off
-
-        cut.Find("form").Submit();
-
-        Assert.Equal("Pick at least one day.", cut.Find(".error").TextContent);
-        Assert.Empty(Store.Active);
-    }
-
-    [Fact]
-    public void Valid_form_adds_habit()
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("  Stretch  ");
-        cut.FindAll("button.pick").First(b => b.GetAttribute("aria-label") == "Leaf").Click();
-
-        cut.Find("form").Submit();
-
-        var habit = Assert.Single(Store.Active);
-        Assert.Equal("Stretch", habit.Name);
-        Assert.Equal("leaf", habit.Icon);
-        Assert.Equal(7, habit.Days.Count);
-        Assert.Equal(new DateOnly(2026, 12, 3), habit.CreatedOn);
-    }
 
     [Fact]
     public async Task Edit_updates_existing_habit()

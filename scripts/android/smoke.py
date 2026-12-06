@@ -318,16 +318,16 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Start your first habit", "Summary", "Something went wrong", seconds=15)
         step("Today → Summary → Settings, back goes to Today", found == "Start your first habit", xml)
 
-        # New habit with no name: Add habit says why instead of doing nothing
+        # New habit with no name: Next says why instead of doing nothing
         tap("Add a habit", xml)
-        found, xml = wait_for("Quick start", "Something went wrong", seconds=15)
-        if found == "Quick start":
-            tapped = tap("Add habit", xml)
+        found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=15)
+        if found == "What do you want to do?":
+            tapped = tap("Next", xml)
             found, xml = wait_for("Give your habit a name", "Something went wrong", seconds=10)
         else:
             tapped = False
         step("Add habit without a name says why", found == "Give your habit a name", xml,
-             "" if tapped else "the test couldn't find the Add habit button to tap")
+             "" if tapped else "the test couldn't find the Next button to tap")
         # the hint puts the cursor in the name box; back would first close the keyboard, as on a phone
         adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
         time.sleep(1)
@@ -336,25 +336,30 @@ if found in ("Use without an account", "Continue with Google"):
         step("Back from New habit goes to Today", found == "Start your first habit", xml)
 
         # a habit with an alarm reminder: Settings must show it as the next reminder, and Android must hold the alarm.
-        # The clock goes to 8:57 first, so the new habit's 9:00 reminder is due in a few minutes and can really ring.
+        # The clock goes to 20:57 first, so the new Read habit's 21:00 reminder (its time from the name) is due in a few
+        # minutes and can really ring.
         adb("root", timeout=60)
         adb("wait-for-device", timeout=120)
         adb("shell", "settings", "put", "global", "auto_time", "0")
-        adb("shell", "date", time.strftime("%m%d", time.gmtime()) + "0857" + time.strftime("%Y", time.gmtime()) + ".00")
+        adb("shell", "date", time.strftime("%m%d", time.gmtime()) + "2057" + time.strftime("%Y", time.gmtime()) + ".00")
         time.sleep(2)
         clock_set = adb("shell", "date").strip()
         tap("Add a habit")
-        found, xml = wait_for("Quick start", "Something went wrong", seconds=15)
-        if found == "Quick start":
+        found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=15)
+        if found == "What do you want to do?":
+            # the Read idea: "Read once a day, every day at 21:00, with a notification on time"; make it an alarm
             tap("Read", xml)
-            time.sleep(1)
-            tap("Remind me")
+            found, xml = wait_for("a notification", "an alarm", seconds=10)
+            tap("a notification", xml)
             time.sleep(1)
             tap("Alarm")
             time.sleep(1)
             xml = screen()
             help_text = next((t for t in texts(xml) if t.startswith("Rings at")), "(no 'Rings at' line)")
             tap("Add habit", xml)
+            found, xml = wait_for("Read is added", "Something went wrong", seconds=15)
+            step("Add habit: Read is added, with its alarm", found == "Read is added", xml, help_text)
+            tap("Done", xml)
             wait_for("Today", seconds=15)
             # Today: "Finish reminder setup" (Display over other apps is still off here), opened into its checklist
             found, xml = wait_for("Finish reminder setup", "Something went wrong", seconds=15)
@@ -375,7 +380,7 @@ if found in ("Use without an account", "Continue with Google"):
                  f"Clock: {clock_set}. Edit said: {help_text}. Settings Next: {nxt}. {problem} "
                  f"Android alarms: {' / '.join(alarms) or '(none)'}")
 
-            # like a real day: the app is in the background and Android has ended its process; at 9:00 it must ring
+            # like a real day: the app is in the background and Android has ended its process; at 21:00 it must ring
             adb("shell", "input", "keyevent", "3")  # home
             time.sleep(2)
             adb("shell", "am", "kill", PKG)
@@ -393,7 +398,7 @@ if found in ("Use without an account", "Continue with Google"):
             xml = screen()
             crash = [line for line in adb("logcat", "-d", "-v", "brief", timeout=60).splitlines()
                      if re.search(r"FATAL|AndroidRuntime|Exception|monodroid|DOTNET|SmallSteps", line)][-25:]
-            step("The 9:00 reminder rings with the app closed", rang, xml,
+            step("The 21:00 reminder rings with the app closed", rang, xml,
                  f"Process ended before: {killed}. Clock now: {adb('shell', 'date').strip()}. "
                  f"Log: {' // '.join(crash) or '(nothing)'}")
 

@@ -226,60 +226,9 @@ public class EditHabitPhoneTests : AppTestContext
 
     public EditHabitPhoneTests() : base(withSamples: false) => Services.AddSingleton<IPhoneAlarms>(phone);
 
-    [Fact]
-    public void On_the_phone_a_reminder_can_ask_early_and_ring_like_an_alarm()
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Read");
-        cut.Find(".remind-toggle input").Change(true);
-        cut.Find("input.time").Change("07:00");
 
-        cut.FindAll(".seg.four button").Single(b => b.TextContent == "5 min").Click();
-        cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
 
-        Assert.Contains("Rings at 6:55 on every day", cut.Find(".help").TextContent);
-        cut.Find("form").Submit();
 
-        var habit = Store.Active.Single();
-        Assert.Equal(5, habit.RemindBefore);
-        Assert.True(habit.Alarm);
-    }
-
-    [Fact]
-    public void Turning_on_a_reminder_asks_for_notifications_and_offers_settings_if_refused()
-    {
-        phone.NotificationsAllowed = false;
-        var cut = Render<EditHabit>();
-
-        cut.Find(".remind-toggle input").Change(true);
-        Assert.Equal(1, phone.Asked);
-
-        cut.Find(".allow").Click();
-        Assert.Equal([PhoneSetting.Notifications], phone.Opened);
-    }
-
-    [Fact]
-    public void Alarm_style_offers_the_full_screen_setting_when_it_is_off()
-    {
-        phone.FullScreenAllowed = false;
-        var cut = Render<EditHabit>();
-        cut.Find(".remind-toggle input").Change(true);
-        cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
-
-        Assert.Equal("Allow full-screen alarms", cut.Find(".allow").TextContent);
-    }
-
-    [Fact]
-    public void Alarm_style_offers_over_other_apps_when_it_is_off()
-    {
-        phone.OverAppsAllowed = false;
-        var cut = Render<EditHabit>();
-        cut.Find(".remind-toggle input").Change(true);
-        cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
-
-        cut.Find(".allow").Click();
-        Assert.Equal([PhoneSetting.OverApps], phone.Opened);
-    }
 
     [Fact]
     public void Permissions_use_androids_names_and_each_row_opens_its_setting()
@@ -394,32 +343,7 @@ public class EditHabitPhoneTests : AppTestContext
         Assert.Contains("Done today, so next: tomorrow, 19:00.", cut.Find(".help").TextContent);
     }
 
-    [Fact]
-    public void The_help_says_when_the_reminder_really_comes()
-    {
-        // the test clock is 9:41
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Read");
-        cut.Find(".remind-toggle input").Change(true);
 
-        cut.Find("input.time").Change("09:45");
-        Assert.Contains("Next: today, 9:45.", cut.Find(".help").TextContent);
-
-        cut.Find("input.time").Change("09:41");
-        Assert.Contains("9:41 has passed today, so next: tomorrow.", cut.Find(".help").TextContent);
-    }
-
-    [Fact]
-    public void After_saving_Back_does_not_return_to_the_form()
-    {
-        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Read");
-        cut.Find("form").Submit();
-
-        var history = Assert.IsType<Bunit.TestDoubles.BunitNavigationManager>(nav).History;
-        Assert.True(history.First().Options.ReplaceHistoryEntry);
-    }
 }
 
 public class ReminderHistoryTests : AppTestContext

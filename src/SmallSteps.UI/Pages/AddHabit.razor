@@ -1,0 +1,538 @@
+@page "/habit/new"
+@layout BareLayout
+@inject HabitStore Store
+@inject NavigationManager Nav
+@inject Reminders Reminders
+@inject IServiceProvider Services
+@inject TimeProvider Time
+@implements IDisposable
+
+<PageTitle>New habit · Ensō</PageTitle>
+@* Back on the details goes to the name, as the arrow does, instead of leaving what was set *@
+<NavigationLock OnBeforeInternalNavigation="OnLeaving" />
+
+@if (step == Step.Name)
+{
+    <form class="add" @onsubmit="NextAsync" novalidate>
+        <nav class="nav">
+            <a class="nav-link sub" href="">Cancel</a>
+            <h1 class="nav-title">New habit</h1>
+            <span class="nav-space"></span>
+        </nav>
+
+        <label class="ask" for="habit-name">What do you want to do?</label>
+        <input id="habit-name" @ref="nameInput" class="name-input @(nameError is null ? "" : "invalid")" @bind="name" @bind:event="oninput"
+               @bind:after="() => nameError = null" maxlength="40" placeholder="Drink water" autocomplete="off"
+               aria-invalid="@(nameError is null ? "false" : "true")" />
+        @if (nameError is not null)
+        {
+            <span class="error" role="alert">@nameError</span>
+        }
+
+        @if (Name.Length > 0)
+        {
+            <span class="lab icons-lab">Icon</span>
+            <div class="@(allIcons ? "picker scroll" : "icons")" role="radiogroup" aria-label="Icon">
+                @foreach (var n in allIcons ? Icon.HabitIcons : Suggested)
+                {
+                    <button type="button" class="pick @(n == Chosen ? "on" : "")" role="radio" aria-label="@Icon.Label(n)" title="@Icon.Label(n)"
+                            aria-checked="@(n == Chosen ? "true" : "false")" @onclick="() => PickIcon(n)">
+                        <Icon Name="@n" />
+                    </button>
+                }
+                @if (!allIcons)
+                {
+                    <button type="button" class="pick more" @onclick="() => allIcons = true">More</button>
+                }
+            </div>
+        }
+
+        <span class="lab ideas-lab">Or pick an idea</span>
+        <div class="chips">
+            @foreach (var idea in Ideas)
+            {
+                <button type="button" class="chip idea" @onclick="() => UseIdea(idea)">
+                    <Icon Name="@idea.Icon" Size="16" Stroke="2" /> @idea.Name
+                </button>
+            }
+        </div>
+
+        <div class="foot">
+            <button type="submit" class="btn btn-dark next">Next</button>
+        </div>
+    </form>
+}
+else if (step == Step.Details)
+{
+    <div class="add">
+        <nav class="nav">
+            <button type="button" class="nav-link back" @onclick="() => step = Step.Name"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
+            <h1 class="nav-title">New habit</h1>
+            <span class="nav-space"></span>
+        </nav>
+
+        <div class="preview">
+            <span class="tile lg"><Icon Name="@icon" Size="32" Stroke="1.5" /></span>
+            <span class="preview-text">
+                <span class="preview-name">@Name</span>
+                <span class="preview-sub">Tap a word to change it</span>
+            </span>
+        </div>
+
+        @* one line per word so no space slips in before the commas *@
+        <p class="sentence"><span class="what">@Name</span>
+            <button type="button" class="tok tok-count @On(Panel.Count)" aria-expanded="@Open(Panel.Count)" @onclick="() => panel = Panel.Count">@CountText</button><text> a day, </text><button type="button" class="tok tok-days @On(Panel.Days)" aria-expanded="@Open(Panel.Days)" @onclick="() => panel = Panel.Days">@DaysWord</button>@if (remind)
+            {<text> at </text><button type="button" class="tok tok-time @On(Panel.Time)" aria-expanded="@Open(Panel.Time)" @onclick="() => panel = Panel.Time">@AlarmText.Clock(time)</button>}<text>, with </text><button type="button" class="tok tok-remind @On(Panel.Remind)" aria-expanded="@Open(Panel.Remind)" @onclick="() => panel = Panel.Remind">@RemindWord</button><text>.</text></p>
+
+        <section class="panel" aria-live="polite">
+            @switch (panel)
+            {
+                case Panel.Count:
+                    <span class="lab">How many times a day? Tap a dot</span>
+                    <div class="count">
+                        <button type="button" class="step" aria-label="Fewer" disabled="@(target <= 1)" @onclick="() => SetTarget(target - 1)"><Icon Name="minus" Size="18" Stroke="2.25" /></button>
+                        <output class="big">@CountBig<span> a day</span></output>
+                        <button type="button" class="step" aria-label="More" disabled="@(target >= Habit.MaxTarget)" @onclick="() => SetTarget(target + 1)"><Icon Name="plus" Size="18" Stroke="2.25" /></button>
+                    </div>
+                    <div class="dots">
+                        @for (var i = 1; i <= Dots; i++)
+                        {
+                            var n = i;
+                            <button type="button" class="dot @(n <= target ? "on" : "")" aria-label="@(n == 1 ? "Once" : $"{n} times") a day"
+                                    @onclick="() => SetTarget(n)"></button>
+                        }
+                    </div>
+                    @if (target > 1)
+                    {
+                        <input class="input unit" @bind="unit" maxlength="16" placeholder="times" autocomplete="off" aria-label="Unit, for example glasses" />
+                        <span class="help">Tap the habit once for each one. It's done at @target.</span>
+                    }
+                    break;
+
+                case Panel.Days:
+                    <span class="lab">Which days</span>
+                    <div class="chips">
+                        @foreach (var (label, set) in Presets)
+                        {
+                            <button type="button" class="chip @(days.SetEquals(set) ? "on" : "")" @onclick="() => UsePreset(set)">@label</button>
+                        }
+                    </div>
+                    <div class="days">
+                        @foreach (var day in WeekDays)
+                        {
+                            <button type="button" class="day @(days.Contains(day) ? "on" : "")"
+                                    aria-label="@Culture.DateTimeFormat.GetDayName(day)" aria-pressed="@(days.Contains(day) ? "true" : "false")"
+                                    @onclick="() => ToggleDay(day)">
+                                @Culture.DateTimeFormat.GetAbbreviatedDayName(day)[0]
+                            </button>
+                        }
+                    </div>
+                    break;
+
+                case Panel.Time:
+                    <span class="lab">What time</span>
+                    <label class="when">
+                        @* oninput as well as change: phone time pickers don't always send "change" before Add is tapped *@
+                        <input type="time" class="input time" value="@time.ToString("HH:mm", CultureInfo.InvariantCulture)" aria-label="Time"
+                               @oninput="e => SetTime(e.Value as string)" @onchange="e => SetTime(e.Value as string)" />
+                        <span class="part">@PartOfDay(time)</span>
+                    </label>
+                    break;
+
+                default:
+                    <span class="lab">Remind me with</span>
+                    <div class="seg @(Phone is null ? "" : "three")" role="radiogroup" aria-label="Reminder">
+                        <button type="button" role="radio" class="@(remind ? "" : "on")" aria-checked="@(remind ? "false" : "true")"
+                                @onclick="() => remind = false">No reminder</button>
+                        @if (Phone is null)
+                        {
+                            <button type="button" role="radio" class="@(remind ? "on" : "")" aria-checked="@(remind ? "true" : "false")"
+                                    @onclick="() => RemindAsync(false)">Reminder</button>
+                        }
+                        else
+                        {
+                            <button type="button" role="radio" class="@(remind && !alarm ? "on" : "")" aria-checked="@(remind && !alarm ? "true" : "false")"
+                                    @onclick="() => RemindAsync(false)">Notification</button>
+                            <button type="button" role="radio" class="@(remind && alarm ? "on" : "")" aria-checked="@(remind && alarm ? "true" : "false")"
+                                    @onclick="() => RemindAsync(true)">Alarm</button>
+                        }
+                    </div>
+                    @if (remind && Phone is not null)
+                    {
+                        <span class="sub-lab">How early</span>
+                        <div class="seg four" role="radiogroup" aria-label="How early">
+                            @foreach (var m in Habit.RemindBeforeChoices)
+                            {
+                                <button type="button" role="radio" class="@(before == m ? "on" : "")" aria-checked="@(before == m ? "true" : "false")"
+                                        @onclick="() => before = m">@(m == 0 ? "On time" : $"{m} min")</button>
+                            }
+                        </div>
+                    }
+                    @if (remind)
+                    {
+                        <span class="help">@ReminderHelp</span>
+                        @if (Phone is { NotificationsAllowed: false })
+                        {
+                            <button type="button" class="allow" @onclick="AllowNotificationsAsync">Allow notifications</button>
+                        }
+                        else if (Phone is { FullScreenAllowed: false } && alarm)
+                        {
+                            <button type="button" class="allow" @onclick="() => Phone.OpenSettings(PhoneSetting.FullScreen)">Allow full-screen alarms</button>
+                        }
+                        else if (Phone is { OverAppsAllowed: false } && alarm)
+                        {
+                            <button type="button" class="allow" @onclick="() => Phone.OpenSettings(PhoneSetting.OverApps)">Allow it over other apps</button>
+                        }
+                    }
+                    break;
+            }
+        </section>
+
+        <div class="foot">
+            <button type="button" class="btn btn-dark add-btn" @onclick="AddAsync">Add habit</button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="added" role="status">
+        <span class="done-ring"><Icon Name="check" Size="40" Stroke="2" /></span>
+        <h1 class="added-title">@Name is added</h1>
+        <p class="added-sub">
+            @(char.ToUpperInvariant(CountText[0]) + CountText[1..]) a day, @DaysWord.<br />
+            @AddedReminder
+        </p>
+        <div class="foot added-foot">
+            <button type="button" class="btn btn-dark" @onclick="Done">Done</button>
+            <button type="button" class="btn btn-plain" @onclick="AddAnother">Add another</button>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+
+    private enum Step { Name, Details, Added }
+
+    private enum Panel { Count, Days, Time, Remind }
+
+    private sealed record Idea(string Name, string Icon, int Target = 1, string? Unit = null, string? Note = null,
+        IReadOnlySet<DayOfWeek>? Days = null);
+
+    private static readonly Idea[] Ideas =
+    [
+        new("Drink water", "droplet", 8, "glasses"),
+        new("Read", "book-open", Note: "20 min"),
+        new("Walk", "footprints", Note: "30 min"),
+        new("Gym", "dumbbell", Days: Habit.Weekdays),
+        new("Meditate", "leaf", Note: "10 min"),
+        new("Stretch", "person-standing"),
+        new("Eat fruit", "apple", 2, "pieces"),
+        new("Vitamins", "pill"),
+        new("Journal", "pen-line"),
+        new("Study", "graduation-cap", Note: "1 hour"),
+        new("Sleep by 11", "bed"),
+        new("Call family", "phone", Days: Habit.Weekends),
+    ];
+
+    private static readonly (string Label, IReadOnlySet<DayOfWeek> Days)[] Presets =
+    [
+        ("Every day", Habit.EveryDay), ("Weekdays", Habit.Weekdays), ("Weekends", Habit.Weekends),
+    ];
+
+    /// <summary>"7:00 in the morning", "19:00 in the evening": the 24-hour time and the part of the day, so AM and PM can't be mixed up.</summary>
+    public static string PartOfDay(TimeOnly t)
+    {
+        var hour = t.Hour % 12 == 0 ? 12 : t.Hour % 12;
+        var twelve = t.Minute == 0 ? $"{hour}" : $"{hour}:{t.Minute:00}";
+        var part = t.Hour switch
+        {
+            >= 5 and < 12 => "in the morning",
+            12 when t.Minute == 0 => "noon",
+            >= 12 and < 17 => "in the afternoon",
+            >= 17 and < 21 => "in the evening",
+            _ => "at night",
+        };
+        return part == "noon" ? "Noon" : $"{twelve} {part}";
+    }
+
+    /// <summary>Dots to tap for the count; more goes with +.</summary>
+    private const int Dots = 10;
+
+    private Step step = Step.Name;
+    private Panel panel = Panel.Count;
+    private string name = "";
+    private string? nameError;
+    private string? guessedFor;
+    private string? picked; // the icon the user (or an idea) chose; until then the best guess for the name
+    private bool customDays; // a day was tapped since the last preset: only the days tapped count
+    private bool allIcons;
+    private string icon = "sparkles";
+    private string? note;
+    private int target = 1;
+    private string? unit;
+    private HashSet<DayOfWeek> days = Habit.EveryDay.ToHashSet();
+    private TimeOnly time = new(9, 0);
+    private bool remind;
+    private bool alarm;
+    private int before;
+    private ElementReference nameInput;
+
+    private string Name => name.Trim();
+
+    /// <summary>The phone's own alarms (Android app); null on the web.</summary>
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private IEnumerable<DayOfWeek> WeekDays =>
+        Enumerable.Range(0, 7).Select(i => (DayOfWeek)(((int)Store.WeekStart + i) % 7));
+
+    private string On(Panel p) => panel == p ? "on" : "";
+
+    private string Open(Panel p) => panel == p ? "true" : "false";
+
+    private string? Unit => string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
+
+    /// <summary>"once", "twice", "8 glasses".</summary>
+    private string CountText => target switch
+    {
+        1 => "once",
+        2 when Unit is null => "twice",
+        _ => $"{target} {Unit ?? "times"}",
+    };
+
+    private string CountBig => target switch
+    {
+        1 => "Once",
+        2 when Unit is null => "Twice",
+        _ => $"{target} {Unit ?? "times"}",
+    };
+
+    /// <summary>"every day", "on weekdays", "on Mon, Wed".</summary>
+    private string DaysWord =>
+        days.Count == 7 ? "every day"
+        : days.SetEquals(Habit.Weekdays) ? "on weekdays"
+        : days.SetEquals(Habit.Weekends) ? "on weekends"
+        : "on " + Today.DaysText(days);
+
+    private string RemindWord
+    {
+        get
+        {
+            if (!remind)
+                return "no reminder";
+            if (Phone is null)
+                return "a reminder";
+            return $"{(alarm ? "an alarm" : "a notification")} {(before == 0 ? "on time" : $"{before} min before")}";
+        }
+    }
+
+    /// <summary>When it rings: the habit's time, minus how early.</summary>
+    private string RingClock => AlarmText.Clock(time.AddMinutes(-(Phone is null ? 0 : before)));
+
+    private string AddedReminder => !remind ? "No reminder."
+        : Phone is null ? $"Reminder at {RingClock}."
+        : $"{(alarm ? "Alarm" : "Notification")} at {RingClock}. {NextPlain}";
+
+    private string ReminderHelp
+    {
+        get
+        {
+            var on = Today.DaysText(days).ToLowerInvariant();
+            if (Phone is not null)
+                return $"{(alarm ? "Rings" : "Asks")} at {RingClock} on {on}, only if it isn't done yet. {NextText}";
+            return Reminders.Status == ReminderStatus.On
+                ? $"On {on} at {time.ToString("h:mm tt", Culture)}, only if it isn't done by then."
+                : "Turn on reminders in Settings to get it.";
+        }
+    }
+
+    /// <summary>When it really comes next, for a new habit (never done yet).</summary>
+    private DateTime? Next
+    {
+        get
+        {
+            var now = Time.GetLocalNow().DateTime;
+            var draft = new Habit("new", Name, icon, null, days, DateOnly.FromDateTime(now), Reminder: time, RemindBefore: before, Alarm: alarm);
+            return AlarmTimes.Next(draft, now, _ => false);
+        }
+    }
+
+    /// <summary>"Next: today, 14:12." / "Next: tomorrow, 6:55." / "Next: Monday, 6:55."</summary>
+    private string NextPlain
+    {
+        get
+        {
+            if (Next is not { } next)
+                return "";
+            var today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+            var day = DateOnly.FromDateTime(next);
+            var when = day == today ? "today" : day == today.AddDays(1) ? "tomorrow" : next.ToString("dddd", Culture);
+            return $"Next: {when}, {AlarmText.Clock(TimeOnly.FromDateTime(next))}.";
+        }
+    }
+
+    /// <summary>As <see cref="NextPlain"/>, and says so when today's time has just passed, so it never looks broken.</summary>
+    private string NextText
+    {
+        get
+        {
+            if (Next is not { } next)
+                return "";
+            var today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+            var day = DateOnly.FromDateTime(next);
+            if (day > today && days.Contains(today.DayOfWeek))
+            {
+                var when = day == today.AddDays(1) ? "tomorrow" : next.ToString("dddd", Culture);
+                return $"{AlarmText.Clock(TimeOnly.FromDateTime(next))} has passed today, so next: {when}.";
+            }
+            return NextPlain;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Phone is { } phone)
+            phone.Changed += OnPhoneChanged; // back from the phone's settings: show what was allowed
+    }
+
+    private void OnPhoneChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (Phone is { } phone)
+            phone.Changed -= OnPhoneChanged;
+    }
+
+    private void OnLeaving(LocationChangingContext context)
+    {
+        if (step != Step.Details)
+            return;
+        context.PreventNavigation();
+        step = Step.Name;
+        StateHasChanged();
+    }
+
+    private async Task NextAsync()
+    {
+        if (Name.Length == 0)
+        {
+            nameError = "Give your habit a name";
+            try { await nameInput.FocusAsync(); } catch (Exception) { /* focusing is a nicety */ }
+            return;
+        }
+        Guess(null);
+    }
+
+    private void UseIdea(Idea idea)
+    {
+        name = idea.Name;
+        nameError = null;
+        Guess(idea);
+    }
+
+    /// <summary>
+    /// Fills the details from the name (and the idea, if one was picked). The same name again keeps what was
+    /// changed, so going back to fix nothing loses nothing.
+    /// </summary>
+    private void Guess(Idea? idea)
+    {
+        step = Step.Details;
+        if (guessedFor == Name && idea is null)
+            return;
+        guessedFor = Name;
+        var guess = HabitGuess.For(Name);
+        if (idea is not null)
+            picked = idea.Icon;
+        icon = Chosen;
+        note = idea?.Note;
+        target = idea is { Target: > 1 } ? idea.Target : idea is null ? guess.Target : 1;
+        unit = idea?.Unit ?? (idea is null ? guess.Unit : null);
+        days = (idea?.Days ?? guess.Days).ToHashSet();
+        customDays = false;
+        time = guess.Time;
+        remind = Phone is not null || Reminders.Status == ReminderStatus.On; // the web needs reminders turned on first
+        alarm = Phone is not null && guess.Alarm;
+        before = Phone is null ? 0 : guess.Before;
+        panel = Panel.Count;
+    }
+
+    /// <summary>Icons that fit the name as it's typed, with the one already chosen kept in front.</summary>
+    private IReadOnlyList<string> Suggested
+    {
+        get
+        {
+            var fit = HabitGuess.For(Name).Icons;
+            return picked is null || fit.Contains(picked) ? fit : new[] { picked }.Concat(fit).Take(6).ToList();
+        }
+    }
+
+    private string Chosen => picked ?? Suggested[0];
+
+    private void PickIcon(string name) => picked = name;
+
+    private void SetTarget(int n) => target = Math.Clamp(n, 1, Habit.MaxTarget);
+
+    private void UsePreset(IReadOnlySet<DayOfWeek> set)
+    {
+        days = set.ToHashSet();
+        customDays = false;
+    }
+
+    /// <summary>
+    /// The first day tapped after a preset (Every day, Weekdays…) starts a new choice of only that day; the next
+    /// taps add or remove days. At least one day stays.
+    /// </summary>
+    private void ToggleDay(DayOfWeek day)
+    {
+        if (!customDays)
+        {
+            days = [day];
+            customDays = true;
+            return;
+        }
+        if (days.Contains(day) && days.Count == 1)
+            return;
+        if (!days.Remove(day))
+            days.Add(day);
+    }
+
+    /// <summary>Time inputs send "19:19", some phones "19:19:00". Seconds are dropped.</summary>
+    private void SetTime(string? value)
+    {
+        if (TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
+            time = new TimeOnly(at.Hour, at.Minute);
+    }
+
+    private async Task RemindAsync(bool asAlarm)
+    {
+        remind = true;
+        alarm = asAlarm && Phone is not null;
+        if (Phone is { NotificationsAllowed: false } phone)
+            await phone.AllowNotificationsAsync();
+    }
+
+    private async Task AllowNotificationsAsync()
+    {
+        if (Phone is { } phone && !await phone.AllowNotificationsAsync())
+            phone.OpenSettings(PhoneSetting.Notifications); // asked before and said no: only the phone's settings can allow it now
+    }
+
+    private async Task AddAsync()
+    {
+        if (remind && Phone is { NotificationsAllowed: false } phone)
+            await phone.AllowNotificationsAsync(); // a reminder needs notifications: ask once, it's added either way
+        step = Step.Added; // first, so the save's navigation isn't held back
+        await Store.AddAsync(Name, icon, note, days, target, Unit, remind ? time : null, Phone is null ? 0 : before, alarm);
+    }
+
+    private void Done() => Nav.NavigateTo("", replace: true); // Back from Today must not come back here
+
+    private void AddAnother()
+    {
+        name = "";
+        guessedFor = null;
+        picked = null;
+        allIcons = false;
+        step = Step.Name;
+    }
+}

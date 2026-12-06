@@ -1,4 +1,3 @@
-@page "/habit/new"
 @page "/habit/{Id}/edit"
 @layout BareLayout
 @inject HabitStore Store
@@ -16,21 +15,6 @@
         <h1 class="nav-title">@(IsNew ? "New habit" : "Edit habit")</h1>
         <button type="submit" class="nav-link strong">@(IsNew ? "Add" : "Save")</button>
     </nav>
-
-    @if (IsNew)
-    {
-        <section class="field" aria-labelledby="ideas-lab">
-            <span class="lab" id="ideas-lab">Quick start</span>
-            <div class="chips scroll">
-                @foreach (var idea in Ideas)
-                {
-                    <button type="button" class="chip @(name == idea.Name ? "on" : "")" @onclick="() => UseIdea(idea)">
-                        <Icon Name="@idea.Icon" Size="16" Stroke="2" /> @idea.Name
-                    </button>
-                }
-            </div>
-        </section>
-    }
 
     <div class="preview">
         <span class="tile xl"><Icon Name="@icon" Size="36" Stroke="1.5" /></span>
@@ -175,27 +159,6 @@
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
 
-    private sealed record Idea(string Name, string Icon, int Target = 1, string? Unit = null, string? Note = null,
-        IReadOnlySet<DayOfWeek>? Days = null);
-
-    private static readonly Idea[] Ideas =
-    [
-        new("Drink water", "droplet", 8, "glasses"),
-        new("Read", "book-open", Note: "20 min"),
-        new("Walk", "footprints", Note: "30 min"),
-        new("Gym", "dumbbell", Days: Habit.Weekdays),
-        new("Cycle", "bike", Note: "5 km"),
-        new("Meditate", "leaf", Note: "10 min"),
-        new("Stretch", "person-standing"),
-        new("Eat fruit", "apple", 2, "pieces"),
-        new("Vitamins", "pill"),
-        new("Journal", "pen-line"),
-        new("Study", "graduation-cap", Note: "1 hour"),
-        new("Sleep by 11", "bed"),
-        new("No smoking", "cigarette-off"),
-        new("Call family", "phone", Days: Habit.Weekends),
-    ];
-
     private static readonly (string Label, IReadOnlySet<DayOfWeek> Days)[] Presets =
     [
         ("Every day", Habit.EveryDay), ("Weekdays", Habit.Weekdays), ("Weekends", Habit.Weekends),
@@ -336,18 +299,6 @@
     {
         if (TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
             reminder = new TimeOnly(at.Hour, at.Minute);
-    }
-
-    private void UseIdea(Idea idea)
-    {
-        name = idea.Name;
-        icon = idea.Icon;
-        note = idea.Note;
-        counted = idea.Target > 1;
-        target = idea.Target > 1 ? idea.Target : 8;
-        unit = idea.Unit;
-        days = (idea.Days ?? Habit.EveryDay).ToHashSet();
-        nameError = daysError = null;
     }
 
     private void UseCount()

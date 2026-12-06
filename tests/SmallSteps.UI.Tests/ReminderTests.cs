@@ -29,28 +29,7 @@ public class ReminderTimeTests : AppTestContext
         Assert.Null(Store.Get(habit.Id)!.Reminder);
     }
 
-    [Fact]
-    public void Edit_screen_saves_a_reminder()
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Stretch");
 
-        cut.Find(".remind-toggle input").Change(true);
-        cut.Find("input.time").Change("07:45");
-        cut.Find("form").Submit();
-
-        Assert.Equal(new TimeOnly(7, 45), Store.Active.Single().Reminder);
-    }
-
-    [Fact]
-    public void Edit_screen_explains_reminders_need_turning_on()
-    {
-        var cut = Render<EditHabit>();
-
-        cut.Find(".remind-toggle input").Change(true);
-
-        Assert.Contains("Turn on reminders in Settings", cut.Markup);
-    }
 }
 
 public class RemindersSettingTests : AppTestContext
@@ -149,20 +128,6 @@ public class ReminderTimeInputTests : AppTestContext
 {
     public ReminderTimeInputTests() : base(withSamples: false) { }
 
-    [Theory]
-    [InlineData("19:19")]
-    [InlineData("19:19:00")]
-    public void Phone_time_formats_are_saved(string value)
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Workout");
-        cut.Find(".remind-toggle input").Change(true);
-
-        cut.Find("input.time").Input(value);   // phones send "input" while the picker moves
-        cut.Find("form").Submit();
-
-        Assert.Equal(new TimeOnly(19, 19), Store.Active.Single().Reminder);
-    }
 
     [Fact]
     public async Task Changing_the_time_of_an_existing_habit_is_saved()

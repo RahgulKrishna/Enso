@@ -103,47 +103,6 @@ public class StoreMigrationTests : AppTestContext
     }
 }
 
-public class AddHabitTests : AppTestContext
-{
-    public AddHabitTests() : base(withSamples: false) { }
-
-    [Fact]
-    public void Quick_start_fills_a_counted_goal()
-    {
-        var cut = Render<EditHabit>();
-
-        cut.FindAll("button.chip").First(b => b.TextContent.Contains("Drink water")).Click();
-        cut.Find("form").Submit();
-
-        var habit = Assert.Single(Store.Active);
-        Assert.Equal("Drink water", habit.Name);
-        Assert.Equal(8, habit.Target);
-        Assert.Equal("glasses", habit.Unit);
-    }
-
-    [Fact]
-    public void Count_stepper_sets_the_target()
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Push-ups");
-        cut.FindAll(".seg button")[1].Click(); // Count it
-        cut.Find("button[aria-label='Fewer']").Click();
-        cut.Find("form").Submit();
-
-        Assert.Equal(7, Assert.Single(Store.Active).Target);
-    }
-
-    [Fact]
-    public void Weekdays_preset_selects_five_days()
-    {
-        var cut = Render<EditHabit>();
-        cut.Find("input").Input("Gym");
-        cut.FindAll("button.chip").First(b => b.TextContent == "Weekdays").Click();
-        cut.Find("form").Submit();
-
-        Assert.True(Assert.Single(Store.Active).Days.SetEquals(Habit.Weekdays));
-    }
-}
 
 public class ChartTests : BunitContext
 {
