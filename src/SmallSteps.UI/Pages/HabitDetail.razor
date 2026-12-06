@@ -217,6 +217,9 @@
             <div><div class="v">@report.BestStreak</div><div class="k">Best streak</div></div>
         </div>
 
+        <div class="section"><span>Last 6 months</span><span>Check-ins</span></div>
+        <Heatmap Habits="heatHabits" />
+
         <div class="section"><span>Trend</span><span>Completion</span></div>
         <LineChart Points="trend" Weekly="weekly" Caption="@(weekly ? null : "7-day average")" />
 
@@ -259,6 +262,7 @@
     [Parameter] public string Id { get; set; } = "";
 
     private Habit? habit;
+    private IReadOnlyList<Habit> heatHabits = [];
     private int current, best;
     private Tally last30, history;
     private bool confirmDelete, menuOpen;
@@ -282,6 +286,7 @@
             return;
         }
         var h = habit with { Archived = false }; // archived habits still show their history
+        heatHabits = [h];
         var today = Store.Today;
         bool Done(DateOnly d) => Store.IsDone(h.Id, d);
         double Part(DateOnly d) => Store.ProgressOn(h.Id, d);

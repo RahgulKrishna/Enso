@@ -169,3 +169,24 @@ public class TrendTests
         Assert.All(year, p => Assert.InRange(p.Tally.Scheduled, 1, 7));
     }
 }
+
+public class HeatmapDaysTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 3);
+
+    [Fact]
+    public void Each_day_counts_the_habits_done_out_of_those_due()
+    {
+        var read = new Habit("a", "Read", "book-open", null, Habit.EveryDay, Today.AddDays(-2));
+        var run = new Habit("b", "Run", "activity", null, Habit.EveryDay, Today.AddDays(-1));
+        var done = new HashSet<(string, DateOnly)> { ("a", Today.AddDays(-2)), ("a", Today.AddDays(-1)), ("b", Today.AddDays(-1)) };
+
+        var days = Summaries.Days(new DateRange(Today.AddDays(-3), Today.AddDays(1)), [read, run], Today, (id, d) => done.Contains((id, d)));
+
+        Assert.Equal(4, days.Count); // tomorrow is left out
+        Assert.Equal(new Tally(0, 0), days[0].Tally); // before either habit
+        Assert.Equal(new Tally(1, 1), days[1].Tally);
+        Assert.Equal(new Tally(2, 2), days[2].Tally);
+        Assert.Equal(new Tally(0, 0), days[3].Tally); // today, nothing done yet: doesn't count against you
+    }
+}

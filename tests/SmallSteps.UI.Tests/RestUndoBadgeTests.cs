@@ -227,3 +227,47 @@ public class BadgeTests : AppTestContext
         Assert.DoesNotContain("Earned", cut.FindAll("li.item")[1].TextContent); // Root, 21 days
     }
 }
+
+public class HeatmapTests : AppTestContext
+{
+    public HeatmapTests() : base(withSamples: false) { }
+
+    [Fact]
+    public async Task Heatmap_shades_each_day_by_how_much_got_done()
+    {
+        var read = await Store.AddAsync("Read", "book", null, Habit.EveryDay);
+        var walk = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+        await BackdateAsync(read.Id, 3);
+        await BackdateAsync(walk.Id, 3);
+        var today = Store.Today;
+        await Store.SetCountAsync(read.Id, today.AddDays(-1), 1);
+        await Store.SetCountAsync(walk.Id, today.AddDays(-1), 1); // both: darkest
+        await Store.SetCountAsync(read.Id, today.AddDays(-2), 1); // one of two: middle
+
+        var cut = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active));
+
+        Assert.Equal(26 * 7, cut.FindAll(".heat i").Count);
+        Assert.Equal("l4", cut.Find($"i[title^='{Title(today.AddDays(-1))}']").ClassName);
+        Assert.Equal("l2", cut.Find($"i[title^='{Title(today.AddDays(-2))}']").ClassName);
+        Assert.Equal("l0", cut.Find($"i[title^='{Title(today.AddDays(-3))}']").ClassName);
+        Assert.Contains("2 days with a check-in", cut.Markup);
+    }
+
+    [Fact]
+    public async Task Summary_and_the_habit_page_show_the_heatmap()
+    {
+        var h = await Store.AddAsync("Read", "book", null, Habit.EveryDay);
+
+        Assert.Contains("Last 6 months", Render<Summary>().Markup);
+        Assert.Single(Render<HabitDetail>(p => p.Add(x => x.Id, h.Id)).FindAll(".heat"));
+    }
+
+    private static string Title(DateOnly day) => day.ToString("ddd d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+
+    private Task BackdateAsync(string id, int days)
+    {
+        var data = HabitStore.Parse(Store.ExportJson())!;
+        data.Habits.Single(x => x.Id == id).CreatedOn = Store.Today.AddDays(-days).ToString("yyyy-MM-dd");
+        return Store.ReplaceAsync(data);
+    }
+}

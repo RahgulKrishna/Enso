@@ -1,0 +1,90 @@
+@* A calendar heatmap: one column per week, one square per day, darker when more of the day's habits got done. *@
+@inject HabitStore Store
+
+<div class="heat-wrap">
+    <div class="heat" role="img" aria-label="@AriaText" style="grid-template-columns: 16px repeat(@Weeks, minmax(0, 1fr))">
+        <span></span>
+        @for (var r = 0; r < 7; r++)
+        {
+            <span class="hd">@(r % 2 == 0 ? Culture.DateTimeFormat.GetAbbreviatedDayName(DayAt(r))[0].ToString() : "")</span>
+        }
+        @for (var c = 0; c < Weeks; c++)
+        {
+            <span class="hm">@MonthLabel(c)</span>
+            @for (var r = 0; r < 7; r++)
+            {
+                var day = first.AddDays(c * 7 + r);
+                <i class="@CellClass(day)" title="@CellTitle(day)"></i>
+            }
+        }
+    </div>
+    <div class="heat-foot">
+        <span>@active @(active == 1 ? "day" : "days") with a check-in</span>
+        <span class="heat-key" aria-hidden="true">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span>
+    </div>
+</div>
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+
+    /// <summary>The habits to add up: one for a habit's page, all active ones for Summary.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<Habit> Habits { get; set; } = [];
+
+    /// <summary>How many weeks to show, ending with this week. 26 (half a year) fits a phone.</summary>
+    [Parameter] public int Weeks { get; set; } = 26;
+
+    private DateOnly first;
+    private Dictionary<DateOnly, Tally> days = [];
+    private int active;
+
+    protected override void OnParametersSet()
+    {
+        var today = Store.Today;
+        var offset = ((int)today.DayOfWeek - (int)Store.WeekStart + 7) % 7;
+        first = today.AddDays(-offset - 7 * (Weeks - 1));
+        days = Summaries.Days(new DateRange(first, today), Habits, today, Store.CheckIns, Store.Progress)
+            .ToDictionary(d => d.Day, d => d.Tally);
+        active = days.Values.Count(t => t.Credit > 0);
+    }
+
+    private DayOfWeek DayAt(int row) => (DayOfWeek)(((int)Store.WeekStart + row) % 7);
+
+    /// <summary>The month's name over the week it starts in (not over the first, cut-off column).</summary>
+    private string MonthLabel(int col)
+    {
+        var start = first.AddDays(col * 7);
+        var end = start.AddDays(6);
+        if (col == 0) // only when the month has room before the next name
+            return start.Day <= 14 ? Culture.DateTimeFormat.GetAbbreviatedMonthName(start.Month)[..3] : "";
+        return start.Day == 1 || end.Month != start.Month ? Culture.DateTimeFormat.GetAbbreviatedMonthName(end.Month)[..3] : "";
+    }
+
+    /// <summary>Level 0 to 4 by how much of the day got done; "n" when nothing was due; "f" for days still to come.</summary>
+    internal static string Level(Tally t) =>
+        t.Scheduled == 0 ? "n"
+        : (t.Credit / t.Scheduled) switch
+        {
+            <= 0 => "l0",
+            < 0.34 => "l1",
+            < 0.67 => "l2",
+            < 1 => "l3",
+            _ => "l4",
+        };
+
+    private string CellClass(DateOnly day)
+    {
+        if (day > Store.Today)
+            return "f";
+        var level = Level(days.GetValueOrDefault(day));
+        return day == Store.Today ? $"{level} today" : level;
+    }
+
+    private string CellTitle(DateOnly day)
+    {
+        var text = day.ToString("ddd d MMM", Culture);
+        return day <= Store.Today && days.GetValueOrDefault(day) is { Scheduled: > 0 } t ? $"{text}: {t.Done} of {t.Scheduled} done" : text;
+    }
+
+    private string AriaText =>
+        $"Last {Weeks} weeks: a check-in on {active} days. Darker squares are days when more got done.";
+}

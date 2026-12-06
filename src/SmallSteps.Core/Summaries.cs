@@ -73,6 +73,14 @@ public static class Summaries
         return Build(new DateRange(start > today ? today : start, today), habits, today, isDone, progress, weekStart, withMonths: false);
     }
 
+    /// <summary>
+    /// How each day went across <paramref name="habits"/>, for the heatmap: done and scheduled habits per day.
+    /// Days after today are left out; today counts only once something is done, like everywhere else.
+    /// </summary>
+    public static IReadOnlyList<DayResult> Days(
+        DateRange range, IReadOnlyList<Habit> habits, DateOnly today, CheckIns isDone, Progress? progress = null) =>
+        Build(range, habits, today, isDone, progress, DayOfWeek.Monday, withMonths: false).Daily;
+
     public static DateOnly? TrackingStart(IReadOnlyList<Habit> habits) =>
         habits.Count == 0 ? null : habits.Min(h => h.CreatedOn);
 
