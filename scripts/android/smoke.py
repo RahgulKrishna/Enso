@@ -404,7 +404,7 @@ if found in ("Use without an account", "Continue with Google"):
             # Settings → Reminder logs: the day's list, and the technical log at the end, opened by a tap
             tap("Reminder logs", xml)
             found, xml = wait_for("Technical log", "Something went wrong", seconds=20)
-            listed = "Didn't ring" in " | ".join(texts(xml))
+            listed = "didn't ring" in " | ".join(texts(xml)).lower()  # the marks are read out as "didn't ring"
             opened_log = found == "Technical log" and tap("Technical log", xml)
             time.sleep(2)
             xml = screen()
