@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!--
-    EnsÅ for Android: a .NET MAUI Blazor Hybrid app. It shows the same Razor screens as the web app
+    Ensō for Android: a .NET MAUI Blazor Hybrid app. It shows the same Razor screens as the web app
     (SmallSteps.UI) inside the app, so features are written once. Built by .github/workflows/android.yml.
     Not in SmallSteps.slnx, so the web build and tests don't need the Android tools.
   -->
@@ -17,7 +17,7 @@
     <!-- platform SDK warnings shouldn't stop the app from building -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 
-    <ApplicationTitle>EnsÅ</ApplicationTitle>
+    <ApplicationTitle>Ensō</ApplicationTitle>
     <ApplicationId>com.rahgulkrishna.enso</ApplicationId>
     <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
     <ApplicationVersion>10</ApplicationVersion>
@@ -27,7 +27,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- adaptive icon: a dark square behind the ensÅ, scaled down so launcher masks (circle, squircle) never clip it -->
+    <!-- adaptive icon: a dark square behind the ensō, scaled down so launcher masks (circle, squircle) never clip it -->
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" ForegroundScale="0.72" Color="#0A0A0A" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A0A0A" BaseSize="128,128" />
   </ItemGroup>
