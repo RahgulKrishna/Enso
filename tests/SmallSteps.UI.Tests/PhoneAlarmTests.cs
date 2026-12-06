@@ -41,6 +41,7 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public PhoneAlarmStatus Status() => State;
     public List<bool> Tests { get; } = [];
     public void Test(bool alarm) => Tests.Add(alarm);
+    public void Report(string problem) { }
 }
 
 public class AlarmBookTests : AppTestContext

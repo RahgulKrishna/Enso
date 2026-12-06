@@ -36,6 +36,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     private const string BookKey = "book";
     private const string LastKey = "last";
     private const string ProblemKey = "problem";
+    private const string SyncedKey = "synced";
     private const string AlarmChannel = "enso.alarm";
     private const string NotifyChannel = "enso.reminder";
 
@@ -58,6 +59,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             var now = DateTime.Now;
             foreach (var h in book.Habits)
                 ScheduleNext(book, h.Id, now);
+            Note(SyncedKey, $"{book.Habits.Count} with a reminder, at {now:H:mm}");
         }
         catch (Exception e)
         {
@@ -76,9 +78,10 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             .Where(x => x.At is not null)
             .OrderBy(x => x.At)
             .FirstOrDefault();
+        var synced = prefs?.GetString(SyncedKey, null);
         string? nextText = next.At is { } at
             ? $"{next.Name} · {(at.Date == now.Date ? "today" : at.Date == now.Date.AddDays(1) ? "tomorrow" : at.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture))} {AlarmText.Clock(TimeOnly.FromDateTime(at))}"
-            : null;
+            : $"none set ({(synced is null ? "never saved" : $"saved {synced}")})";
         var exact = !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
         return new PhoneAlarmStatus(nextText, prefs?.GetString(LastKey, null), prefs?.GetString(ProblemKey, null), exact);
     }
@@ -90,6 +93,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         var fire = PendingIntent.GetBroadcast(Ctx, 1, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
         SetAt(DateTime.Now.AddMinutes(1), fire, AlarmText.TestId, exactClock: alarm);
     }
+
+    public void Report(string problem) => NoteProblem(problem);
 
     /// <summary>Remembers what happened (Settings shows it).</summary>
     internal static void Note(string key, string text) =>

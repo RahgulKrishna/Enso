@@ -50,6 +50,9 @@ public interface IPhoneAlarms
 
     /// <summary>Rings a test reminder in a minute, in the given style.</summary>
     void Test(bool alarm);
+
+    /// <summary>Keeps a problem the app ran into, to show in Settings.</summary>
+    void Report(string problem);
 }
 
 /// <summary>

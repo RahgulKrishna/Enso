@@ -299,6 +299,31 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
         step("Back from New habit goes to Today", found == "Start your first habit", xml)
 
+        # a habit with an alarm reminder: Settings must show it as the next reminder, and Android must hold the alarm
+        tap("Add a habit")
+        found, xml = wait_for("Quick start", "Something went wrong", seconds=15)
+        if found == "Quick start":
+            tap("Read", xml)
+            time.sleep(1)
+            tap("Remind me")
+            time.sleep(1)
+            tap("Alarm")
+            time.sleep(1)
+            xml = screen()
+            help_text = next((t for t in texts(xml) if t.startswith("Rings at")), "(no 'Rings at' line)")
+            tap("Add habit", xml)
+            wait_for("Today", seconds=15)
+            tap("Settings")
+            found, xml = wait_for("Next", "Something went wrong", seconds=20)
+            shown = texts(xml)
+            nxt = next((shown[i + 1] for i, t in enumerate(shown) if t == "Next" and i + 1 < len(shown)), "(no Next row)")
+            alarms = [line.strip() for line in adb("shell", "dumpsys", "alarm").splitlines() if PKG in line][:8]
+            problem = next((t for t in shown if t.startswith("Last problem")), "")
+            step("A habit's reminder is set on the phone", found == "Next" and nxt.startswith("Read"), xml,
+                 f"Edit said: {help_text}. Settings Next: {nxt}. {problem} Android alarms: {' / '.join(alarms) or '(none)'}")
+            back()
+            wait_for("Today", seconds=15)
+
         back()
         time.sleep(2)
         top = adb("shell", "dumpsys", "activity", "activities")

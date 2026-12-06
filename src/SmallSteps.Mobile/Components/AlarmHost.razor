@@ -39,9 +39,10 @@
         {
             Alarms.Set(AlarmBook.From(Store));
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            // alarms must never take the app down; they're set again on the next change
+            // alarms must never take the app down; they're set again on the next change. Settings shows the problem.
+            try { Alarms.Report($"Couldn't set reminders: {e.GetType().Name}: {e.Message}"); } catch (Exception) { }
         }
     }
 
