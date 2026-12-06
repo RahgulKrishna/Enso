@@ -1,0 +1,39 @@
+@using SmallSteps.UI.Services
+@* Settings → Reminder logs: the day's reminders (Today / Yesterday), and at the end, closed until tapped,
+   the phone's technical log for fixing problems. *@
+<ReminderHistory Log="Log" Book="Book" Now="Now" IsDone="IsDone" />
+
+@if (Lines is { Count: > 0 } lines)
+{
+    <p class="rl-gt">For fixing problems</p>
+    <div class="rl-group">
+        <button type="button" class="rl-it rl-open" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
+            <span class="rl-left"><Icon Name="file-text" Size="18" /> Technical log</span>
+            <span class="rl-chev @(open ? "down" : "")" aria-hidden="true">›</span>
+        </button>
+        @if (open)
+        {
+            <ul class="rl-lines">
+                @foreach (var line in lines)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ReminderLog Log { get; set; } = new();
+
+    [Parameter, EditorRequired] public AlarmBook Book { get; set; } = new();
+
+    [Parameter] public DateTime Now { get; set; } = DateTime.Now;
+
+    [Parameter] public Func<string, DateOnly, bool> IsDone { get; set; } = (_, _) => false;
+
+    /// <summary>The technical log, oldest first, ending with the phone's state now.</summary>
+    [Parameter] public IReadOnlyList<string>? Lines { get; set; }
+
+    private bool open;
+}

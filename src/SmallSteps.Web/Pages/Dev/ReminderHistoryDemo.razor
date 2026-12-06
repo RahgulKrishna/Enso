@@ -3,15 +3,28 @@
 @using SmallSteps.UI.Components
 @using SmallSteps.UI.Services
 @inject IBrowser Browser
-@* Design preview of Settings → Reminders with sample data, in dark mode. Only in Debug builds (see the .csproj). *@
+@layout SmallSteps.UI.Layout.BareLayout
+@* Design preview of Settings → Reminder logs with sample data, in dark mode. Only in Debug builds (see the .csproj). *@
 
-<h1 class="large-title page-top">Settings</h1>
-<ReminderHistory Log="log" Book="book" Now="now" IsDone="Done" />
+<nav class="nav">
+    <button type="button" class="nav-link back"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
+</nav>
+<h1 class="large-title">Reminder logs</h1>
+<ReminderLogsView Log="log" Book="book" Now="now" IsDone="Done" Lines="lines" />
 
 @code {
     private readonly DateTime now = DateTime.Today.AddHours(15).AddMinutes(20);
     private ReminderLog log = new();
     private AlarmBook book = new();
+
+    private readonly string[] lines =
+    [
+        "6 Dec 15:00:02 alarm Gym: screen off, locked, full-screen allowed, over apps yes, Xiaomi lock screen on, pop-ups on",
+        "6 Dec 15:05:01 snoozed Gym 5 min",
+        "6 Dec 15:11:40 answered: Ensō closed, and its card taken out of Recent apps",
+        "6 Dec 15:17:03 alarm Test 2: screen on, unlocked, full-screen allowed, over apps yes",
+        "now: exact on, battery no limits, power saver off, bucket 10, tz Asia/Kolkata",
+    ];
 
     // checked in on the Today page yesterday, after their reminder
     private static bool Done(string habitId, DateOnly day) => day < DateOnly.FromDateTime(DateTime.Today) && habitId is "journal" or "read";

@@ -1,0 +1,43 @@
+@page "/reminder-logs"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+@inject IServiceProvider Services
+@inject TimeProvider Time
+@inject IJSRuntime JS
+
+<PageTitle>Reminder logs · Ensō</PageTitle>
+
+<nav class="nav">
+    <button type="button" class="nav-link back" @onclick="BackAsync"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
+</nav>
+
+<h1 class="large-title">Reminder logs</h1>
+
+@if (Phone is { } phone)
+{
+    <ReminderLogsView Log="phone.History()" Book="AlarmBook.From(Store)" Now="Time.GetLocalNow().DateTime"
+                      IsDone="Done" Lines="phone.Status().Log" />
+}
+else
+{
+    <p class="rl-none">The Android app keeps a log of its reminders.</p>
+}
+
+@code {
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private bool Done(string habitId, DateOnly day) => Store.IsDone(habitId, day);
+
+    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += OnChanged;
+        await Store.EnsureLoadedAsync();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

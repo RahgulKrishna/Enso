@@ -245,24 +245,14 @@ label.it {
     white-space: nowrap;
 }
 
-.phone-log {
-    margin: 6px 16px 14px;
-    font-size: 12px;
+.it-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.it-right .val {
     color: var(--sub);
-}
-
-.phone-log summary {
-    cursor: pointer;
-    padding: 6px 0;
-}
-
-.phone-log ul {
-    list-style: none;
-    margin: 4px 0 0;
-    padding: 0;
-    font-family: ui-monospace, monospace;
-    font-size: 11px;
-    line-height: 1.5;
-    -webkit-user-select: text;
-    user-select: text;
+    font-size: 14px;
 }

@@ -301,12 +301,17 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_shows_the_reminder_log()
+    public void The_technical_log_is_at_the_end_of_Reminder_logs_closed_until_tapped()
     {
         phone.State = new(null, null, null, true, ["6 Dec 14:12:00 went off: RING Read", "now: exact ok"]);
-        var cut = Render<Settings>();
 
-        Assert.Equal(["6 Dec 14:12:00 went off: RING Read", "now: exact ok"], cut.FindAll(".phone-log li").Select(li => li.TextContent));
+        Assert.DoesNotContain("went off", Render<Settings>().Markup); // not on the Settings tab
+
+        var cut = Render<ReminderLogs>();
+        Assert.Empty(cut.FindAll(".rl-lines li"));
+        cut.Find(".rl-open").Click();
+        Assert.Equal(["6 Dec 14:12:00 went off: RING Read", "now: exact ok"], cut.FindAll(".rl-lines li").Select(li => li.TextContent));
+        Assert.Equal("true", cut.Find(".rl-open").GetAttribute("aria-expanded"));
     }
 
     [Fact]
@@ -463,14 +468,28 @@ public class ReminderHistoryTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_shows_the_reminder_history_on_the_phone()
+    public void Settings_has_one_Reminder_logs_row_with_todays_count_and_no_list()
     {
-        var phone = new FakePhoneAlarms { Log = SampleDay() };
-        Services.AddSingleton<IPhoneAlarms>(phone);
+        Services.AddSingleton<IPhoneAlarms>(new FakePhoneAlarms { Log = SampleDay() });
         Clock.SetUtcNow(new DateTimeOffset(Now, TimeSpan.Zero));
 
         var cut = Render<Settings>();
 
+        Assert.Empty(cut.FindAll(".rh-row"));
+        Assert.Contains("3 today", cut.Find(".phone-logs").TextContent);
+        cut.Find(".phone-logs").Click();
+        Assert.EndsWith("/reminder-logs", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void Reminder_logs_lists_todays_reminders()
+    {
+        Services.AddSingleton<IPhoneAlarms>(new FakePhoneAlarms { Log = SampleDay() });
+        Clock.SetUtcNow(new DateTimeOffset(Now, TimeSpan.Zero));
+
+        var cut = Render<ReminderLogs>();
+
+        Assert.Equal("Reminder logs", cut.Find("h1").TextContent);
         Assert.Equal(["Gym", "Walk", "Water"], cut.FindAll(".rh-habit").Select(e => e.TextContent));
     }
 }

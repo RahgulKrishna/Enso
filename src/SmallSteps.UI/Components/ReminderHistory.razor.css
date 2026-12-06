@@ -1,32 +1,23 @@
 /* Black, white and grey; only the answer has colour: green ✓, red ✗ (black marks inside). */
 .rh { margin-bottom: 22px; }
 
-.rh-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 0 8px 4px;
-}
-
-.rh-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--sub);
-}
-
 .rh-days {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     background: var(--fill);
-    border-radius: 9px;
-    padding: 2px;
+    border-radius: 10px;
+    padding: 3px;
+    margin: 16px 0 14px;
 }
 
 .rh-days button {
     all: unset;
-    font-size: 12px;
-    padding: 4px 11px;
-    border-radius: 7px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 14px;
     color: var(--sub);
     cursor: pointer;
     -webkit-user-select: none;

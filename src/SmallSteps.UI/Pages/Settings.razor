@@ -93,6 +93,17 @@ else if (Sync.User is null)
         <button type="button" class="it phone-test" @onclick="Test">
             <span class="it-left"><Icon Name="bell" Size="18" /> Test: ring in 1 minute</span><span class="chev">›</span>
         </button>
+        @* today's reminders and the technical log live on their own page *@
+        <button type="button" class="it phone-logs" @onclick='() => Nav.NavigateTo("reminder-logs")'>
+            <span class="it-left"><Icon Name="list" Size="18" /> Reminder logs</span>
+            <span class="it-right">
+                @if (CameToday(phone) is > 0 and var came)
+                {
+                    <span class="val">@came today</span>
+                }
+                <span class="chev">›</span>
+            </span>
+        </button>
     </div>
     @if (testAt is not null)
     {
@@ -102,23 +113,9 @@ else if (Sync.User is null)
     {
         <p class="note err">This phone may send reminders a few minutes late (exact alarms are off for Ensō).</p>
     }
-    <ReminderHistory Log="phone.History()" Book="AlarmBook.From(Store)" Now="Time.GetLocalNow().DateTime"
-                     IsDone="(id, day) => Store.IsDone(id, day)" />
     @if (status.Problem is { } problem)
     {
         <p class="note err phone-problem">Last problem: @problem</p>
-    }
-    @if (status.Log is { Count: > 0 } log)
-    {
-        <details class="phone-log">
-            <summary>Reminder log</summary>
-            <ul>
-                @foreach (var line in log)
-                {
-                    <li>@line</li>
-                }
-            </ul>
-        </details>
     }
 }
 else
@@ -248,6 +245,14 @@ else
     private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
 
     private string? testAt;
+
+    /// <summary>How many reminders came today (rang, or should have): shown on the Reminder logs row.</summary>
+    private int CameToday(IPhoneAlarms phone)
+    {
+        var now = Time.GetLocalNow().DateTime;
+        return ReminderRows.For(phone.History(), AlarmBook.From(Store), now, DateOnly.FromDateTime(now), Store.IsDone)
+            .Count(r => r.State != ReminderState.NotYet);
+    }
 
     private void Test()
     {

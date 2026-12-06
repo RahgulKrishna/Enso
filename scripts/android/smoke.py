@@ -397,15 +397,22 @@ if found in ("Use without an account", "Continue with Google"):
             found, xml = wait_for("Today", "Something went wrong", seconds=30)
             tap("Settings", xml)
             found, xml = wait_for("Next", "Something went wrong", seconds=20)
-            opened_log = tap("Reminder log", xml)
+            problem = next((t for t in texts(xml) if t.startswith("Last problem")), "(no problem shown)")
+            step("A reminder the phone dropped (force stop) is named in Settings", "didn't ring" in problem, xml,
+                 f"Alarms left after the force stop: {len(left)}. {problem}.")
+
+            # Settings → Reminder logs: the day's list, and the technical log at the end, opened by a tap
+            tap("Reminder logs", xml)
+            found, xml = wait_for("Technical log", "Something went wrong", seconds=20)
+            listed = "Didn't ring" in " | ".join(texts(xml))
+            opened_log = found == "Technical log" and tap("Technical log", xml)
             time.sleep(2)
             xml = screen()
-            shown = texts(xml)
-            problem = next((t for t in shown if t.startswith("Last problem")), "(no problem shown)")
-            log = [t for t in shown if re.match(r"\d+ \w{3} \d", t) or t.startswith("now:")][:14]
-            step("A reminder the phone dropped (force stop) is named in Settings", "didn't ring" in problem, xml,
-                 f"Alarms left after the force stop: {len(left)}. {problem}. "
-                 f"Log{'' if opened_log else ' (not opened)'}: {' // '.join(log) or '(none)'}")
+            log = [t for t in texts(xml) if re.match(r"\d+ \w{3} \d", t) or t.startswith("now:")][:14]
+            step("Reminder logs lists the missed one and opens the technical log", listed and bool(log), xml,
+                 f"Listed as didn't ring: {listed}. Log{'' if opened_log else ' (not opened)'}: {' // '.join(log) or '(none)'}")
+            back()
+            wait_for("Next", "Appearance", seconds=15)
             back()
             wait_for("Today", seconds=15)
 

@@ -2,12 +2,9 @@
 @* A day's reminders, newest on top: the bell when it rang, one zᶻ per snooze, then ✓ (I will, or checked in) or
    ✗ (Not today). Ones still to come say "Not yet"; one the phone dropped says "Didn't ring". *@
 <div class="rh">
-    <div class="rh-head">
-        <p class="rh-title">Reminders</p>
-        <div class="rh-days" role="group" aria-label="Which day">
-            <button type="button" class="@(yesterday ? "" : "on")" aria-pressed="@(yesterday ? "false" : "true")" @onclick="() => yesterday = false">Today</button>
-            <button type="button" class="@(yesterday ? "on" : "")" aria-pressed="@(yesterday ? "true" : "false")" @onclick="() => yesterday = true">Yesterday</button>
-        </div>
+    <div class="rh-days" role="group" aria-label="Which day">
+        <button type="button" class="@(yesterday ? "" : "on")" aria-pressed="@(yesterday ? "false" : "true")" @onclick="() => yesterday = false">Today</button>
+        <button type="button" class="@(yesterday ? "on" : "")" aria-pressed="@(yesterday ? "true" : "false")" @onclick="() => yesterday = true">Yesterday</button>
     </div>
     @{ var rows = ReminderRows.For(Log, Book, Now, Day, IsDone); }
     @if (rows.Count == 0)
