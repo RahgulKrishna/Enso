@@ -35,13 +35,23 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
 
     public event Action? Changed;
     public void Change() => Changed?.Invoke();
-    public event Action? Rang;
-    public AlarmOpened? Ringing { get; set; }
-    public AlarmOpened? TakeRinging() => Ringing;
-    public void Ring() => Rang?.Invoke();
-    public void Stop(string habitId) { }
-    public List<(string Id, bool Will)> Answers { get; } = [];
-    public void Answer(string habitId, bool will) => Answers.Add((habitId, will));
+    public event Action? MarkedDone;
+    public List<AlarmDone> Done { get; } = [];
+
+    /// <summary>"I will" on the alarm screen or in the notification, while the app runs or not.</summary>
+    public void MarkDone(string habitId, DateOnly day)
+    {
+        Done.Add(new(habitId, day));
+        MarkedDone?.Invoke();
+    }
+
+    public IReadOnlyList<AlarmDone> TakeDone()
+    {
+        var done = Done.ToList();
+        Done.Clear();
+        return done;
+    }
+
     public ReminderLog Log { get; set; } = new();
     public ReminderLog History() => Log;
     public int Forgotten { get; private set; }
@@ -50,8 +60,6 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
         Forgotten++;
         Log = new();
     }
-    public void Snooze(string habitId, int minutes) { }
-    public void Leave() { }
     public PhoneAlarmStatus State { get; set; } = new(null, null, null, true);
     public PhoneAlarmStatus Status() => State;
     public List<bool> Tests { get; } = [];
@@ -138,66 +146,77 @@ public class AlarmTextTests
         Assert.Equal("20 min", AlarmText.Detail("20 min", 0));
         Assert.Equal("", AlarmText.Detail(null, 0));
     }
+
+    [Fact]
+    public void The_notification_asks_and_offers_I_will_snooze_5_min_and_not_today()
+    {
+        var gym = new Habit("g", "Gym", "dumbbell", null, Habit.EveryDay, new(2026, 11, 1), Reminder: new(7, 0), RemindBefore: 15);
+
+        Assert.Equal("Gym in 15 min", AlarmText.NotificationTitle(gym));
+        Assert.Equal("Will you do it?", AlarmText.NotificationText(gym, 0));
+        Assert.Equal("12-day streak", AlarmText.NotificationText(gym, 12));
+        Assert.Equal(["I will", "Snooze 5 min", "Not today"], new[] { AlarmText.Will, AlarmText.SnoozeButton, AlarmText.NotToday });
+        Assert.Equal([5, 10, 15], AlarmText.SnoozeMinutes);
+    }
 }
 
-public class AlarmScreenTests : BunitContext
+/// <summary>The phone's alarm screen draws the habit's icon from the same shapes the app shows.</summary>
+public class IconShapesTests
 {
-    private static readonly Habit Read = new("h1", "Read", "book-open", "20 min", Habit.EveryDay, new(2026, 11, 1),
-        Reminder: new(7, 0), RemindBefore: 5, Alarm: true);
-
-    private IRenderedComponent<AlarmScreen> Show(List<string> said) => Render<AlarmScreen>(p => p
-        .Add(x => x.Habit, Read)
-        .Add(x => x.Streak, 12)
-        .Add(x => x.Now, new DateTime(2026, 12, 3, 6, 55, 0))
-        .Add(x => x.OnWill, () => said.Add("will"))
-        .Add(x => x.OnNotToday, () => said.Add("not today"))
-        .Add(x => x.OnSnooze, (int m) => said.Add($"snooze {m}")));
-
     [Fact]
-    public void Shows_the_time_the_habit_and_the_choices()
+    public void Every_habit_icon_turns_into_path_data_shape_for_shape()
     {
-        var cut = Show([]);
+        foreach (var name in Icon.HabitIcons)
+        {
+            var shapes = IconShapes.Of(name);
+            var elements = Icon.Paths[name].Split('<').Length - 1;
 
-        Assert.Equal("6:55", cut.Find(".al-now").TextContent);
-        Assert.Equal("in 5 min · 7:00", cut.Find(".al-when").TextContent);
-        Assert.Equal("Time to read", cut.Find(".al-title").TextContent);
-        Assert.Equal("20 min · 12-day streak", cut.Find(".al-detail").TextContent);
-        Assert.Equal(["5 min", "10 min", "15 min"], cut.FindAll(".al-chip").Select(c => c.TextContent));
-        Assert.Contains("Remind me in", cut.Find(".al-later").TextContent);
+            Assert.True(shapes.Count == elements, $"{name}: {shapes.Count} shapes for {elements} elements");
+            Assert.All(shapes, d => Assert.StartsWith("M", d, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     [Fact]
-    public void Sliding_right_says_I_will_and_left_says_not_today()
+    public void Circles_become_two_arcs_and_unknown_names_the_plain_circle()
     {
-        var said = new List<string>();
-        var cut = Show(said);
-        var track = cut.Find(".al-track");
+        Assert.Equal("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z", IconShapes.Of("no-such-icon").Single());
+    }
+}
 
-        track.PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 200 });
-        track.PointerMove(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 300 });
-        track.PointerUp(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 300 });
+/// <summary>"I will" on the phone's own alarm screen (or in the notification) checks the habit in when the app runs.</summary>
+public class AlarmAnswersTests : AppTestContext
+{
+    public AlarmAnswersTests() : base(withSamples: false) { }
 
-        track.PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 200 });
-        track.PointerUp(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 100 });
+    [Fact]
+    public async Task I_will_checks_the_habit_in_once_and_skips_deleted_or_done_ones()
+    {
+        var phone = new FakePhoneAlarms();
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(21, 0), alarm: true);
+        var walk = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay, reminder: new(7, 0));
+        await Store.TapAsync(walk.Id, Store.Today); // already done
+        phone.MarkDone(read.Id, Store.Today);
+        phone.MarkDone(walk.Id, Store.Today);
+        phone.MarkDone("deleted-since", Store.Today);
 
-        // a short slide does nothing: it springs back
-        track.PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 200 });
-        track.PointerUp(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { ClientX = 240 });
+        Assert.Equal(1, await AlarmAnswers.CheckInAsync(Store, phone));
+        Assert.True(Store.IsDone(read.Id, Store.Today));
+        Assert.True(Store.IsDone(walk.Id, Store.Today)); // not undone
 
-        Assert.Equal(["will", "not today"], said);
+        Assert.Equal(0, await AlarmAnswers.CheckInAsync(Store, phone)); // taken once
+        Assert.True(Store.IsDone(read.Id, Store.Today));
     }
 
     [Fact]
-    public void Tapping_a_time_snoozes_and_the_labels_answer_too()
+    public async Task I_will_counts_one_more_for_a_counted_habit_and_never_a_future_day()
     {
-        var said = new List<string>();
-        var cut = Show(said);
+        var phone = new FakePhoneAlarms();
+        var water = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, target: 8, unit: "glasses", reminder: new(10, 0));
+        phone.MarkDone(water.Id, Store.Today.AddDays(1)); // the phone's clock was ahead
 
-        cut.FindAll(".al-chip")[1].Click();
-        cut.Find(".al-yes").Click();
-        cut.Find(".al-no").Click();
+        await AlarmAnswers.CheckInAsync(Store, phone);
 
-        Assert.Equal(["snooze 10", "will", "not today"], said);
+        Assert.Equal(1, Store.CountOn(water.Id, Store.Today));
     }
 }
 

@@ -60,14 +60,8 @@ public sealed class DevPhoneAlarms : IPhoneAlarms
     }
     public bool WasOpened(PhoneSetting setting) => opened.Contains(setting);
     public event Action? Changed;
-#pragma warning disable CS0067 // a pretend phone never rings
-    public event Action? Rang;
-#pragma warning restore CS0067
-    public AlarmOpened? TakeRinging() => null;
-    public void Stop(string habitId) { }
-    public void Answer(string habitId, bool will) { }
-    public void Snooze(string habitId, int minutes) { }
-    public void Leave() { }
+    public event Action? MarkedDone { add { } remove { } } // a pretend phone never rings
+    public IReadOnlyList<AlarmDone> TakeDone() => [];
     public void Test(bool alarm) { }
     public void Report(string problem) { }
     public void Forget() { }

@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round"
-                 android:supportsRtl="true" android:label="Ensō" />
+                 android:supportsRtl="true" android:label="Ensō">
+        <!-- the alarm screen: Android's own, so it opens at once over the lock screen or another app, in a task of its
+             own that leaves no card in Recent apps -->
+        <activity android:name="com.rahgulkrishna.enso.AlarmActivity" android:exported="false"
+                  android:theme="@style/EnsoAlarm" android:launchMode="singleInstance" android:taskAffinity=""
+                  android:excludeFromRecents="true" android:showWhenLocked="true" android:turnScreenOn="true"
+                  android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
+        <!-- keeps Ensō running while an alarm rings, so it can't be frozen mid-ring and stops on time -->
+        <service android:name="com.rahgulkrishna.enso.AlarmService" android:exported="false"
+                 android:foregroundServiceType="systemExempted|shortService|mediaPlayback" />
+    </application>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -14,6 +24,10 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- the ring plays on while the alarm is up: a foreground service of the kind alarm apps use -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- "Display over other apps": the alarm screen can cover the screen while the phone is in use -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- "No battery limits" in Settings: asks to let Ensō run in the background, so reminders come while it is closed -->

@@ -13,15 +13,15 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        if (savedInstanceState is null) // not when Android rebuilds the screen: the alarm was already shown
-            AndroidPhoneAlarms.Instance.Open(this, Intent, startedApp: true);
+        if (savedInstanceState is null) // not when Android rebuilds the screen: it was handled then
+            AndroidPhoneAlarms.Instance.FromOldNotification(Intent);
     }
 
-    /// <summary>An alarm (or its notification) opened the app while it was already running.</summary>
+    /// <summary>A notification from an older version opened the app while it was running (alarms have their own screen now).</summary>
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        AndroidPhoneAlarms.Instance.Open(this, intent);
+        AndroidPhoneAlarms.Instance.FromOldNotification(intent);
     }
 
     protected override void OnResume()

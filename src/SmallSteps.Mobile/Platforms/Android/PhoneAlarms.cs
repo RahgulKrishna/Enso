@@ -16,8 +16,9 @@ namespace SmallSteps.Mobile;
 /// <list type="number">
 /// <item>The app saves an <see cref="AlarmBook"/> (habits with a reminder, what's done today) on the phone.</item>
 /// <item>Android's AlarmManager wakes <see cref="AlarmReceiver"/> at each habit's next time.</item>
-/// <item>The receiver shows a notification, or for "Alarm" a ringing full-screen alarm that opens the app's
-/// alarm screen (even on the lock screen), then sets the habit's next time.</item>
+/// <item>The receiver shows a notification, or for "Alarm" rings (<see cref="AlarmSound"/>) and opens the phone's own
+/// alarm screen (<see cref="AlarmActivity"/>, even on the lock screen), then sets the habit's next time.</item>
+/// <item>"I will" there (or in the notification) is noted on the phone; the app checks the habit in when it runs.</item>
 /// </list>
 /// </summary>
 public sealed class AndroidPhoneAlarms : IPhoneAlarms
@@ -30,6 +31,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     public const string ActionRing = "com.rahgulkrishna.enso.RING";
     public const string ActionSnoozed = "com.rahgulkrishna.enso.SNOOZED";
     public const string ActionLater = "com.rahgulkrishna.enso.LATER";
+    public const string ActionWill = "com.rahgulkrishna.enso.WILL";
     public const string ActionNotToday = "com.rahgulkrishna.enso.NOT_TODAY";
 
     private const string Prefs = "enso.alarms";
@@ -44,8 +46,12 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     private const string ProblemAtKey = "problemAt";
     private const string HistoryKey = "history";
     private const string DuePrefix = "due."; // + habit id: when its reminder was set to go off (Unix ms)
+    private const string DoneKey = "done"; // "I will" answers the app hasn't checked in yet: "habitId|yyyy-MM-dd" lines
     private static readonly object LogLock = new();
-    private const string AlarmChannel = "enso.alarm";
+    // silent: Ensō plays the alarm's sound itself (a channel's sound is the phone's to mute). Channels can't change once
+    // made, so this is a new one; the old ringing one is deleted.
+    private const string AlarmChannel = "enso.alarm.ring";
+    private const string OldAlarmChannel = "enso.alarm";
     private const string NotifyChannel = "enso.reminder";
 
     public static AndroidPhoneAlarms Instance { get; } = new();
@@ -164,6 +170,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                 var lines = (prefs?.GetString(LogKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(39);
                 var line = $"{DateTime.Now:d MMM H:mm:ss} {text}".Replace('\n', ' ');
                 prefs?.Edit()?.PutString(LogKey, string.Join('\n', lines.Prepend(line)))?.Commit();
+                Android.Util.Log.Info("Enso", text);
             }
         }
         catch (Exception)
@@ -193,6 +200,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                     <= 40 => "RARE",
                     _ => "RESTRICTED",
                 });
+            parts.Add(AlarmSound.State());
             parts.Add($"tz {TimeZoneInfo.Local.Id}/{Java.Util.TimeZone.Default?.ID}");
             if (IsXiaomi)
                 parts.Add($"Xiaomi lock screen {MiuiOp(MiuiShowWhenLocked)}, pop-ups {MiuiOp(MiuiBackgroundStart)}");
@@ -431,28 +439,10 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     public event Action? Changed;
 
-    public event Action? Rang;
-
-    private AlarmOpened? _opened;
-
-    public AlarmOpened? TakeRinging()
-    {
-        var opened = _opened;
-        _opened = null;
-        return opened;
-    }
+    public event Action? MarkedDone;
 
     /// <summary>True while Ensō is on screen (MainActivity resumed).</summary>
     internal static bool InFront { get; private set; }
-
-    /// <summary>The alarm was shown over the lock screen or another app: after answering, go back there.</summary>
-    private bool _goBack;
-
-    /// <summary>
-    /// The alarm started Ensō (it wasn't open or in Recent apps): after answering, close it and take its card out of
-    /// Recent apps too, as if it had never been opened.
-    /// </summary>
-    private bool _closeAfter;
 
     /// <summary>MainActivity came to the front: permissions may have changed in the phone's settings.</summary>
     public void Resumed()
@@ -461,22 +451,67 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         Changed?.Invoke();
     }
 
-    public void Paused()
-    {
-        InFront = false;
-        _pausedAt = DateTime.UtcNow;
-    }
+    public void Paused() => InFront = false;
 
-    // Android pauses the app for a moment before handing it a new intent; "just paused" still counts as in front
-    private DateTime _pausedAt;
-
-    private bool WasInFront => InFront || DateTime.UtcNow - _pausedAt < TimeSpan.FromSeconds(2);
-
+    /// <summary>
+    /// "I will" (<paramref name="will"/>) or "Not today", on the alarm screen or in the notification: noted in the
+    /// history, and it stops. "I will" waits on the phone until the app checks the habit in (<see cref="TakeDone"/>).
+    /// </summary>
     public void Answer(string habitId, bool will)
     {
         Record(log => log.Answered(habitId, will, DateTime.Now));
+        if (will)
+            NoteDone(habitId, DateOnly.FromDateTime(DateTime.Now));
+        Alarms.Cancel(Fire(habitId, ActionSnoozed)); // a snooze still to come isn't needed now
         Stop(habitId);
-        Log($"answered {(will ? "I will" : "Not today")} for {habitId}");
+        Log($"answered {(will ? AlarmText.Will : AlarmText.NotToday)} for {habitId}");
+        if (will)
+            MarkedDone?.Invoke();
+    }
+
+    /// <summary>Keeps an "I will" for the app, and no more reminders for the habit that day.</summary>
+    private static void NoteDone(string habitId, DateOnly day)
+    {
+        var text = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        lock (LogLock)
+        {
+            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+            var lines = (prefs?.GetString(DoneKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
+            lines.Add($"{habitId}|{text}");
+            prefs?.Edit()?.PutString(DoneKey, string.Join('\n', lines.TakeLast(50)))?.Commit();
+        }
+        var book = Load();
+        if (book.Find(habitId) is null)
+            return;
+        var done = book.Done.GetValueOrDefault(habitId) ?? [];
+        if (done.Contains(text))
+            return;
+        done.Add(text);
+        book.Done[habitId] = done;
+        Save(book);
+    }
+
+    public IReadOnlyList<AlarmDone> TakeDone()
+    {
+        string? text;
+        lock (LogLock)
+        {
+            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+            text = prefs?.GetString(DoneKey, null);
+            if (string.IsNullOrEmpty(text))
+                return [];
+            prefs!.Edit()?.Remove(DoneKey)?.Commit();
+        }
+        var done = new List<AlarmDone>();
+        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = line.Split('|');
+            if (parts.Length == 2 && DateOnly.TryParseExact(parts[1], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var day))
+                done.Add(new AlarmDone(parts[0], day));
+        }
+        Log($"checked in from the phone: {done.Count}");
+        return done;
     }
 
     public ReminderLog History()
@@ -497,7 +532,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             // when each old reminder was due: without this, they would be named as "didn't ring"
             foreach (var key in keys.Where(k => k.StartsWith(DuePrefix, StringComparison.Ordinal)).ToList())
                 edit.Remove(key);
-            foreach (var key in new[] { HistoryKey, LogKey, ProblemKey, ProblemAtKey, LastKey, PlanKey })
+            foreach (var key in new[] { HistoryKey, LogKey, ProblemKey, ProblemAtKey, LastKey, PlanKey, DoneKey })
                 edit.Remove(key);
             edit.Commit();
         }
@@ -537,11 +572,18 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         }
     }
 
+    /// <summary>Stops the ring and removes the notification and the alarm screen.</summary>
     public void Stop(string habitId)
     {
-        NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
+        AlarmSound.Stop(habitId);
+        lock (Shown)
+            Shown.Remove(habitId);
+        CancelNotification(habitId);
+        AlarmActivity.Close(habitId);
         Log($"answered/stopped {habitId}");
     }
+
+    internal static void CancelNotification(string habitId) => NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
 
     public void Snooze(string habitId, int minutes)
     {
@@ -557,63 +599,34 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         Log($"snoozed {habit.Name} for {minutes} min");
     }
 
-    public void Leave()
-    {
-        if (Platform.CurrentActivity is not { } activity || !_goBack)
-            return;
-        _goBack = false;
-        if (_closeAfter)
-        {
-            _closeAfter = false;
-            OverLockScreen = false;
-            Log("answered: Ensō closed, and its card taken out of Recent apps");
-            activity.FinishAndRemoveTask();
-            return;
-        }
-        if (OverLockScreen && OperatingSystem.IsAndroidVersionAtLeast(27))
-        {
-            activity.SetShowWhenLocked(false);
-            activity.SetTurnScreenOn(false);
-        }
-        OverLockScreen = false;
-        activity.MoveTaskToBack(true);
-    }
-
-    // ---------- opening the alarm screen ----------
-
-    /// <summary>True while the alarm screen shows over the lock screen.</summary>
-    public bool OverLockScreen { get; private set; }
-
-    /// <summary>Called by MainActivity with the intent that opened it: shows the alarm screen when it's an alarm.</summary>
-    /// <param name="startedApp">MainActivity was just created for this intent: Ensō wasn't open before.</param>
-    public void Open(Activity activity, Intent? intent, bool startedApp = false)
+    /// <summary>
+    /// A notification from before v1.1.25 opened the app (its alarm screen was in the app then): answer it, or open
+    /// the alarm screen, the new way. Opened again from Recent apps, Android hands back that old intent: skipped.
+    /// </summary>
+    public void FromOldNotification(Intent? intent)
     {
         var id = intent?.GetStringExtra(ExtraHabit);
-        if (string.IsNullOrEmpty(id))
+        if (string.IsNullOrEmpty(id) || intent!.Flags.HasFlag(ActivityFlags.LaunchedFromHistory))
             return;
-        // opened again from Recent apps: Android hands back the intent that first opened the app, the old alarm.
-        // It was answered then; don't ring it again.
-        if (intent!.Flags.HasFlag(ActivityFlags.LaunchedFromHistory))
-        {
-            Log($"opened from Recent apps with an old alarm ({id}): skipped");
-            return;
-        }
         var will = intent.GetBooleanExtra(ExtraWill, false);
-        intent.RemoveExtra(ExtraHabit); // once: not again when the screen turns
+        intent.RemoveExtra(ExtraHabit);
         intent.RemoveExtra(ExtraWill);
-        // rung over the lock screen or another app (not opened from inside Ensō): go back there after answering
-        _goBack = !will && !WasInFront;
-        _closeAfter = _goBack && startedApp;
-        var keyguard = (KeyguardManager?)activity.GetSystemService(Context.KeyguardService);
-        if (keyguard?.IsKeyguardLocked == true && OperatingSystem.IsAndroidVersionAtLeast(27))
+        if (will)
+            Answer(id, will: true);
+        else
+            OpenAlarmScreen(id);
+    }
+
+    private static void OpenAlarmScreen(string habitId)
+    {
+        try
         {
-            OverLockScreen = true;
-            activity.SetShowWhenLocked(true);
-            activity.SetTurnScreenOn(true);
+            Ctx.StartActivity(AlarmActivity.IntentFor(habitId));
         }
-        _opened = new AlarmOpened(id, will);
-        Log($"opened {(will ? "I will" : "alarm screen")} for {id}{(OverLockScreen ? " over lock screen" : "")}");
-        Rang?.Invoke();
+        catch (Exception e)
+        {
+            Log($"couldn't open the alarm screen: {e.GetType().Name}"); // the notification is still there to tap
+        }
     }
 
     // ---------- scheduling ----------
@@ -660,7 +673,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         var ms = new DateTimeOffset(at).ToUnixTimeMilliseconds();
         var exact = !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
         if (exact && exactClock)
-            Alarms.SetAlarmClock(new AlarmManager.AlarmClockInfo(ms, OpenApp(habitId)), fire); // an alarm clock: rings on time even in battery saving
+            Alarms.SetAlarmClock(new AlarmManager.AlarmClockInfo(ms, OpenApp()), fire); // an alarm clock: rings on time even in battery saving
         else if (exact)
             Alarms.SetExactAndAllowWhileIdle(AlarmType.RtcWakeup, ms, fire);
         else
@@ -669,56 +682,92 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     // ---------- notifications ----------
 
+    /// <summary>The notifications of alarms ringing now, for <see cref="AlarmService"/> to show as its own.</summary>
+    private static readonly Dictionary<string, Notification> Shown = [];
+
+    /// <summary>When each alarm started ringing, to log how fast its screen opened.</summary>
+    private static readonly Dictionary<string, DateTime> RangAt = [];
+
     /// <summary>Shows the reminder: a ringing full-screen alarm, or a notification.</summary>
     internal static void Show(AlarmBook book, Habit habit)
     {
         var manager = (NotificationManager)Ctx.GetSystemService(Context.NotificationService)!;
         EnsureChannels(manager);
-        var open = OpenApp(habit.Id);
+        var open = OpenAlarm(habit.Id);
         var builder = new NotificationCompat.Builder(Ctx, habit.Alarm ? AlarmChannel : NotifyChannel)
             .SetSmallIcon(Resource.Drawable.ic_enso)
             .SetColor(unchecked((int)0xFF8B81C3)) // Fuji purple
             .SetContentTitle(AlarmText.NotificationTitle(habit))
-            .SetContentText(AlarmText.Detail(habit.Note, book.Streaks.GetValueOrDefault(habit.Id)) is { Length: > 0 } d ? d : "Will you do it?")
+            .SetContentText(AlarmText.NotificationText(habit, book.Streaks.GetValueOrDefault(habit.Id)))
             .SetContentIntent(open)
-            .SetAutoCancel(!habit.Alarm) // an alarm keeps ringing while its screen is open, until answered
+            .SetAutoCancel(!habit.Alarm) // an alarm stays until answered
             .SetPriority(NotificationCompat.PriorityHigh)
             .SetCategory(habit.Alarm ? NotificationCompat.CategoryAlarm : NotificationCompat.CategoryReminder)
-            .AddAction(0, "I will", Will(habit.Id))
-            .AddAction(0, "Snooze 10 min", Fire(habit.Id, ActionLater))
-            .AddAction(0, "Not today", Fire(habit.Id, ActionNotToday));
+            // answered right here: nothing opens
+            .AddAction(0, AlarmText.Will, Fire(habit.Id, ActionWill))
+            .AddAction(0, AlarmText.SnoozeButton, Fire(habit.Id, ActionLater))
+            .AddAction(0, AlarmText.NotToday, Fire(habit.Id, ActionNotToday));
         if (habit.Alarm)
         {
             builder.SetFullScreenIntent(open, true)
                 .SetOngoing(true)
-                .SetTimeoutAfter(2 * 60 * 1000); // stops ringing after two minutes
+                .SetTimeoutAfter((long)AlarmSound.RingFor.TotalMilliseconds);
         }
         var notification = builder.Build()!;
-        if (habit.Alarm)
-            notification.Flags |= NotificationFlags.Insistent; // keeps ringing until answered
         NotificationManagerCompat.From(Ctx).Notify(NotifyId(habit.Id), notification);
+        if (!habit.Alarm)
+            return;
+
+        lock (Shown)
+        {
+            Shown[habit.Id] = notification;
+            RangAt[habit.Id] = DateTime.UtcNow;
+        }
+        AlarmSound.Start(habit.Id);
+        AlarmService.Start(habit.Id);
+
+        // what decides between the full alarm screen and a plain banner, and whether it's heard, for the log
+        var power = (PowerManager?)Ctx.GetSystemService(Context.PowerService);
+        var locked = ((KeyguardManager?)Ctx.GetSystemService(Context.KeyguardService))?.IsKeyguardLocked == true;
+        Log($"alarm {habit.Name}: screen {(power?.IsInteractive == true ? "on" : "off")}, {(locked ? "locked" : "unlocked")}, "
+            + $"full-screen {(Instance.FullScreenAllowed ? "allowed" : "NOT ALLOWED")}, over apps {(Android.Provider.Settings.CanDrawOverlays(Ctx) ? "yes" : "NO")}"
+            + (IsXiaomi ? $", Xiaomi lock screen {MiuiOp(MiuiShowWhenLocked)}, pop-ups {MiuiOp(MiuiBackgroundStart)}" : "")
+            + $"; {AlarmSound.State()}");
+        if (AlarmSound.AlarmVolumeOff)
+            NoteProblem($"{habit.Name} rang without sound: the phone's alarm volume is at 0. Turn it up in the phone's sound settings");
 
         // While the phone is in use Android only shows a small banner for a full-screen alarm.
-        // With "Display over other apps" (or Ensō already open) the alarm screen can take over right away.
-        var power = (PowerManager?)Ctx.GetSystemService(Context.PowerService);
-        if (habit.Alarm)
+        // With "Display over other apps" (or Ensō open) the alarm screen can take over right away.
+        if (power?.IsInteractive == true && (InFront || Android.Provider.Settings.CanDrawOverlays(Ctx)))
+            OpenAlarmScreen(habit.Id);
+    }
+
+    /// <summary>The ringing alarm's notification, for the service; a quiet stand-in once it's been answered.</summary>
+    internal static (int Id, Notification Notification) RingingNotification(string habitId)
+    {
+        lock (Shown)
         {
-            // what decides between the full alarm screen and a plain banner, for the log
-            var locked = ((KeyguardManager?)Ctx.GetSystemService(Context.KeyguardService))?.IsKeyguardLocked == true;
-            Log($"alarm {habit.Name}: screen {(power?.IsInteractive == true ? "on" : "off")}, {(locked ? "locked" : "unlocked")}, "
-                + $"full-screen {(Instance.FullScreenAllowed ? "allowed" : "NOT ALLOWED")}, over apps {(Android.Provider.Settings.CanDrawOverlays(Ctx) ? "yes" : "NO")}"
-                + (IsXiaomi ? $", Xiaomi lock screen {MiuiOp(MiuiShowWhenLocked)}, pop-ups {MiuiOp(MiuiBackgroundStart)}" : ""));
+            if (Shown.TryGetValue(habitId, out var shown))
+                return (NotifyId(habitId), shown);
         }
-        if (habit.Alarm && power?.IsInteractive == true && (InFront || Android.Provider.Settings.CanDrawOverlays(Ctx)))
+        EnsureChannels((NotificationManager)Ctx.GetSystemService(Context.NotificationService)!);
+        var quiet = new NotificationCompat.Builder(Ctx, AlarmChannel)
+            .SetSmallIcon(Resource.Drawable.ic_enso)
+            .SetContentTitle("Ensō")
+            .SetSilent(true)
+            .Build()!;
+        return (NotifyId(habitId), quiet);
+    }
+
+    /// <summary>", 0.4 s after it rang", for the log; empty when it didn't just ring (opened from the notification later).</summary>
+    internal static string SinceRang(string habitId)
+    {
+        lock (Shown)
         {
-            try
-            {
-                Ctx.StartActivity(OpenIntent(habit.Id));
-            }
-            catch (Exception)
-            {
-                // the banner is still there to tap
-            }
+            if (!RangAt.TryGetValue(habitId, out var at) || DateTime.UtcNow - at > TimeSpan.FromMinutes(1))
+                return "";
+            RangAt.Remove(habitId);
+            return $", {(DateTime.UtcNow - at).TotalSeconds:0.0} s after it rang";
         }
     }
 
@@ -735,39 +784,27 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         {
             var alarm = new NotificationChannel(AlarmChannel, "Alarms", NotificationImportance.High)
             {
-                Description = "Habits set to ring like an alarm",
+                Description = "Habits set to ring like an alarm. Ensō plays the sound on the alarm volume",
                 LockscreenVisibility = NotificationVisibility.Public,
             };
-            alarm.SetSound(RingtoneManager.GetDefaultUri(RingtoneType.Alarm),
-                new AudioAttributes.Builder()!.SetUsage(AudioUsageKind.Alarm)!.SetContentType(AudioContentType.Sonification)!.Build());
-            alarm.EnableVibration(true);
-            alarm.SetVibrationPattern([0, 600, 400, 600]);
+            alarm.SetSound(null, null);
+            alarm.EnableVibration(false);
             manager.CreateNotificationChannel(alarm);
         }
+        if (manager.GetNotificationChannel(OldAlarmChannel) is not null)
+            manager.DeleteNotificationChannel(OldAlarmChannel);
     }
 
     // ---------- intents ----------
 
-    /// <summary>Opens Ensō on this habit's alarm screen.</summary>
-    private static PendingIntent OpenApp(string habitId) =>
-        PendingIntent.GetActivity(Ctx, Code(habitId), OpenIntent(habitId), PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
+    /// <summary>Opens the alarm screen for this habit.</summary>
+    private static PendingIntent OpenAlarm(string habitId) =>
+        PendingIntent.GetActivity(Ctx, Code(habitId), AlarmActivity.IntentFor(habitId), PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
 
-    private static Intent OpenIntent(string habitId) =>
-        new Intent(Ctx, typeof(MainActivity))
-            .SetAction("com.rahgulkrishna.enso.OPEN." + habitId) // one per habit, so Android doesn't merge them
-            .PutExtra(ExtraHabit, habitId)
-            .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
-
-    /// <summary>"I will" in the notification: opens Ensō, which checks the habit in.</summary>
-    private static PendingIntent Will(string habitId)
-    {
-        var intent = new Intent(Ctx, typeof(MainActivity))
-            .SetAction("com.rahgulkrishna.enso.WILL." + habitId)
-            .PutExtra(ExtraHabit, habitId)
-            .PutExtra(ExtraWill, true)
-            .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
-        return PendingIntent.GetActivity(Ctx, Code(habitId), intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
-    }
+    /// <summary>Opens Ensō (the clock's "next alarm" leads here).</summary>
+    private static PendingIntent OpenApp() =>
+        PendingIntent.GetActivity(Ctx, 0, new Intent(Ctx, typeof(MainActivity)).AddFlags(ActivityFlags.NewTask),
+            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
 
     /// <summary>Wakes <see cref="AlarmReceiver"/> for this habit with an action.</summary>
     private static PendingIntent Fire(string habitId, string action, Habit? habit = null)
@@ -832,8 +869,11 @@ public sealed class AlarmReceiver : BroadcastReceiver
         // the notification's buttons need nothing but the id
         switch (intent.Action)
         {
+            case AndroidPhoneAlarms.ActionWill:
+                AndroidPhoneAlarms.Instance.Answer(id, will: true);
+                return;
             case AndroidPhoneAlarms.ActionLater:
-                AndroidPhoneAlarms.Instance.Snooze(id, 10);
+                AndroidPhoneAlarms.Instance.Snooze(id, AlarmText.NotificationSnooze);
                 return;
             case AndroidPhoneAlarms.ActionNotToday:
                 AndroidPhoneAlarms.Instance.Answer(id, will: false);

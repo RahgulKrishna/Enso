@@ -52,17 +52,17 @@ public interface IPhoneAlarms
     /// <summary>Raised when the user may have changed a permission (the app came back to the front).</summary>
     event Action? Changed;
 
-    /// <summary>Raised when an alarm was opened (tapped, rung, or answered in the notification): call <see cref="TakeRinging"/>.</summary>
-    event Action? Rang;
+    /// <summary>
+    /// Raised when a reminder was answered "I will" on the alarm screen or in the notification, outside the app:
+    /// call <see cref="TakeDone"/>.
+    /// </summary>
+    event Action? MarkedDone;
 
-    /// <summary>The alarm to show now (or already answered "I will" in the notification), once.</summary>
-    AlarmOpened? TakeRinging();
-
-    /// <summary>Stops the sound and removes the notification.</summary>
-    void Stop(string habitId);
-
-    /// <summary>"I will" (<paramref name="will"/>) or "Not today": noted in the history, then stops it.</summary>
-    void Answer(string habitId, bool will);
+    /// <summary>
+    /// The habits answered "I will" on the alarm screen or in the notification since the app last looked, once each.
+    /// The alarm screen is the phone's own (it opens at once, without starting the app), so the app checks them in.
+    /// </summary>
+    IReadOnlyList<AlarmDone> TakeDone();
 
     /// <summary>Today's and yesterday's reminders: rang, snoozed, answered, or dropped by the phone.</summary>
     ReminderLog History();
@@ -72,12 +72,6 @@ public interface IPhoneAlarms
     /// device (sign-out, Erase all data). Alarms are set again from the habits that remain.
     /// </summary>
     void Forget();
-
-    /// <summary>Asks again in a few minutes.</summary>
-    void Snooze(string habitId, int minutes);
-
-    /// <summary>After answering an alarm that woke the phone: back to the lock screen (or wherever the user was).</summary>
-    void Leave();
 
     /// <summary>What the phone has set and what happened last: shown in Settings, to see why a reminder didn't come.</summary>
     PhoneAlarmStatus Status();
@@ -104,8 +98,30 @@ public sealed record PhoneAlarmStatus(string? Next, string? Last, string? Proble
 /// <see cref="ExactAlarms"/>: Android's "Alarms and reminders" (Android 12+), so a reminder rings on the minute.
 public enum PhoneSetting { Notifications, FullScreen, OverApps, Battery, Autostart, LockScreen, ExactAlarms }
 
-/// <summary>An alarm the user opened. <paramref name="Will"/>: they already tapped "I will" in the notification.</summary>
-public sealed record AlarmOpened(string HabitId, bool Will = false);
+/// <summary>A habit answered "I will" on the phone's alarm screen or notification, on <paramref name="Day"/>.</summary>
+public sealed record AlarmDone(string HabitId, DateOnly Day);
+
+/// <summary>What the phone's alarms tell the app.</summary>
+public static class AlarmAnswers
+{
+    /// <summary>
+    /// Each "I will" counts as that day's check-in (one more, for a habit like 8 glasses). Never undoes one; a habit
+    /// deleted since is skipped. Returns how many were checked in.
+    /// </summary>
+    public static async Task<int> CheckInAsync(HabitStore store, IPhoneAlarms phone)
+    {
+        var checkedIn = 0;
+        foreach (var done in phone.TakeDone())
+        {
+            var day = done.Day > store.Today ? store.Today : done.Day; // a clock that went back: never a future day
+            if (store.Get(done.HabitId) is null || store.IsDone(done.HabitId, day))
+                continue;
+            await store.TapAsync(done.HabitId, day);
+            checkedIn++;
+        }
+        return checkedIn;
+    }
+}
 
 /// <summary>Everything the phone needs to ring reminders while the app is closed. Saved on the phone.</summary>
 public sealed class AlarmBook
@@ -188,7 +204,6 @@ public static class AlarmText
     public static string Detail(string? note, int streak) =>
         string.Join(" · ", new[] { note, streak > 0 ? $"{streak}-day streak" : null }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-    /// <summary>Notification title: "Read in 5 min", or "Time to read" when on time.</summary>
     public const string TestId = "enso-test";
 
     /// <summary>The pretend habit a test reminder rings for.</summary>
@@ -198,6 +213,23 @@ public static class AlarmText
     /// <summary>"18:55": 24-hour, so there's no AM/PM mix-up.</summary>
     public static string Clock(TimeOnly time) => time.ToString("H:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>The answers, in the notification's buttons and on the alarm screen.</summary>
+    public const string Will = "I will";
+
+    public const string NotToday = "Not today";
+
+    /// <summary>The notification's snooze ("Snooze 5 min"); the alarm screen offers <see cref="SnoozeMinutes"/>.</summary>
+    public const int NotificationSnooze = 5;
+
+    public static string SnoozeButton => $"Snooze {NotificationSnooze} min";
+
+    public static readonly int[] SnoozeMinutes = [5, 10, 15];
+
+    /// <summary>The notification's second line: "20 min · 12-day streak", or the question when there's neither.</summary>
+    public static string NotificationText(Habit habit, int streak) =>
+        Detail(habit.Note, streak) is { Length: > 0 } detail ? detail : "Will you do it?";
+
+    /// <summary>Notification title: "Read in 5 min", or "Time to read" when on time.</summary>
     public static string NotificationTitle(Habit habit) =>
         habit.RemindBefore > 0 ? $"{habit.Name} in {habit.RemindBefore} min" : Title(habit.Name);
 }

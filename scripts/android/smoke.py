@@ -396,6 +396,34 @@ if found in ("Use without an account", "Continue with Google"):
             step("The 9:00 reminder rings with the app closed", rang, xml,
                  f"Process ended before: {killed}. Clock now: {adb('shell', 'date').strip()}. "
                  f"Log: {' // '.join(crash) or '(nothing)'}")
+
+            # an alarm rings with Ensō's own sound (not the notification's, which the phone can mute), kept going by a
+            # foreground service so the phone can't freeze it mid-ring
+            enso_log = adb("logcat", "-d", "-s", "Enso:I", timeout=60).splitlines()
+            sound = next((line.strip() for line in enso_log if "sound on" in line or "couldn't play" in line
+                          or "only vibrates" in line), "(no sound line)")
+            kept = next((line.strip() for line in enso_log if "kept running" in line or "couldn't keep" in line), "(no line)")
+            foreground = "isForeground=true" in adb("shell", "dumpsys", "activity", "services", PKG)
+            players = [line.strip() for line in adb("shell", "dumpsys", "audio").splitlines() if "USAGE_ALARM" in line][:3]
+            step("The alarm plays its own sound, kept going by a foreground service", "sound on" in sound and foreground, xml,
+                 f"Sound: {sound}. Service: {kept}; in the foreground: {foreground}. Alarm players: {' / '.join(players) or '(none)'}")
+
+            # "I will" in the notification: answered right there (nothing opens), the ring stops, Today shows it done
+            adb("shell", "cmd", "statusbar", "expand-notifications")
+            time.sleep(2)
+            found, xml = wait_for("I will", seconds=10)
+            will = find("I will", xml) if found else None
+            if will:
+                adb("shell", "input", "tap", str((will[0] + will[2]) // 2), str((will[1] + will[3]) // 2))
+            time.sleep(3)
+            shade = " | ".join(texts(xml))[:300]
+            adb("shell", "cmd", "statusbar", "collapse")
+            time.sleep(1)
+            still = "isForeground=true" in adb("shell", "dumpsys", "activity", "services", PKG)
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            found, xml = wait_for("Read, done", "Something went wrong", seconds=30)
+            step("I will in the notification checks the habit in and stops the ring", found == "Read, done" and not still, xml,
+                 f"Tapped I will: {will is not None}. Still ringing after: {still}. Shade: {shade}")
             adb("shell", "service", "call", "notification", "1")  # clear notifications
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             time.sleep(3)
@@ -460,15 +488,22 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "keyevent", "3")  # home
         time.sleep(2)
         cleared = clear_recents()
+        adb("logcat", "-c")
         rang, xml = wait_for("‹ Not today", seconds=120)  # the alarm screen (the banner's button has no ‹)
-        shot("alarm-opened-the-app")
+        shot("alarm-screen")
+        ringing = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line]
+        own_screen = any("AlarmActivity" in line for line in ringing)
+        opened_in = next((line.split("Enso", 1)[-1].strip(" :") for line in adb("logcat", "-d", "-s", "Enso:I", timeout=60).splitlines()
+                          if "alarm screen shown" in line), "(not logged)")
         answered = rang is not None and tap("‹ Not today", xml)
         time.sleep(5)
         cards = enso_cards()
         top = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line]
-        step("An alarm that opened Ensō leaves no card in Recent apps", rang is not None and answered and not cards, screen(),
-             f"Test tapped: {tested}. Recent apps cleared first: {cleared}. Alarm screen: {rang is not None}. "
-             f"Answered: {answered}. Ensō cards after: {' / '.join(cards) or 'none'}. In front: {' / '.join(top)[:200]}")
+        step("The alarm opens its own screen at once, and leaves no card in Recent apps",
+             rang is not None and own_screen and answered and not cards, screen(),
+             f"Test tapped: {tested}. Recent apps cleared first: {cleared}. Alarm screen: {rang is not None}, "
+             f"its own: {own_screen}. {opened_in}. Answered: {answered}. Ensō cards after: {' / '.join(cards) or 'none'}. "
+             f"In front while ringing: {' / '.join(ringing)[:160]}; after: {' / '.join(top)[:160]}")
 
         # Erase all data takes the reminder logs with it: they were about habits that are gone
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
