@@ -292,6 +292,9 @@ if found in ("Use without an account", "Continue with Google"):
             tapped = False
         step("Add habit without a name says why", found == "Give your habit a name", xml,
              "" if tapped else "the test couldn't find the Add habit button to tap")
+        # the hint puts the cursor in the name box; back would first close the keyboard, as on a phone
+        adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
+        time.sleep(1)
         back()
         found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
         step("Back from New habit goes to Today", found == "Start your first habit", xml)
