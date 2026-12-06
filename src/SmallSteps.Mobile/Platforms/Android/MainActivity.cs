@@ -23,4 +23,16 @@ public class MainActivity : MauiAppCompatActivity
         base.OnNewIntent(intent);
         AndroidPhoneAlarms.Instance.Open(this, intent);
     }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        AndroidPhoneAlarms.Instance.Resumed();
+    }
+
+    protected override void OnPause()
+    {
+        AndroidPhoneAlarms.Instance.Paused();
+        base.OnPause();
+    }
 }

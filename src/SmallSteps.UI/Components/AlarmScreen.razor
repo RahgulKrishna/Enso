@@ -23,7 +23,7 @@
         <span class="al-fill"></span>
         <button type="button" class="al-no" @onclick="OnNotToday">‹ Not today</button>
         <button type="button" class="al-yes" @onclick="OnWill">I will ›</button>
-        <span class="al-knob" aria-hidden="true"><Icon Name="@Habit.Icon" Size="19" Stroke="2" /></span>
+        <span class="al-knob" aria-hidden="true"><Icon Name="@Habit.Icon" Size="26" Stroke="2" /></span>
     </div>
 
     <p class="al-later"><span class="al-z" aria-hidden="true">z<sup>z</sup></span>Remind me in</p>
@@ -42,7 +42,7 @@
 
     /// <summary>How far (px) the icon must be slid to answer.</summary>
     public const double Threshold = 80;
-    private const double MaxSlide = 120;
+    private const double MaxSlide = 140;
 
     [Parameter, EditorRequired] public Habit Habit { get; set; } = default!;
     [Parameter] public int Streak { get; set; }

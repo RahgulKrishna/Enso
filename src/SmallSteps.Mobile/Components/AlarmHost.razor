@@ -47,18 +47,37 @@
 
     private void OnRang()
     {
-        if (!loaded || Alarms.TakeRinging() is not { } id)
+        if (!loaded || Alarms.TakeRinging() is not { } opened)
             return;
-        _ = InvokeAsync(() =>
+        _ = InvokeAsync(async () =>
         {
-            habit = Store.Get(id);
+            if (opened.Will)
+            {
+                // "I will" in the notification: check it in, no screen
+                Alarms.Stop(opened.HabitId);
+                await CheckInAsync(opened.HabitId);
+                return;
+            }
+            habit = Store.Get(opened.HabitId);
             now = DateTime.Now;
             clock ??= new Timer(_ => InvokeAsync(() => { now = DateTime.Now; StateHasChanged(); }), null, 15_000, 15_000);
             StateHasChanged();
         });
     }
 
-    private Task WillAsync() => CloseAsync(null);
+    private async Task WillAsync()
+    {
+        if (habit is { } h)
+            await CheckInAsync(h.Id);
+        await CloseAsync(null);
+    }
+
+    /// <summary>"I will" counts as today's check-in (one more, for a habit like 8 glasses). Never undoes one.</summary>
+    private async Task CheckInAsync(string habitId)
+    {
+        if (Store.Get(habitId) is not null && !Store.IsDone(habitId, Store.Today))
+            await Store.TapAsync(habitId, Store.Today);
+    }
 
     private Task NotTodayAsync() => CloseAsync(null);
 

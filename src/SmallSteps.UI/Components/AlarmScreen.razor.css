@@ -11,7 +11,7 @@
     flex-direction: column;
     align-items: center;
     box-sizing: border-box;
-    padding: calc(env(safe-area-inset-top) + 56px) 24px calc(env(safe-area-inset-bottom) + 28px);
+    padding: calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 40px);
     text-align: center;
     -webkit-user-select: none;
     user-select: none;
@@ -86,8 +86,8 @@
 .al-track {
     position: relative;
     width: 100%;
-    max-width: 340px;
-    height: 60px;
+    max-width: 380px;
+    height: 80px;
     border-radius: 999px;
     background: #1c1c1e;
     display: flex;
@@ -112,8 +112,8 @@
     all: unset;
     position: relative;
     height: 100%;
-    padding: 0 20px;
-    font-size: 13px;
+    padding: 0 24px;
+    font-size: 15px;
     display: flex;
     align-items: center;
     cursor: pointer;
@@ -126,9 +126,9 @@
 .al-knob {
     position: absolute;
     left: 50%;
-    top: 7px;
-    width: 46px;
-    height: 46px;
+    top: 8px;
+    width: 64px;
+    height: 64px;
     border-radius: 50%;
     background: #f5f5f7;
     color: #000;
@@ -147,8 +147,8 @@
 }
 
 .al-later {
-    margin-top: 20px !important;
-    font-size: 12px;
+    margin-top: 24px !important;
+    font-size: 13px;
     color: #8e8e93;
     display: flex;
     align-items: center;
@@ -166,20 +166,20 @@
 .al-chips {
     margin-top: 10px;
     width: 100%;
-    max-width: 340px;
+    max-width: 380px;
     display: flex;
-    gap: 8px;
+    gap: 10px;
 }
 
 .al-chip {
     all: unset;
     flex: 1;
     text-align: center;
-    padding: 10px 0;
+    padding: 14px 0;
     border-radius: 999px;
     background: #1c1c1e;
     color: #d1d1d6;
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }

@@ -50,18 +50,23 @@ else if (Sync.User is null)
 <p class="gt">Reminders</p>
 @if (Phone is { } phone)
 {
-    @* the Android app rings reminders itself; it only needs the phone's OK to show them *@
+    @* the Android app rings reminders itself; it only needs the phone's OK to show them. Each row opens the
+       phone's own setting, so it can be turned off there too. *@
     <div class="group">
-        <button type="button" class="it phone-notify" @onclick="AllowNotificationsAsync" disabled="@phone.NotificationsAllowed">
+        <button type="button" class="it phone-notify" @onclick="NotificationsAsync">
             <span class="it-left"><Icon Name="bell" Size="18" /> Notifications</span>
-            <span class="@(phone.NotificationsAllowed ? "state" : "chev")">@(phone.NotificationsAllowed ? "On" : "Allow ›")</span>
+            <span class="@(phone.NotificationsAllowed ? "state" : "state allow")">@(phone.NotificationsAllowed ? "On" : "Allow")</span>
         </button>
-        <button type="button" class="it phone-fullscreen" @onclick="() => phone.OpenSettings(fullScreen: true)" disabled="@phone.FullScreenAllowed">
+        <button type="button" class="it phone-fullscreen" @onclick="() => phone.OpenSettings(PhoneSetting.FullScreen)">
             <span class="it-left"><Icon Name="alarm-clock" Size="18" /> Full-screen alarms</span>
-            <span class="@(phone.FullScreenAllowed ? "state" : "chev")">@(phone.FullScreenAllowed ? "On" : "Allow ›")</span>
+            <span class="@(phone.FullScreenAllowed ? "state" : "state allow")">@(phone.FullScreenAllowed ? "On" : "Allow")</span>
+        </button>
+        <button type="button" class="it phone-overapps" @onclick="() => phone.OpenSettings(PhoneSetting.OverApps)">
+            <span class="it-left"><Icon Name="smartphone" Size="18" /> Show over other apps</span>
+            <span class="@(phone.OverAppsAllowed ? "state" : "state allow")">@(phone.OverAppsAllowed ? "On" : "Allow")</span>
         </button>
     </div>
-    <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet.</p>
+    <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet. "Show over other apps" lets an alarm cover the screen while you use another app.</p>
 }
 else
 {
@@ -189,10 +194,13 @@ else
     /// <summary>The phone's own alarms (Android app); null on the web.</summary>
     private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
 
-    private async Task AllowNotificationsAsync()
+    /// <summary>Not allowed yet: ask (once Android stops asking, open its settings). Allowed: open settings to turn it off.</summary>
+    private async Task NotificationsAsync()
     {
-        if (Phone is { } phone && !await phone.AllowNotificationsAsync())
-            phone.OpenSettings(fullScreen: false);
+        if (Phone is not { } phone)
+            return;
+        if (phone.NotificationsAllowed || !await phone.AllowNotificationsAsync())
+            phone.OpenSettings(PhoneSetting.Notifications);
     }
 
     private bool CanToggleReminders => Reminders.SignedIn
@@ -285,6 +293,8 @@ else
         Store.Changed += OnChanged;
         Sync.Changed += OnChanged;
         Reminders.Changed += OnChanged;
+        if (Phone is { } phone)
+            phone.Changed += OnChanged;
         _ = Reminders.RefreshAsync();
     }
 
@@ -326,5 +336,7 @@ else
         Store.Changed -= OnChanged;
         Sync.Changed -= OnChanged;
         Reminders.Changed -= OnChanged;
+        if (Phone is { } phone)
+            phone.Changed -= OnChanged;
     }
 }

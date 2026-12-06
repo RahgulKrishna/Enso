@@ -82,9 +82,11 @@ public class UpdateSheetTests : Bunit.BunitContext
 
         Assert.Equal("A new version of Ensō is available", cut.Find(".us-title").TextContent);
         Assert.Empty(cut.FindAll(".us-notes li"));
+        Assert.Equal("Swipe up for what's new", cut.Find(".us-hint").TextContent);
 
         cut.Find(".us-grab").Click(); // the same as swiping up
         Assert.Equal(2, cut.FindAll(".us-notes li").Count);
+        Assert.Empty(cut.FindAll(".us-hint"));
         Assert.Contains("1.1.13", cut.Find(".us-sub").TextContent);
 
         cut.Find(".us-btn").Click();

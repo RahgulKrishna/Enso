@@ -18,17 +18,23 @@ public interface IPhoneAlarms
     /// <summary>Asks for the notification permission (Android 13+). True when notifications can be shown.</summary>
     Task<bool> AllowNotificationsAsync();
 
-    /// <summary>Android 14+ asks the user before an app may show full-screen alarms.</summary>
+    /// <summary>Android 14+ asks the user before an app may show full-screen alarms (on the lock screen).</summary>
     bool FullScreenAllowed { get; }
 
-    /// <summary>Opens the phone's settings page for notifications, or for full-screen alarms.</summary>
-    void OpenSettings(bool fullScreen);
+    /// <summary>"Display over other apps": lets the alarm cover the screen while the phone is in use.</summary>
+    bool OverAppsAllowed { get; }
 
-    /// <summary>Raised when an alarm was opened (tapped, or shown on the lock screen): call <see cref="TakeRinging"/>.</summary>
+    /// <summary>Opens the phone's own settings page for one of these permissions.</summary>
+    void OpenSettings(PhoneSetting setting);
+
+    /// <summary>Raised when the user may have changed a permission (the app came back to the front).</summary>
+    event Action? Changed;
+
+    /// <summary>Raised when an alarm was opened (tapped, rung, or answered in the notification): call <see cref="TakeRinging"/>.</summary>
     event Action? Rang;
 
-    /// <summary>The habit id whose alarm should be shown now, once.</summary>
-    string? TakeRinging();
+    /// <summary>The alarm to show now (or already answered "I will" in the notification), once.</summary>
+    AlarmOpened? TakeRinging();
 
     /// <summary>Stops the sound and removes the notification.</summary>
     void Stop(string habitId);
@@ -39,6 +45,11 @@ public interface IPhoneAlarms
     /// <summary>After answering an alarm that woke the phone: back to the lock screen (or wherever the user was).</summary>
     void Leave();
 }
+
+public enum PhoneSetting { Notifications, FullScreen, OverApps }
+
+/// <summary>An alarm the user opened. <paramref name="Will"/>: they already tapped "I will" in the notification.</summary>
+public sealed record AlarmOpened(string HabitId, bool Will = false);
 
 /// <summary>Everything the phone needs to ring reminders while the app is closed. Saved on the phone.</summary>
 public sealed class AlarmBook

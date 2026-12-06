@@ -231,6 +231,7 @@ label.it {
     font-size: 15px;
 }
 
-.it:disabled {
-    cursor: default;
+.state.allow {
+    color: var(--text);
+    font-weight: 600;
 }

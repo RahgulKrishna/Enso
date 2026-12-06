@@ -48,8 +48,10 @@
 
 .us-title {
     margin: 12px 0 0;
-    max-width: 210px;
-    text-wrap: balance; /* two even lines, not one word left over */
+    max-width: 100%;
+    white-space: nowrap; /* one line */
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 14px;
     font-weight: 600;
     line-height: 1.35;
@@ -58,6 +60,12 @@
 .us-sub {
     margin: 3px 0 0;
     font-size: 12px;
+    color: var(--sub);
+}
+
+.us-hint {
+    margin: 10px 0 0;
+    font-size: 11px;
     color: var(--sub);
 }
 

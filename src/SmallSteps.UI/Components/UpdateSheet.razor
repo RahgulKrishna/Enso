@@ -29,6 +29,10 @@
             }
         }
         <button type="button" class="us-btn" @onclick="OnUpdate">@ButtonText</button>
+        @if (!expanded && Stage == UpdateStage.Ready && Release.Notes is { Count: > 0 })
+        {
+            <p class="us-hint">Swipe up for what's new</p>
+        }
     }
 </div>
 

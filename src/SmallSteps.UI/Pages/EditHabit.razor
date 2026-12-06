@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @inject Reminders Reminders
 @inject IServiceProvider Services
+@implements IDisposable
 
 <PageTitle>@(IsNew ? "New habit" : "Edit habit") · Ensō</PageTitle>
 
@@ -124,8 +125,8 @@
         </div>
         @if (remind && Phone is not null)
         {
-            <span class="sub-lab">Ask me</span>
-            <div class="seg four" role="radiogroup" aria-label="Ask me">
+            <span class="sub-lab">How early</span>
+            <div class="seg four" role="radiogroup" aria-label="How early">
                 @foreach (var m in Habit.RemindBeforeChoices)
                 {
                     <button type="button" role="radio" class="@(before == m ? "on" : "")" aria-checked="@(before == m ? "true" : "false")"
@@ -149,7 +150,11 @@
             }
             else if (Phone is { FullScreenAllowed: false } && alarm)
             {
-                <button type="button" class="allow" @onclick="() => Phone.OpenSettings(fullScreen: true)">Allow full-screen alarms</button>
+                <button type="button" class="allow" @onclick="() => Phone.OpenSettings(PhoneSetting.FullScreen)">Allow full-screen alarms</button>
+            }
+            else if (Phone is { OverAppsAllowed: false } && alarm)
+            {
+                <button type="button" class="allow" @onclick="() => Phone.OpenSettings(PhoneSetting.OverApps)">Allow it over other apps</button>
             }
         }
     </fieldset>
@@ -251,6 +256,20 @@
     /// <summary>The phone's own alarms (Android app); null on the web.</summary>
     private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
 
+    protected override void OnInitialized()
+    {
+        if (Phone is { } phone)
+            phone.Changed += OnPhoneChanged; // back from the phone's settings: show what was allowed
+    }
+
+    private void OnPhoneChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (Phone is { } phone)
+            phone.Changed -= OnPhoneChanged;
+    }
+
     private async Task ToggleRemindAsync(ChangeEventArgs e)
     {
         remind = e.Value is true;
@@ -261,7 +280,7 @@
     private async Task AllowNotificationsAsync()
     {
         if (Phone is { } phone && !await phone.AllowNotificationsAsync())
-            phone.OpenSettings(fullScreen: false); // asked before and said no: only the phone's settings can allow it now
+            phone.OpenSettings(PhoneSetting.Notifications); // asked before and said no: only the phone's settings can allow it now
     }
 
     private string ReminderText => reminder.ToString("HH:mm", CultureInfo.InvariantCulture);
@@ -341,12 +360,12 @@
         if (IsNew)
         {
             await Store.AddAsync(name, icon, note, days, goal, unit, remind ? reminder : null, before, alarm);
-            Nav.NavigateTo("");
+            Nav.NavigateTo("", replace: true); // Back from Today must not come back to this form
         }
         else
         {
             await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit, remind ? reminder : null, before, alarm);
-            Nav.NavigateTo($"habit/{Id}");
+            Nav.NavigateTo($"habit/{Id}", replace: true); // Back from the habit goes where you were, not to this form
         }
     }
 }

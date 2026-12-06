@@ -23,6 +23,7 @@ namespace SmallSteps.Mobile;
 public sealed class AndroidPhoneAlarms : IPhoneAlarms
 {
     public const string ExtraHabit = "enso.habit";
+    public const string ExtraWill = "enso.will";
     public const string ActionRing = "com.rahgulkrishna.enso.RING";
     public const string ActionSnoozed = "com.rahgulkrishna.enso.SNOOZED";
     public const string ActionLater = "com.rahgulkrishna.enso.LATER";
@@ -34,8 +35,6 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     private const string NotifyChannel = "enso.reminder";
 
     public static AndroidPhoneAlarms Instance { get; } = new();
-
-    private string? _ringing;
 
     private static Context Ctx => Application.Context;
 
@@ -69,24 +68,67 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         !OperatingSystem.IsAndroidVersionAtLeast(34)
         || ((NotificationManager)Ctx.GetSystemService(Context.NotificationService)!).CanUseFullScreenIntent();
 
-    public void OpenSettings(bool fullScreen)
+    public bool OverAppsAllowed => Android.Provider.Settings.CanDrawOverlays(Ctx);
+
+    public void OpenSettings(PhoneSetting setting)
     {
-        var intent = fullScreen && OperatingSystem.IsAndroidVersionAtLeast(34)
-            ? new Intent(Android.Provider.Settings.ActionManageAppUseFullScreenIntent, Android.Net.Uri.Parse("package:" + Ctx.PackageName))
-            : new Intent(Android.Provider.Settings.ActionAppNotificationSettings)
-                .PutExtra(Android.Provider.Settings.ExtraAppPackage, Ctx.PackageName);
+        var package = Android.Net.Uri.Parse("package:" + Ctx.PackageName);
+        var intent = setting switch
+        {
+            PhoneSetting.FullScreen when OperatingSystem.IsAndroidVersionAtLeast(34) =>
+                new Intent(Android.Provider.Settings.ActionManageAppUseFullScreenIntent, package),
+            PhoneSetting.OverApps => new Intent(Android.Provider.Settings.ActionManageOverlayPermission, package),
+            _ => new Intent(Android.Provider.Settings.ActionAppNotificationSettings)
+                .PutExtra(Android.Provider.Settings.ExtraAppPackage, Ctx.PackageName),
+        };
         intent.AddFlags(ActivityFlags.NewTask);
-        Ctx.StartActivity(intent);
+        try
+        {
+            Ctx.StartActivity(intent);
+        }
+        catch (ActivityNotFoundException)
+        {
+            // some phones lack that page: the app's own settings page has it all
+            Ctx.StartActivity(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings, package).AddFlags(ActivityFlags.NewTask));
+        }
     }
+
+    public event Action? Changed;
 
     public event Action? Rang;
 
-    public string? TakeRinging()
+    private AlarmOpened? _opened;
+
+    public AlarmOpened? TakeRinging()
     {
-        var id = _ringing;
-        _ringing = null;
-        return id;
+        var opened = _opened;
+        _opened = null;
+        return opened;
     }
+
+    /// <summary>True while Ensō is on screen (MainActivity resumed).</summary>
+    internal static bool InFront { get; private set; }
+
+    /// <summary>The alarm was shown over the lock screen or another app: after answering, go back there.</summary>
+    private bool _goBack;
+
+    /// <summary>MainActivity came to the front: permissions may have changed in the phone's settings.</summary>
+    public void Resumed()
+    {
+        InFront = true;
+        Changed?.Invoke();
+    }
+
+    public void Paused()
+    {
+        InFront = false;
+        _pausedAt = DateTime.UtcNow;
+    }
+
+    // Android pauses the app for a moment before handing it a new intent; "just paused" still counts as in front
+    private DateTime _pausedAt;
+
+    private bool WasInFront => InFront || DateTime.UtcNow - _pausedAt < TimeSpan.FromSeconds(2);
 
     public void Stop(string habitId) => NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
 
@@ -98,18 +140,16 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     public void Leave()
     {
-        if (Platform.CurrentActivity is not { } activity)
+        if (Platform.CurrentActivity is not { } activity || !_goBack)
             return;
-        if (OverLockScreen)
+        _goBack = false;
+        if (OverLockScreen && OperatingSystem.IsAndroidVersionAtLeast(27))
         {
-            OverLockScreen = false;
-            if (OperatingSystem.IsAndroidVersionAtLeast(27))
-            {
-                activity.SetShowWhenLocked(false);
-                activity.SetTurnScreenOn(false);
-            }
-            activity.MoveTaskToBack(true);
+            activity.SetShowWhenLocked(false);
+            activity.SetTurnScreenOn(false);
         }
+        OverLockScreen = false;
+        activity.MoveTaskToBack(true);
     }
 
     // ---------- opening the alarm screen ----------
@@ -123,7 +163,11 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         var id = intent?.GetStringExtra(ExtraHabit);
         if (string.IsNullOrEmpty(id))
             return;
-        intent!.RemoveExtra(ExtraHabit); // once: not again when the screen turns
+        var will = intent!.GetBooleanExtra(ExtraWill, false);
+        intent.RemoveExtra(ExtraHabit); // once: not again when the screen turns
+        intent.RemoveExtra(ExtraWill);
+        // rung over the lock screen or another app (not opened from inside Ensō): go back there after answering
+        _goBack = !will && !WasInFront;
         var keyguard = (KeyguardManager?)activity.GetSystemService(Context.KeyguardService);
         if (keyguard?.IsKeyguardLocked == true && OperatingSystem.IsAndroidVersionAtLeast(27))
         {
@@ -131,7 +175,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             activity.SetShowWhenLocked(true);
             activity.SetTurnScreenOn(true);
         }
-        _ringing = id;
+        _opened = new AlarmOpened(id, will);
         Rang?.Invoke();
     }
 
@@ -192,10 +236,11 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             .SetContentTitle(AlarmText.NotificationTitle(habit))
             .SetContentText(AlarmText.Detail(habit.Note, book.Streaks.GetValueOrDefault(habit.Id)) is { Length: > 0 } d ? d : "Will you do it?")
             .SetContentIntent(open)
-            .SetAutoCancel(true)
+            .SetAutoCancel(!habit.Alarm) // an alarm keeps ringing while its screen is open, until answered
             .SetPriority(NotificationCompat.PriorityHigh)
             .SetCategory(habit.Alarm ? NotificationCompat.CategoryAlarm : NotificationCompat.CategoryReminder)
-            .AddAction(0, "In 10 min", Fire(habit.Id, ActionLater))
+            .AddAction(0, "I will", Will(habit.Id))
+            .AddAction(0, "Snooze 10 min", Fire(habit.Id, ActionLater))
             .AddAction(0, "Not today", Fire(habit.Id, ActionNotToday));
         if (habit.Alarm)
         {
@@ -207,6 +252,21 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         if (habit.Alarm)
             notification.Flags |= NotificationFlags.Insistent; // keeps ringing until answered
         NotificationManagerCompat.From(Ctx).Notify(NotifyId(habit.Id), notification);
+
+        // While the phone is in use Android only shows a small banner for a full-screen alarm.
+        // With "Display over other apps" (or Ensō already open) the alarm screen can take over right away.
+        var power = (PowerManager?)Ctx.GetSystemService(Context.PowerService);
+        if (habit.Alarm && power?.IsInteractive == true && (InFront || Android.Provider.Settings.CanDrawOverlays(Ctx)))
+        {
+            try
+            {
+                Ctx.StartActivity(OpenIntent(habit.Id));
+            }
+            catch (Exception)
+            {
+                // the banner is still there to tap
+            }
+        }
     }
 
     private static void EnsureChannels(NotificationManager manager)
@@ -236,11 +296,22 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     // ---------- intents ----------
 
     /// <summary>Opens Ensō on this habit's alarm screen.</summary>
-    private static PendingIntent OpenApp(string habitId)
-    {
-        var intent = new Intent(Ctx, typeof(MainActivity))
+    private static PendingIntent OpenApp(string habitId) =>
+        PendingIntent.GetActivity(Ctx, Code(habitId), OpenIntent(habitId), PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
+
+    private static Intent OpenIntent(string habitId) =>
+        new Intent(Ctx, typeof(MainActivity))
             .SetAction("com.rahgulkrishna.enso.OPEN." + habitId) // one per habit, so Android doesn't merge them
             .PutExtra(ExtraHabit, habitId)
+            .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
+
+    /// <summary>"I will" in the notification: opens Ensō, which checks the habit in.</summary>
+    private static PendingIntent Will(string habitId)
+    {
+        var intent = new Intent(Ctx, typeof(MainActivity))
+            .SetAction("com.rahgulkrishna.enso.WILL." + habitId)
+            .PutExtra(ExtraHabit, habitId)
+            .PutExtra(ExtraWill, true)
             .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
         return PendingIntent.GetActivity(Ctx, Code(habitId), intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
     }

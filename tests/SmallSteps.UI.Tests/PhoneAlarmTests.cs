@@ -14,8 +14,9 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public AlarmBook? Book { get; private set; }
     public bool NotificationsAllowed { get; set; } = true;
     public bool FullScreenAllowed { get; set; } = true;
+    public bool OverAppsAllowed { get; set; } = true;
     public int Asked { get; private set; }
-    public List<string> Opened { get; } = [];
+    public List<PhoneSetting> Opened { get; } = [];
 
     public void Set(AlarmBook book) => Book = book;
 
@@ -25,11 +26,13 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
         return Task.FromResult(NotificationsAllowed);
     }
 
-    public void OpenSettings(bool fullScreen) => Opened.Add(fullScreen ? "full-screen" : "notifications");
+    public void OpenSettings(PhoneSetting setting) => Opened.Add(setting);
 
+    public event Action? Changed;
+    public void Change() => Changed?.Invoke();
     public event Action? Rang;
-    public string? Ringing { get; set; }
-    public string? TakeRinging() => Ringing;
+    public AlarmOpened? Ringing { get; set; }
+    public AlarmOpened? TakeRinging() => Ringing;
     public void Ring() => Rang?.Invoke();
     public void Stop(string habitId) { }
     public void Snooze(string habitId, int minutes) { }
@@ -211,7 +214,7 @@ public class EditHabitPhoneTests : AppTestContext
         Assert.Equal(1, phone.Asked);
 
         cut.Find(".allow").Click();
-        Assert.Equal(["notifications"], phone.Opened);
+        Assert.Equal([PhoneSetting.Notifications], phone.Opened);
     }
 
     [Fact]
@@ -226,13 +229,49 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_shows_the_phones_notification_state()
+    public void Alarm_style_offers_over_other_apps_when_it_is_off()
+    {
+        phone.OverAppsAllowed = false;
+        var cut = Render<EditHabit>();
+        cut.Find(".remind-toggle input").Change(true);
+        cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
+
+        cut.Find(".allow").Click();
+        Assert.Equal([PhoneSetting.OverApps], phone.Opened);
+    }
+
+    [Fact]
+    public void Settings_shows_the_phones_permissions_and_each_row_opens_its_setting()
     {
         phone.NotificationsAllowed = false;
+        phone.OverAppsAllowed = false;
         var cut = Render<Settings>();
 
         Assert.Contains("Allow", cut.Find(".phone-notify").TextContent);
         Assert.Contains("On", cut.Find(".phone-fullscreen").TextContent);
+        Assert.Contains("Allow", cut.Find(".phone-overapps").TextContent);
         Assert.DoesNotContain("Habit reminders", cut.Markup);
+
+        // turned on in the phone's settings, then back to the app
+        phone.NotificationsAllowed = true;
+        phone.Change();
+        cut.WaitForAssertion(() => Assert.Contains("On", cut.Find(".phone-notify").TextContent));
+
+        // allowed rows still open the phone's setting, to turn it off
+        cut.Find(".phone-notify").Click();
+        cut.Find(".phone-fullscreen").Click();
+        Assert.Equal([PhoneSetting.Notifications, PhoneSetting.FullScreen], phone.Opened);
+    }
+
+    [Fact]
+    public void After_saving_Back_does_not_return_to_the_form()
+    {
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        var cut = Render<EditHabit>();
+        cut.Find("input").Input("Read");
+        cut.Find("form").Submit();
+
+        var history = Assert.IsType<Bunit.TestDoubles.BunitNavigationManager>(nav).History;
+        Assert.True(history.First().Options.ReplaceHistoryEntry);
     }
 }
