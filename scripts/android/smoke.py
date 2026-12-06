@@ -246,7 +246,11 @@ if found in ("Use without an account", "Continue with Google"):
         failures.pop()  # an emulator without Google Play sign-in can't show this reliably
     if found in ("Sign in with Google", "Add account", "Choose an account"):
         back()  # close Google's sheet
-        wait_for("Use without an account", seconds=15)
+    # Google's screen sometimes takes the emulator back to its home screen: open Ensō again if so
+    seen, xml = wait_for("Use without an account", seconds=15)
+    if seen is None:
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        seen, xml = wait_for("Use without an account", seconds=30)
 
     tap("Use without an account", xml)
     found, xml = wait_for("What should we call you", "Something went wrong", seconds=20)
