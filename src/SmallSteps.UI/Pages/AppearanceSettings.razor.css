@@ -1,0 +1,74 @@
+/* Three small screens to pick from; the chosen one has a white ring. The previews are fixed light and dark greys. */
+.themes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 26px;
+}
+
+.theme {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 7px;
+    border-radius: 16px;
+    border: 2px solid var(--fill-2);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.theme.on { border-color: var(--text); }
+
+.theme:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.preview {
+    position: relative;
+    height: 96px;
+    border-radius: 10px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow: hidden;
+}
+
+.preview.light { background: #f4f4f5; }
+.preview.dark { background: #1c1c1e; }
+.preview.system { background: #f4f4f5; }
+
+/* System: light on the left, dark on the right */
+.preview.system .half {
+    position: absolute;
+    inset: 0 0 0 50%;
+    background: #1c1c1e;
+}
+
+.line {
+    position: relative;
+    height: 7px;
+    border-radius: 4px;
+    background: #d9d9dd;
+}
+
+.line.short { width: 65%; background: #b4b4b9; }
+
+.preview.dark .line { background: #2c2c2e; }
+.preview.dark .line.short { background: #5a5a5e; }
+.preview.system .line { background: #8e8e93; opacity: .45; }
+
+.label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 14px;
+    color: var(--sub);
+}
+
+.theme.on .label {
+    color: var(--text);
+    font-weight: 600;
+}

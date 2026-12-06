@@ -1,0 +1,41 @@
+@page "/settings/appearance"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+
+<PageTitle>Appearance · Ensō</PageTitle>
+
+<SettingsPage Title="Appearance">
+    <p class="gt">Theme</p>
+    <div class="themes" role="radiogroup" aria-label="Theme">
+        @foreach (var (value, label) in Themes)
+        {
+            var on = Store.Theme == value;
+            <button type="button" role="radio" class="theme @(on ? "on" : "")" aria-checked="@(on ? "true" : "false")"
+                    @onclick="() => Store.SetThemeAsync(value)">
+                <span class="preview @value" aria-hidden="true">
+                    <span class="half"></span>
+                    <span class="line short"></span>
+                    <span class="line"></span>
+                    <span class="line"></span>
+                </span>
+                <span class="label">@if (on) { <Icon Name="check" Size="13" Stroke="3" /> }@label</span>
+            </button>
+        }
+    </div>
+    <p class="note">System matches your phone's display setting.</p>
+</SettingsPage>
+
+@code {
+    private static readonly (string Value, string Label)[] Themes =
+        [("system", "System"), ("light", "Light"), ("dark", "Dark")];
+
+    /// <summary>"Dark" for "dark": what the Settings row shows.</summary>
+    public static string Name(string? theme) => Themes.FirstOrDefault(t => t.Value == theme).Label ?? "System";
+
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

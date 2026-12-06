@@ -110,7 +110,7 @@ public class SettingsPageTests : AppTestContext
     [Fact]
     public void Theme_choice_is_applied_and_saved()
     {
-        var cut = Render<Settings>();
+        var cut = Render<AppearanceSettings>();
 
         cut.FindAll("[role=radio]")[2].Click(); // Dark
 
@@ -122,7 +122,7 @@ public class SettingsPageTests : AppTestContext
     [Fact]
     public void Export_downloads_csv()
     {
-        var cut = Render<Settings>();
+        var cut = Render<DataSettings>();
 
         cut.FindAll("button.it").Single(b => b.TextContent.Contains("Export as CSV")).Click();
 
@@ -134,12 +134,12 @@ public class SettingsPageTests : AppTestContext
     [Fact]
     public void Erase_asks_first_then_clears()
     {
-        var cut = Render<Settings>();
+        var cut = Render<DataSettings>();
 
         cut.Find("button.it.danger").Click();
         Assert.NotEmpty(Store.Active); // nothing erased yet
 
-        cut.Find(".confirm .btn-danger").Click();
+        cut.Find(".confirm .confirm-yes").Click();
         Assert.Empty(Store.Active);
     }
 }

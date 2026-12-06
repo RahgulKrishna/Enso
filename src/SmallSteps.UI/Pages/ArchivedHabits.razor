@@ -1,0 +1,39 @@
+@page "/settings/archived"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+
+<PageTitle>Archived habits · Ensō</PageTitle>
+
+<SettingsPage Title="Archived habits">
+    @if (Store.Archived.Count == 0)
+    {
+        <div class="group"><div class="it muted"><span class="it-left">No archived habits</span></div></div>
+        <p class="note">Archive a habit from its page to hide it from Today and Summary. Its history is kept.</p>
+    }
+    else
+    {
+        <div class="group">
+            @foreach (var h in Store.Archived)
+            {
+                <a class="it" href="@($"habit/{h.Id}")">
+                    <span class="it-left"><span class="ic"><Icon Name="@h.Icon" Size="17" /></span>@h.Name</span>
+                    <span class="chev">›</span>
+                </a>
+            }
+        </div>
+        <p class="note">Open a habit to restore it or delete it.</p>
+    }
+</SettingsPage>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += OnChanged;
+        await Store.EnsureLoadedAsync();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

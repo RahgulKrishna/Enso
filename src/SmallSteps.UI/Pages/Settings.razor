@@ -1,5 +1,4 @@
 @page "/settings"
-@using Microsoft.AspNetCore.Components.Forms
 @implements IDisposable
 @inject HabitStore Store
 @inject CloudSync Sync
@@ -10,241 +9,123 @@
 
 <PageTitle>Settings · Ensō</PageTitle>
 
-<h1 class="large-title page-top">Settings</h1>
-
-<div class="profile">
-    <div class="avatar">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (string.IsNullOrWhiteSpace(Store.Name)) { <Icon Name="user" Size="24" /> } else { @Initial }</div>
-    <div class="pmeta">
-        <input class="pname-input" value="@Store.Name" @onchange="e => Store.SetNameAsync(e.Value as string)"
-               maxlength="24" placeholder="Add your name" aria-label="Your name" autocomplete="given-name" />
-        <div class="eyebrow">@(Sync.User?.Email ?? "Not signed in · saved on this device")</div>
-    </div>
-</div>
-
-<p class="gt">Account</p>
-<div class="group">
-    @if (Sync.User is null)
-    {
-        <button type="button" class="it" @onclick="Sync.SignInAsync" disabled="@(Sync.State == SyncState.Connecting)">
-            <span class="it-left"><Icon Name="user" Size="18" /> @(Sync.State == SyncState.Connecting ? "Signing in…" : "Sign in with Google")</span><span class="chev">›</span>
+@* Only the categories: each row opens its own page (Settings → Permissions, Appearance, ...). *@
+<SettingsPage Title="Settings" Root="true">
+    <div class="group">
+        <button type="button" class="it profile" @onclick='() => Go("settings/account")'>
+            <span class="it-left">
+                <span class="avatar">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="22" /> }</span>
+                <span class="it-text">
+                    <span class="pname">@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</span>
+                    <span class="it-sub">@if (Sync.User is not null) { <span class="dot @SyncDot"></span> }@SyncText</span>
+                </span>
+            </span>
+            <span class="chev">›</span>
         </button>
+    </div>
+
+    @if (Phone is { } phone)
+    {
+        var permissions = PhonePermissions.For(phone, phone.Status().Exact);
+        var missing = PhonePermissions.Missing(permissions);
+        @if (missing > 0)
+        {
+            <div class="group access">
+                <button type="button" class="it access-row" @onclick='() => Go("settings/permissions")'>
+                    <span class="it-left">
+                        <span class="it-text">
+                            <span class="access-title">@missing @(missing == 1 ? "permission" : "permissions") required</span>
+                            <span class="it-sub">Reminders may be delayed or missed</span>
+                        </span>
+                    </span>
+                    <span class="pill">Give access</span>
+                </button>
+            </div>
+        }
+
+        <p class="gt">Reminders</p>
+        <div class="group">
+            <button type="button" class="it phone-permissions" @onclick='() => Go("settings/permissions")'>
+                <span class="it-left"><span class="ic"><Icon Name="shield-check" Size="17" /></span>Permissions</span>
+                <span class="it-right"><span class="val">@(missing > 0 ? $"{missing} required" : "All allowed")</span><span class="chev">›</span></span>
+            </button>
+            <button type="button" class="it phone-logs" @onclick='() => Go("reminder-logs")'>
+                <span class="it-left"><span class="ic"><Icon Name="list" Size="17" /></span>Reminder logs</span>
+                <span class="it-right">
+                    @if (CameToday(phone) is > 0 and var came)
+                    {
+                        <span class="val">@came today</span>
+                    }
+                    <span class="chev">›</span>
+                </span>
+            </button>
+        </div>
     }
     else
     {
-        <div class="it">
-            <span class="it-left"><span class="dot @StateClass"></span>@StateText</span>
+        <p class="gt">Reminders</p>
+        <div class="group">
+            <button type="button" class="it web-reminders" @onclick='() => Go("settings/permissions")'>
+                <span class="it-left"><span class="ic"><Icon Name="bell" Size="17" /></span>Notifications</span>
+                <span class="it-right"><span class="val">@(Reminders.Status == ReminderStatus.On ? "On" : "Off")</span><span class="chev">›</span></span>
+            </button>
         </div>
-        <button type="button" class="it" @onclick="() => confirm = Confirm.SignOut">
-            <span>Sign out</span><span class="chev">›</span>
-        </button>
     }
-</div>
-@if (Sync.Error is { } error)
-{
-    <p class="note err" role="alert">@error</p>
-}
-else if (Sync.User is null)
-{
-    <p class="note">Sign in to back up your habits and get them back on a new phone.</p>
-}
 
-<p class="gt">Reminders</p>
-@if (Phone is { } phone)
-{
-    @* the Android app rings reminders itself; it only needs the phone's OK to show them. Each row opens the
-       phone's own setting, so it can be turned off there too. *@
+    <p class="gt">Preferences</p>
     <div class="group">
-        <button type="button" class="it phone-notify" @onclick="NotificationsAsync">
-            <span class="it-left"><Icon Name="bell" Size="18" /> Notifications</span>
-            <span class="@(phone.NotificationsAllowed ? "state" : "state allow")">@(phone.NotificationsAllowed ? "On" : "Allow")</span>
+        <button type="button" class="it appearance-link" @onclick='() => Go("settings/appearance")'>
+            <span class="it-left"><span class="ic"><Icon Name="palette" Size="17" /></span>Appearance</span>
+            <span class="it-right"><span class="val">@ThemeName</span><span class="chev">›</span></span>
         </button>
-        <button type="button" class="it phone-fullscreen" @onclick="() => phone.OpenSettings(PhoneSetting.FullScreen)">
-            <span class="it-left"><Icon Name="alarm-clock" Size="18" /> Full-screen alarms</span>
-            <span class="@(phone.FullScreenAllowed ? "state" : "state allow")">@(phone.FullScreenAllowed ? "On" : "Allow")</span>
+        <label class="it toggle-row">
+            <span class="it-left"><span class="ic"><Icon Name="volume" Size="17" /></span>Sound and vibration</span>
+            <input type="checkbox" class="switch" checked="@Store.SoundsOn" @onchange="e => Store.SetSoundsAsync(e.Value is true)" />
+        </label>
+        <button type="button" class="it week-link" @onclick='() => Go("settings/week")'>
+            <span class="it-left"><span class="ic"><Icon Name="calendar" Size="17" /></span>Week starts on</span>
+            <span class="it-right"><span class="val">@Store.WeekStart</span><span class="chev">›</span></span>
         </button>
-        <button type="button" class="it phone-overapps" @onclick="() => phone.OpenSettings(PhoneSetting.OverApps)">
-            <span class="it-left"><Icon Name="smartphone" Size="18" /> Show over other apps</span>
-            <span class="@(phone.OverAppsAllowed ? "state" : "state allow")">@(phone.OverAppsAllowed ? "On" : "Allow")</span>
-        </button>
-        <button type="button" class="it phone-battery" @onclick="() => phone.OpenSettings(PhoneSetting.Battery)">
-            <span class="it-left"><Icon Name="battery" Size="18" /> No battery limits</span>
-            <span class="@(phone.BatteryAllowed ? "state" : "state allow")">@(phone.BatteryAllowed ? "On" : "Allow")</span>
-        </button>
-        @if (phone.NeedsAutostart)
-        {
-            <button type="button" class="it phone-autostart" @onclick="() => phone.OpenSettings(PhoneSetting.Autostart)">
-                <span class="it-left"><Icon Name="power" Size="18" /> Autostart</span>
-                <span class="state allow">Check</span>
-            </button>
-            <button type="button" class="it phone-lockscreen" @onclick="() => phone.OpenSettings(PhoneSetting.LockScreen)">
-                <span class="it-left"><Icon Name="smartphone" Size="18" /> Lock screen and pop-ups</span>
-                <span class="state allow">Check</span>
-            </button>
-        }
     </div>
-    <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet. "Show over other apps" lets an alarm cover the screen while you use another app.</p>
-    @if (phone.NeedsAutostart)
-    {
-        <p class="note phone-xiaomi">On Xiaomi phones: turn on Autostart. In Lock screen and pop-ups, turn on "Show on Lock screen" and "Display pop-up windows while running in the background", so an alarm opens full screen even when the phone is locked. In Recent apps, hold Ensō and tap the lock.</p>
-    }
-    var status = phone.Status();
+
+    <p class="gt">Habits</p>
     <div class="group">
-        <div class="it muted phone-next"><span class="it-left">Next</span><span class="val">@(status.Next ?? "none set")</span></div>
-        <button type="button" class="it phone-test" @onclick="Test">
-            <span class="it-left"><Icon Name="bell" Size="18" /> Test: ring in 1 minute</span><span class="chev">›</span>
+        <button type="button" class="it archived-link" @onclick='() => Go("settings/archived")'>
+            <span class="it-left"><span class="ic"><Icon Name="archive" Size="17" /></span>Archived habits</span>
+            <span class="it-right"><span class="val">@(Store.Archived.Count == 0 ? "None" : Store.Archived.Count)</span><span class="chev">›</span></span>
         </button>
-        @* today's reminders and the technical log live on their own page *@
-        <button type="button" class="it phone-logs" @onclick='() => Nav.NavigateTo("reminder-logs")'>
-            <span class="it-left"><Icon Name="list" Size="18" /> Reminder logs</span>
+        <button type="button" class="it badges-link" @onclick='() => Go("badges")'>
+            <span class="it-left"><span class="ic"><Icon Name="trophy" Size="17" /></span>Badges and levels</span>
+            <span class="chev">›</span>
+        </button>
+    </div>
+
+    <p class="gt">General</p>
+    <div class="group">
+        <button type="button" class="it data-link" @onclick='() => Go("settings/data")'>
+            <span class="it-left"><span class="ic"><Icon Name="database" Size="17" /></span>Backup and data</span>
+            <span class="chev">›</span>
+        </button>
+        <button type="button" class="it about-link" @onclick='() => Go("settings/about")'>
+            <span class="it-left"><span class="ic"><Icon Name="info" Size="17" /></span>About</span>
             <span class="it-right">
-                @if (CameToday(phone) is > 0 and var came)
+                @if (About is { } about)
                 {
-                    <span class="val">@came today</span>
+                    <span class="val">@about.Version</span>
                 }
                 <span class="chev">›</span>
             </span>
         </button>
     </div>
-    @if (testAt is not null)
-    {
-        <p class="note" role="status">Rings at @testAt. Lock the phone or open another app, and wait.</p>
-    }
-    @if (!status.Exact)
-    {
-        <p class="note err">This phone may send reminders a few minutes late (exact alarms are off for Ensō).</p>
-    }
-    @if (status.Problem is { } problem)
-    {
-        <p class="note err phone-problem">Last problem: @problem</p>
-    }
-}
-else
-{
-<div class="group">
-    <label class="it toggle-row @(CanToggleReminders ? "" : "off")">
-        <span class="it-left"><Icon Name="bell" Size="18" /> Habit reminders</span>
-        <input type="checkbox" class="switch" @key="Reminders.Status" checked="@(Reminders.Status == ReminderStatus.On)" disabled="@(!CanToggleReminders || busy)"
-               @onchange="ToggleRemindersAsync" />
-    </label>
-    @if (Reminders.Status == ReminderStatus.On)
-    {
-        <button type="button" class="it test-notify" @onclick="TestNotificationAsync" disabled="@testing">
-            <span class="it-left"><Icon Name="bell" Size="18" /> @(testing ? "Sending…" : "Send a test notification")</span><span class="chev">›</span>
-        </button>
-        <div class="it muted last-reminder">
-            <span class="it-left">Last reminder here</span><span>@LastReminderText</span>
-        </div>
-    }
-</div>
-@if (testMessage is not null)
-{
-    <p class="note @(testOk ? "" : "err")" role="status">@testMessage</p>
-}
-<p class="note @(ReminderProblem ? "err" : "")">@ReminderNote</p>
-}
-
-<p class="gt">Sounds</p>
-<div class="group">
-    <label class="it toggle-row">
-        <span class="it-left"><Icon Name="volume" Size="18" /> Tap sounds and vibration</span>
-        <input type="checkbox" class="switch" checked="@Store.SoundsOn" @onchange="e => Store.SetSoundsAsync(e.Value is true)" />
-    </label>
-</div>
-
-<p class="gt">Appearance</p>
-<div class="seg" role="radiogroup" aria-label="Appearance">
-    @foreach (var (value, label) in Themes)
-    {
-        <button type="button" role="radio" class="@(Store.Theme == value ? "on" : "")" aria-checked="@(Store.Theme == value ? "true" : "false")"
-                @onclick="() => Store.SetThemeAsync(value)">@label</button>
-    }
-</div>
-
-<p class="gt">Guide</p>
-<div class="group">
-    <button type="button" class="it badges-link" @onclick='() => Nav.NavigateTo("badges")'>
-        <span class="it-left"><Icon Name="trophy" Size="18" /> Badges and levels</span><span class="chev">›</span>
-    </button>
-</div>
-
-<p class="gt">Week starts on</p>
-<div class="seg two" role="radiogroup" aria-label="Week starts on">
-    @foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Sunday })
-    {
-        <button type="button" role="radio" class="@(Store.WeekStart == day ? "on" : "")" aria-checked="@(Store.WeekStart == day ? "true" : "false")"
-                @onclick="() => Store.SetWeekStartAsync(day)">@day</button>
-    }
-</div>
-
-<p class="gt">Archived habits</p>
-<div class="group">
-    @if (Store.Archived.Count == 0)
-    {
-        <div class="it muted">No archived habits</div>
-    }
-    @foreach (var h in Store.Archived)
-    {
-        <a class="it" href="@($"habit/{h.Id}")">
-            <span class="it-left"><span class="tile sm"><Icon Name="@h.Icon" Size="16" /></span>@h.Name</span>
-            <span class="chev">›</span>
-        </a>
-    }
-</div>
-
-<p class="gt">Data</p>
-<div class="group">
-    <button type="button" class="it" @onclick="Store.DownloadBackupAsync">
-        <span>Download backup</span><span class="chev">›</span>
-    </button>
-    <label class="it">
-        <span>Restore from backup</span><span class="chev">›</span>
-        <InputFile OnChange="RestoreAsync" accept=".json,application/json" class="hidden-file" />
-    </label>
-    <button type="button" class="it" @onclick="Store.DownloadCsvAsync">
-        <span>Export as CSV</span><span class="chev">›</span>
-    </button>
-    @if (Sync.User is null)
-    {
-        @* samples are for exploring without an account; they never sync *@
-        <button type="button" class="it" @onclick="() => confirm = Confirm.Sample">
-            <span>Load sample habits</span><span class="chev">›</span>
-        </button>
-    }
-    <button type="button" class="it danger" @onclick="() => confirm = Confirm.Erase">
-        <span>Erase all data</span><span></span>
-    </button>
-</div>
-@if (restoreMessage is { } msg)
-{
-    <p class="note" role="status">@msg</p>
-}
-
-@if (confirm != Confirm.None)
-{
-    <div class="confirm" role="alertdialog" aria-label="Confirm">
-        <p>@ConfirmText</p>
-        <button type="button" class="btn @(confirm == Confirm.Sample ? "btn-dark" : "btn-danger")" @onclick="RunConfirmedAsync">
-            @(confirm switch { Confirm.Sample => "Load samples", Confirm.SignOut => "Sign out", _ => "Erase everything" })
-        </button>
-        <button type="button" class="btn btn-plain" @onclick="() => confirm = Confirm.None">Cancel</button>
-    </div>
-}
-
-<p class="foot">Ensō · version 1.1 · @(Sync.User is null ? "Your data is stored only in this browser." : "Saved in this browser and your Google account.")</p>
+</SettingsPage>
 
 @code {
-    private enum Confirm { None, Sample, Erase, SignOut }
-
-    private static readonly (string Value, string Label)[] Themes =
-        [("system", "System"), ("light", "Light"), ("dark", "Dark")];
-
-    private Confirm confirm;
-    private bool busy;
-
     /// <summary>The phone's own alarms (Android app); null on the web.</summary>
     private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
 
-    private string? testAt;
+    private IAppAbout? About => Services.GetService(typeof(IAppAbout)) as IAppAbout;
+
+    private void Go(string page) => Nav.NavigateTo(page);
 
     /// <summary>How many reminders came today (rang, or should have): shown on the Reminder logs row.</summary>
     private int CameToday(IPhoneAlarms phone)
@@ -254,105 +135,14 @@ else
             .Count(r => r.State != ReminderState.NotYet);
     }
 
-    private void Test()
-    {
-        Phone?.Test(alarm: true);
-        testAt = AlarmText.Clock(TimeOnly.FromDateTime(DateTime.Now.AddMinutes(1)));
-    }
+    private string ThemeName => AppearanceSettings.Name(Store.Theme);
 
-    /// <summary>Not allowed yet: ask (once Android stops asking, open its settings). Allowed: open settings to turn it off.</summary>
-    private async Task NotificationsAsync()
-    {
-        if (Phone is not { } phone)
-            return;
-        if (phone.NotificationsAllowed || !await phone.AllowNotificationsAsync())
-            phone.OpenSettings(PhoneSetting.Notifications);
-    }
+    /// <summary>"AK" for Arun Kumar; empty without a name.</summary>
+    private string Initials => AccountSettings.InitialsOf(Store.Name);
 
-    private bool CanToggleReminders => Reminders.SignedIn
-        && Reminders.Status is ReminderStatus.On or ReminderStatus.Off or ReminderStatus.Failed;
+    private string SyncText => Sync.User is null ? "Not signed in · saved on this device" : AccountSettings.SyncText(Sync.State);
 
-    private string LastReminderText
-    {
-        get
-        {
-            if (Reminders.LastReceived is not { } at)
-                return "none yet";
-            var local = at.ToLocalTime();
-            var today = DateTime.Now.Date;
-            var day = local.Date == today ? "today" : local.Date == today.AddDays(-1) ? "yesterday" : local.ToString("d MMM", CultureInfo.InvariantCulture);
-            return $"{day}, {local.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
-        }
-    }
-
-    private bool ReminderProblem => Reminders.Status is ReminderStatus.Blocked or ReminderStatus.Failed;
-
-    private string ReminderNote => !Reminders.SignedIn
-        ? "Sign in with Google to get reminders. They're sent from your account, so the app can know what's done."
-        : Reminders.Status switch
-        {
-            ReminderStatus.On => "Set a time on any habit (Edit → Reminder). You only get it if the habit isn't done yet.",
-            ReminderStatus.Blocked => "Notifications are blocked for Ensō. Allow them in your browser's site settings, then try again.",
-            ReminderStatus.NeedsInstall => "On iPhone, add Ensō to your Home Screen first (Share → Add to Home Screen), then open it from there.",
-            ReminderStatus.Unsupported => "This browser can't show reminders. Try Chrome, Edge or the installed app.",
-            ReminderStatus.NotConfigured => "Reminders are being set up. They'll be ready in an update soon.",
-            ReminderStatus.Failed => "Couldn't turn reminders on. Check your connection and try again.",
-            _ => "Get a nudge at the time you choose for each habit.",
-        };
-
-    private bool testing, testOk;
-    private string? testMessage;
-
-    private async Task TestNotificationAsync()
-    {
-        testing = true;
-        testMessage = null;
-        var result = await Reminders.TestAsync();
-        testing = false;
-        testOk = result == "shown";
-        testMessage = testOk
-            ? "Sent. If you don't see it, allow notifications for Ensō in your phone's settings (Apps → Ensō → Notifications)."
-            : $"Couldn't show it: {result}";
-    }
-
-    private async Task ToggleRemindersAsync(ChangeEventArgs e)
-    {
-        busy = true;
-        try
-        {
-            if (e.Value is true)
-                await Reminders.TurnOnAsync();
-            else
-                await Reminders.TurnOffAsync();
-        }
-        finally { busy = false; }
-    }
-    private string? restoreMessage;
-
-    private string ConfirmText => confirm switch
-    {
-        Confirm.Sample => "Replace your habits with six sample habits and five months of history?",
-        Confirm.SignOut => "Sign out? Your habits stay safe in your Google account and are removed from this device.",
-        _ when Sync.User is not null => "Erase every habit and check-in, here and in your Google account? This can't be undone.",
-        _ => "Erase every habit and check-in on this device? This can't be undone.",
-    };
-
-    private string StateText => Sync.State switch
-    {
-        SyncState.Connecting => "Connecting…",
-        SyncState.Saving => "Saving…",
-        SyncState.Offline => "Offline · changes will sync later",
-        _ => "Synced to your Google account",
-    };
-
-    private string StateClass => Sync.State switch
-    {
-        SyncState.Synced => "ok",
-        SyncState.Offline => "off",
-        _ => "busy",
-    };
-
-    private string Initial => (Store.Name ?? " ").Trim()[..1].ToUpperInvariant();
+    private string SyncDot => AccountSettings.SyncDot(Sync.State);
 
     protected override void OnInitialized()
     {
@@ -362,37 +152,6 @@ else
         if (Phone is { } phone)
             phone.Changed += OnChanged;
         _ = Reminders.RefreshAsync();
-    }
-
-    private async Task RestoreAsync(InputFileChangeEventArgs e)
-    {
-        try
-        {
-            await using var stream = e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            using var reader = new StreamReader(stream);
-            var ok = await Store.RestoreAsync(await reader.ReadToEndAsync());
-            restoreMessage = ok ? $"Restored from {e.File.Name}." : "That file isn't an Ensō backup.";
-        }
-        catch (IOException)
-        {
-            restoreMessage = "That file is too large to be an Ensō backup.";
-        }
-    }
-
-    private async Task RunConfirmedAsync()
-    {
-        if (confirm == Confirm.Sample)
-            await Store.LoadSampleAsync();
-        else if (confirm == Confirm.Erase)
-            await Store.ClearAllAsync();
-        else if (confirm == Confirm.SignOut)
-        {
-            confirm = Confirm.None;
-            await Sync.SignOutAsync();
-            Nav.NavigateTo("welcome", replace: true);
-            return;
-        }
-        confirm = Confirm.None;
     }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);

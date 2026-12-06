@@ -1,0 +1,117 @@
+@page "/settings/data"
+@layout BareLayout
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+@inject HabitStore Store
+@inject CloudSync Sync
+
+<PageTitle>Backup and data · Ensō</PageTitle>
+
+<SettingsPage Title="Backup and data">
+    <p class="gt">Backup</p>
+    <div class="group">
+        <button type="button" class="it backup" @onclick="Store.DownloadBackupAsync">
+            <span class="it-left"><span class="ic"><Icon Name="download" Size="17" /></span>
+                <span class="it-text"><span>Download backup</span><span class="it-sub">Saves all habits and history to a file</span></span></span>
+            <span class="chev">›</span>
+        </button>
+        <label class="it restore">
+            <span class="it-left"><span class="ic"><Icon Name="upload" Size="17" /></span>
+                <span class="it-text"><span>Restore from backup</span><span class="it-sub">Imports habits from a backup file</span></span></span>
+            <span class="chev">›</span>
+            <InputFile OnChange="RestoreAsync" accept=".json,application/json" class="hidden-file" />
+        </label>
+        <button type="button" class="it csv" @onclick="Store.DownloadCsvAsync">
+            <span class="it-left"><span class="ic"><Icon Name="table" Size="17" /></span>
+                <span class="it-text"><span>Export as CSV</span><span class="it-sub">Check-in history as a spreadsheet</span></span></span>
+            <span class="chev">›</span>
+        </button>
+    </div>
+    @if (restoreMessage is { } msg)
+    {
+        <p class="note strong" role="status">@msg</p>
+    }
+
+    @if (Sync.User is null)
+    {
+        @* samples are for exploring without an account; they never sync *@
+        <p class="gt">Sample data</p>
+        <div class="group">
+            <button type="button" class="it sample" @onclick="() => confirm = Confirm.Sample">
+                <span class="it-left"><span class="ic"><Icon Name="sparkles" Size="17" /></span>
+                    <span class="it-text"><span>Load sample habits</span><span class="it-sub">Explore Ensō with example habits</span></span></span>
+                <span class="chev">›</span>
+            </button>
+        </div>
+    }
+
+    <p class="gt">Reset</p>
+    <div class="group">
+        <button type="button" class="it danger" @onclick="() => confirm = Confirm.Erase">
+            <span class="it-left"><span class="ic"><Icon Name="trash" Size="17" /></span>
+                <span class="it-text"><span>Erase all data</span><span class="it-sub">Permanently deletes all habits and history</span></span></span>
+            <span class="chev">›</span>
+        </button>
+    </div>
+
+    @if (confirm != Confirm.None)
+    {
+        <div class="confirm" role="alertdialog" aria-label="Confirm">
+            <p>@ConfirmText</p>
+            <button type="button" class="btn btn-dark confirm-yes" @onclick="RunConfirmedAsync">@(confirm == Confirm.Sample ? "Load samples" : "Erase everything")</button>
+            <button type="button" class="btn btn-plain" @onclick="() => confirm = Confirm.None">Cancel</button>
+        </div>
+    }
+</SettingsPage>
+
+@code {
+    private enum Confirm { None, Sample, Erase }
+
+    private Confirm confirm;
+    private string? restoreMessage;
+
+    private string ConfirmText => confirm switch
+    {
+        Confirm.Sample => "Replace your habits with six sample habits and five months of history?",
+        _ when Sync.User is not null => "Erase every habit and check-in, here and in your Google account? This can't be undone.",
+        _ => "Erase every habit and check-in on this device? This can't be undone.",
+    };
+
+    private async Task RestoreAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            await using var stream = e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var reader = new StreamReader(stream);
+            var ok = await Store.RestoreAsync(await reader.ReadToEndAsync());
+            restoreMessage = ok ? $"Restored from {e.File.Name}." : "That file isn't an Ensō backup.";
+        }
+        catch (IOException)
+        {
+            restoreMessage = "That file is too large to be an Ensō backup.";
+        }
+    }
+
+    private async Task RunConfirmedAsync()
+    {
+        if (confirm == Confirm.Sample)
+            await Store.LoadSampleAsync();
+        else if (confirm == Confirm.Erase)
+            await Store.ClearAllAsync();
+        confirm = Confirm.None;
+    }
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        Sync.Changed += OnChanged;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Sync.Changed -= OnChanged;
+    }
+}

@@ -17,6 +17,8 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public bool OverAppsAllowed { get; set; } = true;
     public bool BatteryAllowed { get; set; } = true;
     public bool NeedsAutostart { get; set; }
+    public bool HasLockScreenSwitch { get; set; }
+    public bool? LockScreenAllowed { get; set; }
     public int Asked { get; private set; }
     public List<PhoneSetting> Opened { get; } = [];
 
@@ -254,50 +256,76 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_shows_the_phones_permissions_and_each_row_opens_its_setting()
+    public void Permissions_use_androids_names_and_each_row_opens_its_setting()
     {
         phone.NotificationsAllowed = false;
         phone.OverAppsAllowed = false;
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>();
 
-        Assert.Contains("Allow", cut.Find(".phone-notify").TextContent);
-        Assert.Contains("On", cut.Find(".phone-fullscreen").TextContent);
-        Assert.Contains("Allow", cut.Find(".phone-overapps").TextContent);
+        Assert.Equal(["Required", "Alarm screen", "Test"], cut.FindAll(".gt").Select(e => e.TextContent));
+        Assert.Contains("Notifications", cut.Find(".perm-notifications").TextContent);
+        Assert.Equal("Allow", cut.Find(".perm-notifications .pill").TextContent);
+        Assert.Contains("Allowed", cut.Find(".perm-fullscreen").TextContent);
+        Assert.Contains("Display over other apps", cut.Find(".perm-overapps").TextContent);
+        Assert.Contains("Unrestricted battery", cut.Find(".perm-battery").TextContent);
+        Assert.Contains("Alarms and reminders", cut.Find(".perm-exactalarms").TextContent);
+        Assert.Equal("3 of 5 allowed", cut.Find(".sum-title").TextContent);
         Assert.DoesNotContain("Habit reminders", cut.Markup);
 
-        // turned on in the phone's settings, then back to the app
+        // allowed in the phone's settings, then back to the app
         phone.NotificationsAllowed = true;
         phone.Change();
-        cut.WaitForAssertion(() => Assert.Contains("On", cut.Find(".phone-notify").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("4 of 5 allowed", cut.Find(".sum-title").TextContent));
 
         // allowed rows still open the phone's setting, to turn it off
-        cut.Find(".phone-notify").Click();
-        cut.Find(".phone-fullscreen").Click();
+        cut.Find(".perm-notifications").Click();
+        cut.Find(".perm-fullscreen").Click();
         Assert.Equal([PhoneSetting.Notifications, PhoneSetting.FullScreen], phone.Opened);
     }
 
     [Fact]
-    public void Settings_asks_for_no_battery_limits_and_on_Xiaomi_for_Autostart()
+    public void Settings_says_permissions_are_required_and_Give_access_opens_them()
     {
         phone.BatteryAllowed = false;
+        phone.State = new(null, null, null, false); // exact alarms off too
         var cut = Render<Settings>();
 
-        Assert.Contains("Allow", cut.Find(".phone-battery").TextContent);
-        Assert.Empty(cut.FindAll(".phone-autostart"));
-        Assert.Empty(cut.FindAll(".phone-xiaomi"));
-        cut.Find(".phone-battery").Click();
+        Assert.Contains("2 permissions required", cut.Find(".access-row").TextContent);
+        Assert.Contains("Give access", cut.Find(".access-row").TextContent);
+        Assert.Contains("2 required", cut.Find(".phone-permissions").TextContent);
+        cut.Find(".access-row").Click();
+        Assert.EndsWith("/settings/permissions", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
 
-        // Xiaomi stops an app swiped away in Recent apps: it needs Autostart, and the app locked there
-        phone.NeedsAutostart = true;
         phone.BatteryAllowed = true;
+        phone.State = new(null, null, null, true);
         phone.Change();
-        cut.WaitForAssertion(() => Assert.Contains("On", cut.Find(".phone-battery").TextContent));
-        Assert.Contains("tap the lock", cut.Find(".phone-xiaomi").TextContent);
-        cut.Find(".phone-autostart").Click();
-        // and Xiaomi's own lock screen and pop-up switches, or a locked phone shows only a notification
-        Assert.Contains("Show on Lock screen", cut.Find(".phone-xiaomi").TextContent);
-        cut.Find(".phone-lockscreen").Click();
-        Assert.Equal([PhoneSetting.Battery, PhoneSetting.Autostart, PhoneSetting.LockScreen], phone.Opened);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".access-row")));
+        Assert.Contains("All allowed", cut.Find(".phone-permissions").TextContent);
+    }
+
+    [Fact]
+    public void Phones_with_auto_start_and_a_lock_screen_switch_list_them_and_how_to_lock_Enso()
+    {
+        var cut = Render<PermissionsSettings>();
+        Assert.Empty(cut.FindAll(".perm-autostart"));
+        Assert.Empty(cut.FindAll(".perm-lockscreen"));
+        Assert.Empty(cut.FindAll(".perm-recents"));
+
+        phone.NeedsAutostart = true;
+        phone.HasLockScreenSwitch = true;
+        phone.LockScreenAllowed = false;
+        phone.Change();
+        cut.WaitForAssertion(() => Assert.Contains("Show on lock screen", cut.Find(".perm-lockscreen").TextContent));
+        Assert.Equal("Allow", cut.Find(".perm-lockscreen .pill").TextContent);
+        Assert.Contains("Review", cut.Find(".perm-autostart").TextContent); // Android doesn't tell apps
+        Assert.Equal("5 of 6 allowed", cut.Find(".sum-title").TextContent);
+        Assert.Contains("Background", cut.FindAll(".gt").Select(e => e.TextContent));
+
+        cut.Find(".perm-recents").Click();
+        Assert.Contains("tap the lock icon", cut.Find(".how-to").TextContent);
+        cut.Find(".perm-autostart").Click();
+        cut.Find(".perm-lockscreen").Click();
+        Assert.Equal([PhoneSetting.Autostart, PhoneSetting.LockScreen], phone.Opened);
     }
 
     [Fact]
@@ -315,15 +343,14 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_shows_the_next_reminder_a_problem_and_can_test()
+    public void Permissions_show_the_next_reminder_a_problem_and_can_test()
     {
         phone.State = new("Read · today 18:55", "Walk, shown · 6 Dec 12:42", "Saved reminders didn't have Cycle (6 Dec 12:45)", false);
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>();
 
         Assert.Contains("Read · today 18:55", cut.Find(".phone-next").TextContent);
-        Assert.Empty(cut.FindAll(".phone-last")); // the reminder history shows what went off
         Assert.Contains("didn't have Cycle", cut.Find(".phone-problem").TextContent);
-        Assert.Contains("a few minutes late", cut.Markup);
+        Assert.Equal("Allow", cut.Find(".perm-exactalarms .pill").TextContent); // exact alarms are off
 
         cut.Find(".phone-test").Click();
         Assert.Equal([true], phone.Tests);

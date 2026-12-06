@@ -274,15 +274,21 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
         step("Opened again skips the welcome", found == "Today", xml)
 
+        # Settings → Appearance: Light, then Dark, then back to Settings
         tap("Settings", xml)
         found, xml = wait_for("Appearance", "Something went wrong", seconds=20)
         if found == "Appearance":
+            tap("Appearance", xml)
+            found, xml = wait_for("System matches", "Something went wrong", seconds=15)
+        if found == "System matches":
             tap("Light", xml)
             time.sleep(2)
             tap("Dark")
             time.sleep(2)
             xml = screen()
-        step("Settings: switch theme to Light and Dark", found == "Appearance", xml)
+        step("Settings → Appearance: switch theme to Light and Dark", found == "System matches", xml)
+        back()
+        wait_for("Badges and levels", seconds=15)
 
         # Settings → Badges and levels, then the phone's back button returns to Settings
         tap("Settings")
@@ -351,12 +357,14 @@ if found in ("Use without an account", "Continue with Google"):
             tap("Add habit", xml)
             wait_for("Today", seconds=15)
             tap("Settings")
-            found, xml = wait_for("Next", "Something went wrong", seconds=20)
+            found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
+            tap("Permissions", xml)
+            found, xml = wait_for("Next reminder", "Something went wrong", seconds=20)
             shown = texts(xml)
-            nxt = next((shown[i + 1] for i, t in enumerate(shown) if t == "Next" and i + 1 < len(shown)), "(no Next row)")
+            nxt = next((shown[i + 1] for i, t in enumerate(shown) if t == "Next reminder" and i + 1 < len(shown)), "(no Next row)")
             alarms = [line.strip() for line in adb("shell", "dumpsys", "alarm").splitlines() if PKG in line][:8]
-            problem = next((t for t in shown if t.startswith("Last problem")), "")
-            step("A habit's reminder is set on the phone", found == "Next" and nxt.startswith("Read"), xml,
+            problem = next((t for t in shown if "Last problem" in t), "")
+            step("A habit's reminder is set on the phone", found == "Next reminder" and nxt.startswith("Read"), xml,
                  f"Clock: {clock_set}. Edit said: {help_text}. Settings Next: {nxt}. {problem} "
                  f"Android alarms: {' / '.join(alarms) or '(none)'}")
 
@@ -400,10 +408,14 @@ if found in ("Use without an account", "Continue with Google"):
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             found, xml = wait_for("Today", "Something went wrong", seconds=30)
             tap("Settings", xml)
-            found, xml = wait_for("Next", "Something went wrong", seconds=20)
-            problem = next((t for t in texts(xml) if t.startswith("Last problem")), "(no problem shown)")
-            step("A reminder the phone dropped (force stop) is named in Settings", "didn't ring" in problem, xml,
+            found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
+            tap("Permissions", xml)
+            found, xml = wait_for("Next reminder", "Something went wrong", seconds=20)
+            problem = next((t for t in texts(xml) if "Last problem" in t), "(no problem shown)")
+            step("A reminder the phone dropped (force stop) is named in Settings → Permissions", "didn't ring" in problem, xml,
                  f"Alarms left after the force stop: {len(left)}. {problem}.")
+            back()
+            found, xml = wait_for("Reminder logs", "Something went wrong", seconds=15)
 
             # Settings → Reminder logs: the day's list, and the technical log at the end, opened by a tap
             tap("Reminder logs", xml)
@@ -416,7 +428,7 @@ if found in ("Use without an account", "Continue with Google"):
             step("Reminder logs lists the missed one and opens the technical log", listed and bool(log), xml,
                  f"Listed as didn't ring: {listed}. Log{'' if opened_log else ' (not opened)'}: {' // '.join(log) or '(none)'}")
             back()
-            wait_for("Next", "Appearance", seconds=15)
+            wait_for("Appearance", seconds=15)
             back()
             wait_for("Today", seconds=15)
 
@@ -433,8 +445,10 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "Something went wrong", seconds=30)
         tap("Settings", xml)
-        wait_for("Appearance", "Something went wrong", seconds=20)
-        tested = tap("Test: ring")
+        found, xml = wait_for("Permissions", "Something went wrong", seconds=20)
+        tap("Permissions", xml)
+        found, xml = wait_for("Send a test alarm", "Something went wrong", seconds=20)
+        tested = tap("Send a test alarm", xml)
         time.sleep(2)
         adb("shell", "input", "keyevent", "3")  # home
         time.sleep(2)

@@ -38,6 +38,9 @@ public static class MauiProgram
         builder.Services.AddScoped<Reminders>();
         // new versions come from GitHub Releases (no app store): the Update notice installs them in place
         builder.Services.AddSingleton(new AppUpdates(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }));
+        // Settings → About: version, what's new, check for updates
+        builder.Services.AddSingleton<AppAbout>();
+        builder.Services.AddSingleton<IAppAbout>(services => services.GetRequiredService<AppAbout>());
 
         return builder.Build();
     }

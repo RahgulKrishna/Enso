@@ -232,17 +232,16 @@ public class SettingsAccountTests : AppTestContext
     [Fact]
     public void Signed_out_shows_sign_in()
     {
-        var cut = Render<Settings>();
-
-        Assert.Contains("Sign in with Google", cut.Markup);
-        Assert.Contains("Your data is stored only in this browser.", cut.Markup);
+        Assert.Contains("Sign in with Google", Render<AccountSettings>().Markup);
+        Assert.Contains("Not signed in", Render<Settings>().Find(".profile").TextContent);
+        Assert.Contains("Your habits are stored only in this browser.", Render<AboutSettings>().Markup);
     }
 
     [Fact]
     public async Task Signed_in_shows_email_status_and_sign_out()
     {
         await Sync.SignInAsync();
-        var cut = Render<Settings>();
+        var cut = Render<AccountSettings>();
 
         Assert.Contains("r@example.com", cut.Markup);
         Assert.Contains("Synced to your Google account", cut.Markup);
@@ -291,7 +290,7 @@ public class SampleDataSyncTests : AppTestContext
     {
         await Sync.SignInAsync();
 
-        var cut = Render<Settings>();
+        var cut = Render<DataSettings>();
 
         Assert.DoesNotContain("Load sample habits", cut.Markup);
     }

@@ -2,6 +2,7 @@
 @using SmallSteps.UI.Services
 @implements IDisposable
 @inject AppUpdates Updates
+@inject AppAbout About
 
 @* Offers a newer Ensō from GitHub Releases in the update sheet; Update downloads it and opens Android's installer. *@
 @if (release is not null && release.Code != closedCode)
@@ -16,6 +17,23 @@
     private int percent;
     private string? downloaded;
     private int closedCode; // closed for now: shown again when the app starts next time or a newer one comes out
+
+    protected override void OnInitialized() => About.Found += Offer;
+
+    /// <summary>Settings → About → Check for updates found a newer version: show it, even if closed before.</summary>
+    private void Offer(AppRelease newer) => InvokeAsync(() =>
+    {
+        if (stage == UpdateStage.Downloading)
+            return;
+        closedCode = 0;
+        if (newer.Code != release?.Code)
+        {
+            release = newer;
+            stage = UpdateStage.Ready;
+            downloaded = null;
+        }
+        StateHasChanged();
+    });
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -95,6 +113,7 @@
 
     public void Dispose()
     {
+        About.Found -= Offer;
         stop.Cancel();
         stop.Dispose();
     }

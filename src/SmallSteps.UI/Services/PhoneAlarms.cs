@@ -28,10 +28,17 @@ public interface IPhoneAlarms
     bool BatteryAllowed { get; }
 
     /// <summary>
-    /// A Xiaomi (Redmi, POCO) phone: when Ensō is swiped away in Recent apps it stops the app completely, and Android
-    /// then drops its reminders, unless Autostart is on (and the app is locked in Recent apps).
+    /// The phone maker adds an Auto-start list (Xiaomi, Oppo, Realme, OnePlus, Vivo, Huawei, Honor): clearing Ensō
+    /// from Recent apps stops it completely, and Android then drops its reminders, unless Auto-start is on (and the
+    /// app is locked in Recent apps). Android doesn't tell apps whether it's on.
     /// </summary>
     bool NeedsAutostart { get; }
+
+    /// <summary>The phone has its own "Show on lock screen" switch for apps (Xiaomi): off, an alarm on a locked phone is only a notification.</summary>
+    bool HasLockScreenSwitch { get; }
+
+    /// <summary>That switch (and its "pop-up windows" partner) is on; null when the phone has none or doesn't say.</summary>
+    bool? LockScreenAllowed { get; }
 
     /// <summary>Opens the phone's own settings page for one of these permissions.</summary>
     void OpenSettings(PhoneSetting setting);
@@ -82,7 +89,8 @@ public sealed record PhoneAlarmStatus(string? Next, string? Last, string? Proble
 /// <see cref="LockScreen"/>: Xiaomi's own "Show on Lock screen" and "Display pop-up windows while running in the
 /// background" (both off at first): without them a locked phone shows only a notification for an alarm.
 /// </summary>
-public enum PhoneSetting { Notifications, FullScreen, OverApps, Battery, Autostart, LockScreen }
+/// <see cref="ExactAlarms"/>: Android's "Alarms and reminders" (Android 12+), so a reminder rings on the minute.
+public enum PhoneSetting { Notifications, FullScreen, OverApps, Battery, Autostart, LockScreen, ExactAlarms }
 
 /// <summary>An alarm the user opened. <paramref name="Will"/>: they already tapped "I will" in the notification.</summary>
 public sealed record AlarmOpened(string HabitId, bool Will = false);

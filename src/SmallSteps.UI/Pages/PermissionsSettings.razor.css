@@ -1,0 +1,54 @@
+/* "4 of 6 allowed": a bar per permission, white when allowed. */
+.group.summary { padding: 14px 16px; }
+
+.sum-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.bars {
+    display: flex;
+    gap: 4px;
+    margin: 10px 0 9px;
+}
+
+.bars span {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--fill-2);
+}
+
+.bars span.on { background: var(--text); }
+
+.sum-text {
+    margin: 0;
+    font-size: 13px;
+    color: var(--sub);
+}
+
+.problem {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: -12px 4px 22px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+}
+
+.problem .mk {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex: none;
+    margin-top: 1px;
+}

@@ -1,0 +1,225 @@
+@page "/settings/permissions"
+@layout BareLayout
+@using System.Globalization
+@implements IDisposable
+@inject Reminders Reminders
+@inject IServiceProvider Services
+
+<PageTitle>@(Phone is null ? "Notifications" : "Permissions") · Ensō</PageTitle>
+
+@if (Phone is { } phone)
+{
+    var status = phone.Status();
+    var list = PhonePermissions.For(phone, status.Exact);
+    var known = PhonePermissions.Known(list);
+    var allowed = list.Count(p => p.Allowed == true);
+    <SettingsPage Title="Permissions">
+        @* how far along: one bar per permission the phone reports on *@
+        <div class="group summary">
+            <p class="sum-title">@allowed of @known allowed</p>
+            <div class="bars" aria-hidden="true">
+                @* filled from the left, like a progress bar *@
+                @foreach (var p in list.Where(p => p.Allowed is not null).OrderByDescending(p => p.Allowed == true))
+                {
+                    <span class="@(p.Allowed == true ? "on" : "")"></span>
+                }
+            </div>
+            <p class="sum-text">@(allowed == known ? "Everything reminders need is allowed." : "Allow the rest so every reminder rings on time.")</p>
+        </div>
+        @if (status.Problem is { } problem)
+        {
+            <p class="problem phone-problem" role="status"><span class="mk" aria-hidden="true">!</span>Last problem: @problem</p>
+        }
+
+        @foreach (var group in list.GroupBy(p => p.Group))
+        {
+            <p class="gt">@group.Key</p>
+            <div class="group">
+                @foreach (var p in group)
+                {
+                    <button type="button" class="it perm perm-@p.Setting.ToString().ToLowerInvariant()" @onclick="() => OpenAsync(phone, p.Setting)">
+                        <span class="it-text">
+                            <span>@p.Title</span>
+                            <span class="it-sub">@p.Detail</span>
+                        </span>
+                        <span class="it-right">
+                            @switch (p.Allowed)
+                            {
+                                case true:
+                                    <span class="val">Allowed</span>
+                                    break;
+                                case false:
+                                    <span class="pill">Allow</span>
+                                    break;
+                                default:
+                                    <span class="val">Review</span><span class="chev">›</span>
+                                    break;
+                            }
+                        </span>
+                    </button>
+                }
+                @if (group.Key == PhonePermissions.Background)
+                {
+                    <button type="button" class="it perm-recents" aria-expanded="@(howTo ? "true" : "false")" @onclick="() => howTo = !howTo">
+                        <span class="it-text">
+                            <span>Lock in recent apps</span>
+                            <span class="it-sub">Keeps Ensō running when you clear recent apps</span>
+                        </span>
+                        <span class="it-right"><span class="val">How to</span><span class="chev @(howTo ? "down" : "")">›</span></span>
+                    </button>
+                }
+            </div>
+            @if (group.Key == PhonePermissions.AlarmScreen && phone.HasLockScreenSwitch)
+            {
+                <p class="note">Show on lock screen opens the phone's permission page for Ensō. Turn on "Show on Lock screen" and "Display pop-up windows while running in the background".</p>
+            }
+            @if (group.Key == PhonePermissions.Background && howTo)
+            {
+                <p class="note strong how-to">Open recent apps, press and hold Ensō, then tap the lock icon. Clearing recent apps then leaves Ensō running.</p>
+            }
+        }
+
+        <p class="gt">Test</p>
+        <div class="group">
+            <div class="it muted phone-next"><span class="it-left">Next reminder</span><span class="val">@(status.Next ?? "None set")</span></div>
+            <button type="button" class="it phone-test" @onclick="() => Test(phone)">
+                <span class="it-text">
+                    <span>Send a test alarm</span>
+                    <span class="it-sub">Rings in 1 minute</span>
+                </span>
+                <span class="chev">›</span>
+            </button>
+        </div>
+        @if (testAt is not null)
+        {
+            <p class="note strong" role="status">Rings at @testAt. Lock the phone or open another app, and wait.</p>
+        }
+    </SettingsPage>
+}
+else
+{
+    @* the web app: reminders come as web push from the user's account *@
+    <SettingsPage Title="Notifications">
+        <div class="group">
+            <label class="it toggle-row @(CanToggleReminders ? "" : "off")">
+                <span class="it-left"><span class="ic"><Icon Name="bell" Size="17" /></span>Habit reminders</span>
+                <input type="checkbox" class="switch" @key="Reminders.Status" checked="@(Reminders.Status == ReminderStatus.On)" disabled="@(!CanToggleReminders || busy)"
+                       @onchange="ToggleRemindersAsync" />
+            </label>
+            @if (Reminders.Status == ReminderStatus.On)
+            {
+                <button type="button" class="it test-notify" @onclick="TestNotificationAsync" disabled="@testing">
+                    <span class="it-left"><span class="ic"><Icon Name="bell" Size="17" /></span>@(testing ? "Sending…" : "Send a test notification")</span><span class="chev">›</span>
+                </button>
+                <div class="it muted last-reminder">
+                    <span class="it-left">Last reminder here</span><span class="val">@LastReminderText</span>
+                </div>
+            }
+        </div>
+        @if (testMessage is not null)
+        {
+            <p class="note @(testOk ? "" : "strong")" role="status">@testMessage</p>
+        }
+        <p class="note @(ReminderProblem ? "strong" : "")">@ReminderNote</p>
+    </SettingsPage>
+}
+
+@code {
+    /// <summary>The phone's own alarms (Android app); null on the web.</summary>
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private string? testAt;
+    private bool howTo;
+
+    /// <summary>Notifications not allowed yet: Android asks first (once it stops asking, its settings open). Others: the phone's page.</summary>
+    private static async Task OpenAsync(IPhoneAlarms phone, PhoneSetting setting)
+    {
+        if (setting == PhoneSetting.Notifications && !phone.NotificationsAllowed && await phone.AllowNotificationsAsync())
+            return;
+        phone.OpenSettings(setting);
+    }
+
+    private void Test(IPhoneAlarms phone)
+    {
+        phone.Test(alarm: true);
+        testAt = AlarmText.Clock(TimeOnly.FromDateTime(DateTime.Now.AddMinutes(1)));
+    }
+
+    // ---------- web reminders ----------
+
+    private bool busy, testing, testOk;
+    private string? testMessage;
+
+    private bool CanToggleReminders => Reminders.SignedIn
+        && Reminders.Status is ReminderStatus.On or ReminderStatus.Off or ReminderStatus.Failed;
+
+    private string LastReminderText
+    {
+        get
+        {
+            if (Reminders.LastReceived is not { } at)
+                return "none yet";
+            var local = at.ToLocalTime();
+            var today = DateTime.Now.Date;
+            var day = local.Date == today ? "today" : local.Date == today.AddDays(-1) ? "yesterday" : local.ToString("d MMM", CultureInfo.InvariantCulture);
+            return $"{day}, {local.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
+        }
+    }
+
+    private bool ReminderProblem => Reminders.Status is ReminderStatus.Blocked or ReminderStatus.Failed;
+
+    private string ReminderNote => !Reminders.SignedIn
+        ? "Sign in with Google to get reminders. They're sent from your account, so the app can know what's done."
+        : Reminders.Status switch
+        {
+            ReminderStatus.On => "Set a time on any habit (Edit → Reminder). You only get it if the habit isn't done yet.",
+            ReminderStatus.Blocked => "Notifications are blocked for Ensō. Allow them in your browser's site settings, then try again.",
+            ReminderStatus.NeedsInstall => "On iPhone, add Ensō to your Home Screen first (Share → Add to Home Screen), then open it from there.",
+            ReminderStatus.Unsupported => "This browser can't show reminders. Try Chrome, Edge or the installed app.",
+            ReminderStatus.NotConfigured => "Reminders are being set up. They'll be ready in an update soon.",
+            ReminderStatus.Failed => "Couldn't turn reminders on. Check your connection and try again.",
+            _ => "Get a reminder at the time you choose for each habit.",
+        };
+
+    private async Task TestNotificationAsync()
+    {
+        testing = true;
+        testMessage = null;
+        var result = await Reminders.TestAsync();
+        testing = false;
+        testOk = result == "shown";
+        testMessage = testOk
+            ? "Sent. If you don't see it, allow notifications for Ensō in your phone's settings (Apps → Ensō → Notifications)."
+            : $"Couldn't show it: {result}";
+    }
+
+    private async Task ToggleRemindersAsync(ChangeEventArgs e)
+    {
+        busy = true;
+        try
+        {
+            if (e.Value is true)
+                await Reminders.TurnOnAsync();
+            else
+                await Reminders.TurnOffAsync();
+        }
+        finally { busy = false; }
+    }
+
+    protected override void OnInitialized()
+    {
+        Reminders.Changed += OnChanged;
+        if (Phone is { } phone)
+            phone.Changed += OnChanged;
+        _ = Reminders.RefreshAsync();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Reminders.Changed -= OnChanged;
+        if (Phone is { } phone)
+            phone.Changed -= OnChanged;
+    }
+}

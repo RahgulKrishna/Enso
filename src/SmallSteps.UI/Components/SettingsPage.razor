@@ -1,0 +1,30 @@
+@inject IJSRuntime JS
+@* The frame of Settings and each of its pages: the title (and "‹ Settings" on a page), then groups of rows.
+   The row styles in SettingsPage.razor.css apply to everything inside. *@
+<div class="sp">
+    @if (Root)
+    {
+        <h1 class="large-title page-top">@Title</h1>
+    }
+    else
+    {
+        <nav class="nav">
+            <button type="button" class="nav-link back" @onclick="BackAsync"><Icon Name="chevron-left" Size="20" Stroke="2" /> Settings</button>
+        </nav>
+        <h1 class="large-title">@Title</h1>
+    }
+    <div class="sp-body">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The Settings tab itself (no way back, the tab bar is there).</summary>
+    [Parameter] public bool Root { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+}

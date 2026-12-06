@@ -1,0 +1,31 @@
+@page "/settings/week"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+
+<PageTitle>Week starts on · Ensō</PageTitle>
+
+<SettingsPage Title="Week starts on">
+    <div class="group" role="radiogroup" aria-label="Week starts on">
+        @foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Sunday })
+        {
+            var on = Store.WeekStart == day;
+            <button type="button" role="radio" class="it" aria-checked="@(on ? "true" : "false")" @onclick="() => Store.SetWeekStartAsync(day)">
+                <span class="it-left">@day</span>
+                @if (on)
+                {
+                    <Icon Name="check" Size="18" Stroke="2.5" />
+                }
+            </button>
+        }
+    </div>
+    <p class="note">Applies to weekly views and summaries.</p>
+</SettingsPage>
+
+@code {
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

@@ -25,5 +25,10 @@ builder.Services.AddSingleton(new FirebaseSettings(
 builder.Services.AddSingleton<ICloud, JsCloud>();
 builder.Services.AddSingleton<CloudSync>();
 builder.Services.AddSingleton<Reminders>();
+#if DEBUG
+// /dev/phone: a pretend Android phone, to see the phone's pages in the browser (null, so absent, until turned on)
+builder.Services.AddTransient<IPhoneAlarms>(_ => SmallSteps.Web.Dev.DevPhone.On ? SmallSteps.Web.Dev.DevPhone.Alarms : null!);
+builder.Services.AddTransient<IAppAbout>(_ => SmallSteps.Web.Dev.DevPhone.On ? SmallSteps.Web.Dev.DevPhone.About : null!);
+#endif
 
 await builder.Build().RunAsync();

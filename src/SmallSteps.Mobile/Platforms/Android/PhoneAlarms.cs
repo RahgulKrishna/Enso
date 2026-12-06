@@ -328,7 +328,24 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     public bool BatteryAllowed =>
         ((PowerManager?)Ctx.GetSystemService(Context.PowerService))?.IsIgnoringBatteryOptimizations(Ctx.PackageName) == true;
 
-    public bool NeedsAutostart => IsXiaomi;
+    /// <summary>Phone makers with their own Auto-start list.</summary>
+    private static readonly string[] AutostartMakers = ["xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "vivo", "iqoo", "huawei", "honor"];
+
+    public bool NeedsAutostart =>
+        new[] { Build.Manufacturer, Build.Brand }.Any(s => s is not null && AutostartMakers.Any(m => s.Contains(m, StringComparison.OrdinalIgnoreCase)));
+
+    public bool HasLockScreenSwitch => IsXiaomi;
+
+    public bool? LockScreenAllowed
+    {
+        get
+        {
+            if (!IsXiaomi)
+                return null;
+            var both = new[] { MiuiOp(MiuiShowWhenLocked), MiuiOp(MiuiBackgroundStart) };
+            return both.Contains("OFF") ? false : both.All(s => s == "on") ? true : null;
+        }
+    }
 
     public bool NotificationsAllowed => NotificationManagerCompat.From(Ctx).AreNotificationsEnabled();
 
@@ -372,10 +389,21 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                     .SetClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.AppPermissionsEditorActivity")
                     .PutExtra("extra_pkgname", Ctx.PackageName),
             },
+            PhoneSetting.ExactAlarms when OperatingSystem.IsAndroidVersionAtLeast(31) =>
+                new[] { new Intent(Android.Provider.Settings.ActionRequestScheduleExactAlarm, package) },
+            // each maker keeps its Auto-start list somewhere else: the first that opens wins
             PhoneSetting.Autostart => new[]
             {
-                new Intent().SetComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
-            },
+                ("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                ("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+                ("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
+                ("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+                ("com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
+                ("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+                ("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),
+                ("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                ("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+            }.Select(c => new Intent().SetComponent(new ComponentName(c.Item1, c.Item2))).ToArray(),
             _ => new[]
             {
                 new Intent(Android.Provider.Settings.ActionAppNotificationSettings).PutExtra(Android.Provider.Settings.ExtraAppPackage, Ctx.PackageName),

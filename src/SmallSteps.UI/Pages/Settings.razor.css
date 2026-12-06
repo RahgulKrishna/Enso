@@ -1,258 +1,44 @@
-.profile {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 18px 0 24px;
-}
+/* The Settings tab: the rows come from SettingsPage; only the profile and the permission card are its own. */
+.group > .it.profile { min-height: 72px; }
 
 .avatar {
-    width: 54px;
-    height: 54px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: var(--text);
     color: var(--bg);
     display: grid;
     place-items: center;
-}
-
-.pname {
     font-size: 17px;
     font-weight: 600;
-}
-
-.gt {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--sub);
-    margin: 0 0 8px 4px;
-}
-
-.seg {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    background: var(--fill);
-    border-radius: 10px;
-    padding: 3px;
-    margin-bottom: 22px;
-}
-
-.seg.two {
-    grid-template-columns: 1fr 1fr;
-}
-
-.seg button {
-    height: 34px;
-    border: none;
-    background: transparent;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--sub);
-    cursor: pointer;
-}
-
-.seg button.on {
-    background: var(--bg);
-    color: var(--text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
-}
-
-.group {
-    background: var(--fill);
-    border-radius: var(--radius);
-    margin-bottom: 22px;
+    flex: none;
     overflow: hidden;
-}
-
-.it {
-    all: unset;
-    box-sizing: border-box;
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 0 16px;
-    min-height: 50px;
-    font-size: 16px;
-    color: var(--text);
-    border-bottom: 1px solid var(--line);
-    cursor: pointer;
-    text-decoration: none;
-    /* all: unset turns text selection back on; a slow tap would select the label instead of opening it */
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-}
-
-.it:last-child {
-    border-bottom: none;
-}
-
-.it:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: -2px;
-}
-
-.it.muted {
-    color: var(--sub);
-    cursor: default;
-    font-size: 15px;
-}
-
-.it.danger {
-    color: var(--danger);
-}
-
-.it-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.it-left ::deep .tile {
-    background: var(--bg);
-}
-
-.chev {
-    color: var(--sub);
-    font-size: 20px;
-}
-
-.confirm {
-    padding: 16px;
-    border-radius: var(--radius);
-    border: 1px solid var(--line);
-    margin-bottom: 22px;
-}
-
-.confirm p {
-    margin: 0 0 12px;
-    font-size: 15px;
-    line-height: 1.45;
-}
-
-.foot {
-    font-size: 12px;
-    color: var(--faint);
-    text-align: center;
-    margin: 8px 0 0;
-}
-
-.avatar {
-    font-size: 22px;
-    font-weight: 700;
-}
-
-.pmeta {
-    flex: 1;
-    min-width: 0;
-}
-
-.pname-input {
-    all: unset;
-    box-sizing: border-box;
-    width: 100%;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    padding: 2px 0;
-    border-bottom: 1.5px solid transparent;
-}
-
-.pname-input:focus {
-    border-bottom-color: var(--text);
-}
-
-.pname-input::placeholder {
-    color: var(--faint);
 }
 
 .avatar img {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
     object-fit: cover;
 }
 
-.note {
-    font-size: 12px;
-    color: var(--sub);
-    margin: -14px 4px 24px;
-    line-height: 1.4;
-}
-
-.note.err {
-    color: var(--danger);
-}
-
-.dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--faint);
-    flex: none;
-}
-
-.dot.ok {
-    background: var(--text);
-}
-
-.dot.busy {
-    animation: pulse 1s ease-in-out infinite alternate;
-}
-
-@keyframes pulse {
-    to { opacity: 0.25; }
-}
-
-label.it {
-    position: relative;
-    cursor: pointer;
-}
-
-::deep .hidden-file {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-}
-
-.toggle-row.off {
-    color: var(--sub);
-}
-
-.toggle-row.off .switch {
-    opacity: .4;
-}
-
-.state {
-    color: var(--sub);
-    font-size: 15px;
-}
-
-.state.allow {
-    color: var(--text);
+.pname {
+    font-size: 17px;
     font-weight: 600;
-}
-
-.it .val {
-    max-width: 62%;
-    text-align: right;
-    font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.it-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
+/* "2 permissions required": the only outlined card, shown while something is off */
+.group.access {
+    border: 1.5px solid var(--text);
+    margin-top: -12px;
 }
 
-.it-right .val {
-    color: var(--sub);
-    font-size: 14px;
+.access-title {
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
 }
+
+.group > .it.access-row { gap: 14px; }

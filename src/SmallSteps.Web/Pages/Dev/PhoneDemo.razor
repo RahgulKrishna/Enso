@@ -1,0 +1,19 @@
+@page "/dev/phone"
+@using SmallSteps.Web.Dev
+@using SmallSteps.UI.Services
+@inject NavigationManager Nav
+@inject IBrowser Browser
+@* Debug only (see the .csproj): turns on a pretend Android phone, in dark mode, then opens Settings. *@
+
+<p>Pretend phone on. Opening Settings…</p>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        DevPhone.On = true;
+        await Browser.SetThemeAsync("dark");
+        Nav.NavigateTo("settings");
+    }
+}

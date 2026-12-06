@@ -58,7 +58,7 @@ public class RemindersSettingTests : AppTestContext
     [Fact]
     public void Signed_out_explains_sign_in_is_needed()
     {
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>(); // the web app's Settings → Notifications
 
         Assert.Contains("Sign in with Google to get reminders", cut.Markup);
         Assert.True(cut.Find(".toggle-row.off .switch").HasAttribute("disabled"));
@@ -68,7 +68,7 @@ public class RemindersSettingTests : AppTestContext
     public async Task Turning_on_registers_this_device()
     {
         await Sync.SignInAsync();
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>(); // the web app's Settings → Notifications
 
         cut.Find("input.switch[type=checkbox]").Change(true);
 
@@ -82,7 +82,7 @@ public class RemindersSettingTests : AppTestContext
     {
         await Sync.SignInAsync();
         Cloud.ReminderAnswer = "denied";
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>(); // the web app's Settings → Notifications
 
         cut.Find("input.switch[type=checkbox]").Change(true);
 
@@ -94,7 +94,7 @@ public class RemindersSettingTests : AppTestContext
     {
         await Sync.SignInAsync();
         await Reminders.TurnOnAsync();
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>(); // the web app's Settings → Notifications
 
         cut.Find("button.test-notify").Click();
 
@@ -109,7 +109,7 @@ public class RemindersSettingTests : AppTestContext
         await Reminders.TurnOnAsync();
         Cloud.LastReminderMs = new DateTimeOffset(DateTime.Today.AddHours(19).AddMinutes(30)).ToUnixTimeMilliseconds();
 
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>(); // the web app's Settings → Notifications
 
         cut.WaitForAssertion(() => Assert.Contains("today, 7:30 PM", cut.Find(".last-reminder").TextContent));
     }
@@ -120,7 +120,7 @@ public class RemindersSettingTests : AppTestContext
         await Sync.SignInAsync();
         await Reminders.TurnOnAsync();
 
-        var cut = Render<Settings>();
+        var cut = Render<PermissionsSettings>(); // the web app's Settings → Notifications
 
         cut.WaitForAssertion(() => Assert.Contains("none yet", cut.Find(".last-reminder").TextContent));
     }

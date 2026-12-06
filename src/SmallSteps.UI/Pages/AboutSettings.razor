@@ -1,0 +1,81 @@
+@page "/settings/about"
+@layout BareLayout
+@inject IServiceProvider Services
+@inject CloudSync Sync
+
+<PageTitle>About · Ensō</PageTitle>
+
+<SettingsPage Title="About">
+    <div class="about-head">
+        <span class="app-icon"><Logo Size="46" /></span>
+        <p class="app-name">Ensō</p>
+        <p class="app-version">@(About is { } a ? $"Version {a.Version}" : "Web app")</p>
+    </div>
+
+    @if (About is { } about)
+    {
+        <div class="group">
+            @if (about.WhatsNew.Count > 0)
+            {
+                <button type="button" class="it whats-new" aria-expanded="@(showNew ? "true" : "false")" @onclick="() => showNew = !showNew">
+                    <span class="it-left"><span class="ic"><Icon Name="sparkles" Size="17" /></span>What's new</span>
+                    <span class="chev @(showNew ? "down" : "")">›</span>
+                </button>
+                @if (showNew)
+                {
+                    <ul class="new-list">
+                        @foreach (var point in about.WhatsNew)
+                        {
+                            <li>@point</li>
+                        }
+                    </ul>
+                }
+            }
+            <button type="button" class="it check-update" @onclick="CheckAsync" disabled="@checking">
+                <span class="it-left"><span class="ic"><Icon Name="refresh" Size="17" /></span>@(checking ? "Checking…" : "Check for updates")</span>
+                <span class="chev">›</span>
+            </button>
+        </div>
+        @if (checkResult is { } result)
+        {
+            <p class="note strong" role="status">@result</p>
+        }
+    }
+
+    <p class="gt">Privacy</p>
+    <div class="group">
+        <p class="privacy">@Privacy Nothing is shared with anyone else.</p>
+    </div>
+
+    <p class="tagline">Small steps, full circle.</p>
+</SettingsPage>
+
+@code {
+    /// <summary>The Android app's version and updates; null on the web.</summary>
+    private IAppAbout? About => Services.GetService(typeof(IAppAbout)) as IAppAbout;
+
+    private bool showNew, checking;
+    private string? checkResult;
+
+    private string Privacy
+    {
+        get
+        {
+            var here = Services.GetService(typeof(IPhoneAlarms)) is null ? "in this browser" : "on this phone";
+            return Sync.User is null
+                ? $"Your habits are stored only {here}."
+                : $"Your habits are stored {here} and in your Google account.";
+        }
+    }
+
+    private async Task CheckAsync()
+    {
+        if (About is not { } about)
+            return;
+        checking = true;
+        checkResult = null;
+        var newer = await about.CheckForUpdateAsync();
+        checking = false;
+        checkResult = newer is null ? "You have the latest version." : $"Version {newer} is available.";
+    }
+}

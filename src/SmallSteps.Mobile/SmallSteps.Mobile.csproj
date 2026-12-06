@@ -20,7 +20,7 @@
     <ApplicationTitle>Ensō</ApplicationTitle>
     <ApplicationId>com.rahgulkrishna.enso</ApplicationId>
     <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
-    <ApplicationVersion>21</ApplicationVersion>
+    <ApplicationVersion>22</ApplicationVersion>
 
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -41,6 +41,11 @@
     <!-- the newer fragment (from sign-in) already holds the ktx classes; keep fragment-ktx on the same version -->
     <PackageReference Include="Xamarin.AndroidX.Fragment" Version="1.9.1" />
     <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Settings → About shows this version's "What's new" -->
+    <EmbeddedResource Include="whats-new.md" LogicalName="whats-new.md" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,114 @@
+@page "/settings/account"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+@inject CloudSync Sync
+@inject NavigationManager Nav
+
+<PageTitle>Account · Ensō</PageTitle>
+
+<SettingsPage Title="Account">
+    <div class="who">
+        <span class="avatar big">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (InitialsOf(Store.Name) is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="28" /> }</span>
+        <p class="who-name">@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</p>
+        <p class="who-mail">@(Sync.User?.Email ?? "Not signed in")</p>
+    </div>
+
+    <div class="group">
+        <label class="it name-row">
+            <span class="it-left">Name</span>
+            <input class="name-input" value="@Store.Name" @onchange="e => Store.SetNameAsync(e.Value as string)"
+                   maxlength="24" placeholder="Add your name" aria-label="Your name" autocomplete="name" />
+        </label>
+        @if (Sync.User is not null)
+        {
+            <div class="it muted sync-row">
+                <span class="it-text">
+                    <span>Google sync</span>
+                    <span class="it-sub"><span class="dot @SyncDot(Sync.State)"></span>@SyncText(Sync.State)</span>
+                </span>
+            </div>
+        }
+    </div>
+    @if (Sync.Error is { } error)
+    {
+        <p class="note strong" role="alert">@error</p>
+    }
+    else if (Sync.User is null)
+    {
+        <p class="note">Sign in to back up your habits and history, and restore them on a new phone.</p>
+    }
+    else
+    {
+        <p class="note">Habits and history are backed up to your Google account and restored when you sign in on a new phone.</p>
+    }
+
+    <div class="group">
+        @if (Sync.User is null)
+        {
+            <button type="button" class="it sign-in" @onclick="Sync.SignInAsync" disabled="@(Sync.State == SyncState.Connecting)">
+                <span class="it-left"><span class="ic"><Icon Name="user" Size="17" /></span>@(Sync.State == SyncState.Connecting ? "Signing in…" : "Sign in with Google")</span>
+                <span class="chev">›</span>
+            </button>
+        }
+        else
+        {
+            <button type="button" class="it sign-out" @onclick="() => confirming = true">
+                <span class="it-left">Sign out</span>
+            </button>
+        }
+    </div>
+
+    @if (confirming)
+    {
+        <div class="confirm" role="alertdialog" aria-label="Confirm">
+            <p>Sign out? Your habits stay safe in your Google account and are removed from this device.</p>
+            <button type="button" class="btn btn-dark" @onclick="SignOutAsync">Sign out</button>
+            <button type="button" class="btn btn-plain" @onclick="() => confirming = false">Cancel</button>
+        </div>
+    }
+</SettingsPage>
+
+@code {
+    private bool confirming;
+
+    /// <summary>"AK" for "Arun Kumar", "A" for "Arun"; empty without a name.</summary>
+    public static string InitialsOf(string? name) =>
+        string.Concat((name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    public static string SyncText(SyncState state) => state switch
+    {
+        SyncState.Connecting => "Connecting…",
+        SyncState.Saving => "Saving…",
+        SyncState.Offline => "Offline · changes sync later",
+        _ => "Synced to your Google account",
+    };
+
+    public static string SyncDot(SyncState state) => state switch
+    {
+        SyncState.Synced => "ok",
+        SyncState.Offline => "off",
+        _ => "busy",
+    };
+
+    private async Task SignOutAsync()
+    {
+        confirming = false;
+        await Sync.SignOutAsync();
+        Nav.NavigateTo("welcome", replace: true);
+    }
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        Sync.Changed += OnChanged;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Sync.Changed -= OnChanged;
+    }
+}
