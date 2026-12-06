@@ -38,7 +38,13 @@ public sealed record AppRelease(int Code, string Version, string Url, long Size,
 }
 
 /// <summary>Where an update is: offered, downloading, downloaded (the installer is next) or stopped.</summary>
-public enum UpdateStage { Ready, Downloading, Downloaded, Failed }
+public enum UpdateStage { Ready, Downloading, Downloaded, Failed, NoSpace }
+
+/// <summary>The phone hasn't enough free space for the update (the download and the install both need room).</summary>
+public sealed class NotEnoughSpaceException(long needed) : IOException($"Needs {needed / 1_000_000} MB free")
+{
+    public long Needed { get; } = needed;
+}
 
 /// <summary>The parts of GitHub's "latest release" answer the update check reads.</summary>
 public sealed record GitHubRelease(

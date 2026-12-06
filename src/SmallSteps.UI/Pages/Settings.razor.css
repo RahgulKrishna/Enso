@@ -235,3 +235,12 @@ label.it {
     color: var(--text);
     font-weight: 600;
 }
+
+.it .val {
+    max-width: 62%;
+    text-align: right;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

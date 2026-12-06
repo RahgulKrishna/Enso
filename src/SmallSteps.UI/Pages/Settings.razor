@@ -67,6 +67,26 @@ else if (Sync.User is null)
         </button>
     </div>
     <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet. "Show over other apps" lets an alarm cover the screen while you use another app.</p>
+    var status = phone.Status();
+    <div class="group">
+        <div class="it muted phone-next"><span class="it-left">Next</span><span class="val">@(status.Next ?? "none set")</span></div>
+        <div class="it muted phone-last"><span class="it-left">Last</span><span class="val">@(status.Last ?? "none yet")</span></div>
+        <button type="button" class="it phone-test" @onclick="Test">
+            <span class="it-left"><Icon Name="bell" Size="18" /> Test: ring in 1 minute</span><span class="chev">›</span>
+        </button>
+    </div>
+    @if (testAt is not null)
+    {
+        <p class="note" role="status">Rings at @testAt. Lock the phone or open another app, and wait.</p>
+    }
+    @if (!status.Exact)
+    {
+        <p class="note err">This phone may send reminders a few minutes late (exact alarms are off for Ensō).</p>
+    }
+    @if (status.Problem is { } problem)
+    {
+        <p class="note err phone-problem">Last problem: @problem</p>
+    }
 }
 else
 {
@@ -193,6 +213,14 @@ else
 
     /// <summary>The phone's own alarms (Android app); null on the web.</summary>
     private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private string? testAt;
+
+    private void Test()
+    {
+        Phone?.Test(alarm: true);
+        testAt = AlarmText.Clock(TimeOnly.FromDateTime(DateTime.Now.AddMinutes(1)));
+    }
 
     /// <summary>Not allowed yet: ask (once Android stops asking, open its settings). Allowed: open settings to turn it off.</summary>
     private async Task NotificationsAsync()

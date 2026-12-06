@@ -24,6 +24,9 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 {
     public const string ExtraHabit = "enso.habit";
     public const string ExtraWill = "enso.will";
+    public const string ExtraName = "enso.name";
+    public const string ExtraAlarm = "enso.alarm";
+    public const string ActionTest = "com.rahgulkrishna.enso.TEST";
     public const string ActionRing = "com.rahgulkrishna.enso.RING";
     public const string ActionSnoozed = "com.rahgulkrishna.enso.SNOOZED";
     public const string ActionLater = "com.rahgulkrishna.enso.LATER";
@@ -31,6 +34,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     private const string Prefs = "enso.alarms";
     private const string BookKey = "book";
+    private const string LastKey = "last";
+    private const string ProblemKey = "problem";
     private const string AlarmChannel = "enso.alarm";
     private const string NotifyChannel = "enso.reminder";
 
@@ -44,14 +49,55 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     public void Set(AlarmBook book)
     {
-        var old = Load();
-        Save(book);
-        foreach (var gone in old.Habits.Where(h => book.Find(h.Id) is null))
-            Alarms.Cancel(Fire(gone.Id, ActionRing));
-        var now = DateTime.Now;
-        foreach (var h in book.Habits)
-            ScheduleNext(book, h.Id, now);
+        try
+        {
+            var old = Load();
+            Save(book);
+            foreach (var gone in old.Habits.Where(h => book.Find(h.Id) is null))
+                Alarms.Cancel(Fire(gone.Id, ActionRing));
+            var now = DateTime.Now;
+            foreach (var h in book.Habits)
+                ScheduleNext(book, h.Id, now);
+        }
+        catch (Exception e)
+        {
+            Note(ProblemKey, $"Couldn't set reminders ({DateTime.Now:d MMM H:mm}): {e.Message}");
+            throw;
+        }
     }
+
+    public PhoneAlarmStatus Status()
+    {
+        var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+        var book = Load();
+        var now = DateTime.Now;
+        var next = book.Habits
+            .Select(h => (h.Name, At: book.Next(h.Id, now)))
+            .Where(x => x.At is not null)
+            .OrderBy(x => x.At)
+            .FirstOrDefault();
+        string? nextText = next.At is { } at
+            ? $"{next.Name} · {(at.Date == now.Date ? "today" : at.Date == now.Date.AddDays(1) ? "tomorrow" : at.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture))} {AlarmText.Clock(TimeOnly.FromDateTime(at))}"
+            : null;
+        var exact = !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
+        return new PhoneAlarmStatus(nextText, prefs?.GetString(LastKey, null), prefs?.GetString(ProblemKey, null), exact);
+    }
+
+    public void Test(bool alarm)
+    {
+        var intent = new Intent(Ctx, typeof(AlarmReceiver)).SetAction(ActionTest)
+            .PutExtra(ExtraHabit, AlarmText.TestId).PutExtra(ExtraAlarm, alarm);
+        var fire = PendingIntent.GetBroadcast(Ctx, 1, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
+        SetAt(DateTime.Now.AddMinutes(1), fire, AlarmText.TestId, exactClock: alarm);
+    }
+
+    /// <summary>Remembers what happened (Settings shows it).</summary>
+    internal static void Note(string key, string text) =>
+        Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.PutString(key, text)?.Apply();
+
+    internal static void NoteLast(string text) => Note(LastKey, $"{text} · {DateTime.Now:d MMM H:mm}");
+
+    internal static void NoteProblem(string text) => Note(ProblemKey, $"{text} ({DateTime.Now:d MMM H:mm})");
 
     public bool NotificationsAllowed => NotificationManagerCompat.From(Ctx).AreNotificationsEnabled();
 
@@ -203,7 +249,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     /// <summary>Sets (or clears) the habit's next reminder after <paramref name="now"/>.</summary>
     internal static void ScheduleNext(AlarmBook book, string habitId, DateTime now)
     {
-        var fire = Fire(habitId, ActionRing);
+        var fire = Fire(habitId, ActionRing, book.Find(habitId));
         if (book.Next(habitId, now) is { } at)
             SetAt(at, fire, habitId, exactClock: book.Find(habitId)?.Alarm == true);
         else
@@ -317,9 +363,14 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     }
 
     /// <summary>Wakes <see cref="AlarmReceiver"/> for this habit with an action.</summary>
-    private static PendingIntent Fire(string habitId, string action)
+    private static PendingIntent Fire(string habitId, string action, Habit? habit = null)
     {
         var intent = new Intent(Ctx, typeof(AlarmReceiver)).SetAction(action).PutExtra(ExtraHabit, habitId);
+        if (habit is not null)
+        {
+            // enough to still show the reminder if the saved book can't be read then (e.g. the phone's storage is full)
+            intent.PutExtra(ExtraName, habit.Name).PutExtra(ExtraAlarm, habit.Alarm);
+        }
         return PendingIntent.GetBroadcast(Ctx, Code(habitId), intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
     }
 
@@ -350,17 +401,50 @@ public sealed class AlarmReceiver : BroadcastReceiver
         var id = intent?.GetStringExtra(AndroidPhoneAlarms.ExtraHabit);
         if (string.IsNullOrEmpty(id))
             return;
-        var book = AndroidPhoneAlarms.Load();
-        if (book.Find(id) is not { } habit)
+        try
+        {
+            Handle(id, intent!);
+        }
+        catch (Exception e)
+        {
+            AndroidPhoneAlarms.NoteProblem($"Reminder failed: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    private static void Handle(string id, Intent intent)
+    {
+        if (intent.Action == AndroidPhoneAlarms.ActionTest)
+        {
+            var test = AlarmText.TestHabit(intent.GetBooleanExtra(AndroidPhoneAlarms.ExtraAlarm, false));
+            AndroidPhoneAlarms.Show(new AlarmBook(), test);
+            AndroidPhoneAlarms.NoteLast("Test reminder, shown");
             return;
-        switch (intent!.Action)
+        }
+        var book = AndroidPhoneAlarms.Load();
+        var habit = book.Find(id);
+        if (habit is null && intent.GetStringExtra(AndroidPhoneAlarms.ExtraName) is { Length: > 0 } name)
+        {
+            // the saved book is missing this habit (couldn't be saved?): still remind, from what the alarm carried
+            habit = new Habit(id, name, "bell", null, Habit.EveryDay, DateOnly.MinValue,
+                Alarm: intent.GetBooleanExtra(AndroidPhoneAlarms.ExtraAlarm, false));
+            AndroidPhoneAlarms.NoteProblem($"Saved reminders didn't have {name}");
+        }
+        if (habit is null)
+        {
+            AndroidPhoneAlarms.NoteProblem("A reminder went off for a habit that's gone");
+            return;
+        }
+        switch (intent.Action)
         {
             case AndroidPhoneAlarms.ActionRing:
                 AndroidPhoneAlarms.Show(book, habit);
-                AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1));
+                AndroidPhoneAlarms.NoteLast($"{habit.Name}, shown");
+                if (book.Find(id) is not null)
+                    AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1));
                 break;
             case AndroidPhoneAlarms.ActionSnoozed:
                 AndroidPhoneAlarms.Show(book, habit);
+                AndroidPhoneAlarms.NoteLast($"{habit.Name} (snoozed), shown");
                 break;
             case AndroidPhoneAlarms.ActionLater:
                 AndroidPhoneAlarms.Instance.Snooze(id, 10);

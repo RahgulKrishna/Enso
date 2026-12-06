@@ -3,7 +3,7 @@
    Fuji (wisteria) purple only on the rings and "I will"; everything else stays quiet. *@
 
 <div class="al" role="alertdialog" aria-labelledby="al-title" aria-describedby="al-when">
-    <p class="al-now">@Now.ToString("h:mm", En)</p>
+    <p class="al-now">@AlarmText.Clock(TimeOnly.FromDateTime(Now))</p>
     <p class="al-when" id="al-when">@AlarmText.When(Habit.Reminder ?? TimeOnly.FromDateTime(Now), Now)</p>
 
     <div class="al-call" aria-hidden="true">
@@ -36,7 +36,6 @@
 </div>
 
 @code {
-    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     public static readonly int[] SnoozeMinutes = [5, 10, 15];
 

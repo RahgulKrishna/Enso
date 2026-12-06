@@ -94,6 +94,18 @@ public class UpdateSheetTests : Bunit.BunitContext
     }
 
     [Fact]
+    public void A_full_phone_is_told_to_free_up_space()
+    {
+        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+            .Add(x => x.Release, Release)
+            .Add(x => x.Stage, UpdateStage.NoSpace));
+
+        Assert.Equal("Not enough space on your phone", cut.Find(".us-title").TextContent);
+        Assert.Contains("Free up about 100 MB", cut.Find(".us-sub").TextContent);
+        Assert.Equal("Try again", cut.Find(".us-btn").TextContent);
+    }
+
+    [Fact]
     public void While_downloading_the_enso_draws_the_progress_and_it_cant_be_closed()
     {
         var closed = 0;

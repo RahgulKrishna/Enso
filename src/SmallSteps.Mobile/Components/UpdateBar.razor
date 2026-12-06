@@ -83,9 +83,12 @@
             StateHasChanged();
             await Updates.OpenInstallerAsync(downloaded);
         }
-        catch (Exception) when (!stop.IsCancellationRequested)
+        catch (Exception e) when (!stop.IsCancellationRequested)
         {
-            stage = UpdateStage.Failed;
+            // a full phone fails the download with "no space left": say so, not just "stopped"
+            stage = e is NotEnoughSpaceException || e.Message.Contains("space", StringComparison.OrdinalIgnoreCase)
+                ? UpdateStage.NoSpace
+                : UpdateStage.Failed;
             downloaded = null;
         }
     }

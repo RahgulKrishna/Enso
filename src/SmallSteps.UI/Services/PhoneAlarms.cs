@@ -44,7 +44,20 @@ public interface IPhoneAlarms
 
     /// <summary>After answering an alarm that woke the phone: back to the lock screen (or wherever the user was).</summary>
     void Leave();
+
+    /// <summary>What the phone has set and what happened last: shown in Settings, to see why a reminder didn't come.</summary>
+    PhoneAlarmStatus Status();
+
+    /// <summary>Rings a test reminder in a minute, in the given style.</summary>
+    void Test(bool alarm);
 }
+
+/// <summary>
+/// <paramref name="Next"/>: the next reminder ("Read · 18:55"), or null. <paramref name="Last"/>: the last one that
+/// went off ("Read · 18:55, shown"). <paramref name="Problem"/>: the last error, if any. <paramref name="Exact"/>: the
+/// phone lets reminders come on the minute.
+/// </summary>
+public sealed record PhoneAlarmStatus(string? Next, string? Last, string? Problem, bool Exact);
 
 public enum PhoneSetting { Notifications, FullScreen, OverApps }
 
@@ -99,8 +112,6 @@ public sealed partial class AlarmBookJson : JsonSerializerContext;
 /// <summary>The words on the alarm screen and in the notification.</summary>
 public static class AlarmText
 {
-    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
-
     // habit names that start with a doing word read as "Time to read"; the rest as "Time for gym"
     private static readonly HashSet<string> Verbs = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -119,10 +130,10 @@ public static class AlarmText
             : $"Time for {name}";
     }
 
-    /// <summary>"in 5 min · 7:00 AM", or "7:00 AM" when it's on time.</summary>
+    /// <summary>"in 5 min · 7:00", or "7:00" when it's on time.</summary>
     public static string When(TimeOnly habitTime, DateTime now)
     {
-        var at = habitTime.ToString("h:mm tt", En);
+        var at = Clock(habitTime);
         var minutes = (int)Math.Ceiling((DateOnly.FromDateTime(now).ToDateTime(habitTime) - now).TotalMinutes);
         if (minutes < 0)
             minutes += 24 * 60; // the habit is just after midnight
@@ -134,6 +145,15 @@ public static class AlarmText
         string.Join(" · ", new[] { note, streak > 0 ? $"{streak}-day streak" : null }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     /// <summary>Notification title: "Read in 5 min", or "Time to read" when on time.</summary>
+    public const string TestId = "enso-test";
+
+    /// <summary>The pretend habit a test reminder rings for.</summary>
+    public static Habit TestHabit(bool alarm) =>
+        new(TestId, "Test reminder", "bell", "Reminders work", Habit.EveryDay, DateOnly.MinValue, Alarm: alarm);
+
+    /// <summary>"18:55": 24-hour, so there's no AM/PM mix-up.</summary>
+    public static string Clock(TimeOnly time) => time.ToString("H:mm", CultureInfo.InvariantCulture);
+
     public static string NotificationTitle(Habit habit) =>
         habit.RemindBefore > 0 ? $"{habit.Name} in {habit.RemindBefore} min" : Title(habit.Name);
 }

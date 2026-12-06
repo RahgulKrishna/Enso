@@ -58,7 +58,12 @@
                 await CheckInAsync(opened.HabitId);
                 return;
             }
-            habit = Store.Get(opened.HabitId);
+            habit = opened.HabitId == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : Store.Get(opened.HabitId);
+            if (habit is null)
+            {
+                Alarms.Stop(opened.HabitId); // the habit was deleted: just stop the sound
+                return;
+            }
             now = DateTime.Now;
             clock ??= new Timer(_ => InvokeAsync(() => { now = DateTime.Now; StateHasChanged(); }), null, 15_000, 15_000);
             StateHasChanged();

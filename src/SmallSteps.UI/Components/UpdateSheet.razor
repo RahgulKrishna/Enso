@@ -15,6 +15,10 @@
     }
     else
     {
+        @if (Stage == UpdateStage.NoSpace)
+        {
+            <p class="us-sub">Free up about 100 MB, then try again.</p>
+        }
         @if (expanded)
         {
             <p class="us-sub">Version @Release.Version</p>
@@ -54,13 +58,14 @@
         UpdateStage.Downloading => "Updating Ensō",
         UpdateStage.Downloaded => "Ready to install",
         UpdateStage.Failed => "The download stopped",
+        UpdateStage.NoSpace => "Not enough space on your phone",
         _ => "A new version of Ensō is available",
     };
 
     private string ButtonText => Stage switch
     {
         UpdateStage.Downloaded => "Install",
-        UpdateStage.Failed => "Try again",
+        UpdateStage.Failed or UpdateStage.NoSpace => "Try again",
         _ => "Update",
     };
 

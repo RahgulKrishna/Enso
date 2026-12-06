@@ -35,6 +35,11 @@ public sealed class AppUpdates(HttpClient http)
     public async Task<string> DownloadAsync(AppRelease release, IProgress<double> progress, CancellationToken cancel = default)
     {
         var path = Path.Combine(FileSystem.CacheDirectory, "Enso-update.apk");
+        File.Delete(path); // an old, half-finished download takes space too
+        // room for the download, and for Android to unpack it while installing
+        var needed = Math.Max(release.Size, 30_000_000) * 3;
+        if (new Android.OS.StatFs(FileSystem.CacheDirectory).AvailableBytes < needed)
+            throw new NotEnoughSpaceException(needed);
         using var response = await http.GetAsync(release.Url, HttpCompletionOption.ResponseHeadersRead, cancel);
         response.EnsureSuccessStatusCode();
         var total = response.Content.Headers.ContentLength ?? release.Size;
@@ -51,6 +56,9 @@ public sealed class AppUpdates(HttpClient http)
                 if (total > 0)
                     progress.Report(Math.Min(1, (double)done / total));
             }
+            // a cut-off file makes Android say "There was a problem parsing the package": never hand that over
+            if (total > 0 && done != total)
+                throw new IOException($"The download stopped at {done} of {total} bytes");
         }
         return path;
     }

@@ -37,6 +37,10 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public void Stop(string habitId) { }
     public void Snooze(string habitId, int minutes) { }
     public void Leave() { }
+    public PhoneAlarmStatus State { get; set; } = new(null, null, null, true);
+    public PhoneAlarmStatus Status() => State;
+    public List<bool> Tests { get; } = [];
+    public void Test(bool alarm) => Tests.Add(alarm);
 }
 
 public class AlarmBookTests : AppTestContext
@@ -105,8 +109,10 @@ public class AlarmTextTests
     [Fact]
     public void When_says_how_long_until_the_habit()
     {
-        Assert.Equal("in 5 min · 7:00 AM", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 6, 55, 0)));
-        Assert.Equal("7:00 AM", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 7, 0, 0)));
+        Assert.Equal("in 5 min · 7:00", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 6, 55, 0)));
+        Assert.Equal("7:00", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 7, 0, 0)));
+        Assert.Equal("in 2 min · 12:42", AlarmText.When(new(12, 42), new DateTime(2026, 12, 3, 12, 40, 0)));
+        Assert.Equal("18:30", AlarmText.Clock(new(18, 30)));
     }
 
     [Fact]
@@ -137,7 +143,7 @@ public class AlarmScreenTests : BunitContext
         var cut = Show([]);
 
         Assert.Equal("6:55", cut.Find(".al-now").TextContent);
-        Assert.Equal("in 5 min · 7:00 AM", cut.Find(".al-when").TextContent);
+        Assert.Equal("in 5 min · 7:00", cut.Find(".al-when").TextContent);
         Assert.Equal("Time to read", cut.Find(".al-title").TextContent);
         Assert.Equal("20 min · 12-day streak", cut.Find(".al-detail").TextContent);
         Assert.Equal(["5 min", "10 min", "15 min"], cut.FindAll(".al-chip").Select(c => c.TextContent));
@@ -196,7 +202,7 @@ public class EditHabitPhoneTests : AppTestContext
         cut.FindAll(".seg.four button").Single(b => b.TextContent == "5 min").Click();
         cut.FindAll("button").Single(b => b.TextContent == "Alarm").Click();
 
-        Assert.Contains("Rings at 6:55 AM on every day", cut.Find(".help").TextContent);
+        Assert.Contains("Rings at 6:55 on every day", cut.Find(".help").TextContent);
         cut.Find("form").Submit();
 
         var habit = Store.Active.Single();
@@ -261,6 +267,22 @@ public class EditHabitPhoneTests : AppTestContext
         cut.Find(".phone-notify").Click();
         cut.Find(".phone-fullscreen").Click();
         Assert.Equal([PhoneSetting.Notifications, PhoneSetting.FullScreen], phone.Opened);
+    }
+
+    [Fact]
+    public void Settings_shows_the_next_and_last_reminder_a_problem_and_can_test()
+    {
+        phone.State = new("Read · today 18:55", "Walk, shown · 6 Dec 12:42", "Saved reminders didn't have Cycle (6 Dec 12:45)", false);
+        var cut = Render<Settings>();
+
+        Assert.Contains("Read · today 18:55", cut.Find(".phone-next").TextContent);
+        Assert.Contains("Walk, shown", cut.Find(".phone-last").TextContent);
+        Assert.Contains("didn't have Cycle", cut.Find(".phone-problem").TextContent);
+        Assert.Contains("a few minutes late", cut.Markup);
+
+        cut.Find(".phone-test").Click();
+        Assert.Equal([true], phone.Tests);
+        Assert.Contains("Rings at", cut.Markup);
     }
 
     [Fact]
