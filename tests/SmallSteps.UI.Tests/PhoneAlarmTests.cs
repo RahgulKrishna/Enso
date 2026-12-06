@@ -15,6 +15,8 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public bool NotificationsAllowed { get; set; } = true;
     public bool FullScreenAllowed { get; set; } = true;
     public bool OverAppsAllowed { get; set; } = true;
+    public bool BatteryAllowed { get; set; } = true;
+    public bool NeedsAutostart { get; set; }
     public int Asked { get; private set; }
     public List<PhoneSetting> Opened { get; } = [];
 
@@ -268,6 +270,36 @@ public class EditHabitPhoneTests : AppTestContext
         cut.Find(".phone-notify").Click();
         cut.Find(".phone-fullscreen").Click();
         Assert.Equal([PhoneSetting.Notifications, PhoneSetting.FullScreen], phone.Opened);
+    }
+
+    [Fact]
+    public void Settings_asks_for_no_battery_limits_and_on_Xiaomi_for_Autostart()
+    {
+        phone.BatteryAllowed = false;
+        var cut = Render<Settings>();
+
+        Assert.Contains("Allow", cut.Find(".phone-battery").TextContent);
+        Assert.Empty(cut.FindAll(".phone-autostart"));
+        Assert.Empty(cut.FindAll(".phone-xiaomi"));
+        cut.Find(".phone-battery").Click();
+
+        // Xiaomi stops an app swiped away in Recent apps: it needs Autostart, and the app locked there
+        phone.NeedsAutostart = true;
+        phone.BatteryAllowed = true;
+        phone.Change();
+        cut.WaitForAssertion(() => Assert.Contains("On", cut.Find(".phone-battery").TextContent));
+        Assert.Contains("tap the lock", cut.Find(".phone-xiaomi").TextContent);
+        cut.Find(".phone-autostart").Click();
+        Assert.Equal([PhoneSetting.Battery, PhoneSetting.Autostart], phone.Opened);
+    }
+
+    [Fact]
+    public void Settings_shows_the_reminder_log()
+    {
+        phone.State = new(null, null, null, true, ["6 Dec 14:12:00 went off: RING Read", "now: exact ok"]);
+        var cut = Render<Settings>();
+
+        Assert.Equal(["6 Dec 14:12:00 went off: RING Read", "now: exact ok"], cut.FindAll(".phone-log li").Select(li => li.TextContent));
     }
 
     [Fact]

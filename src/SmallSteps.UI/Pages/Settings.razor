@@ -65,8 +65,23 @@ else if (Sync.User is null)
             <span class="it-left"><Icon Name="smartphone" Size="18" /> Show over other apps</span>
             <span class="@(phone.OverAppsAllowed ? "state" : "state allow")">@(phone.OverAppsAllowed ? "On" : "Allow")</span>
         </button>
+        <button type="button" class="it phone-battery" @onclick="() => phone.OpenSettings(PhoneSetting.Battery)">
+            <span class="it-left"><Icon Name="battery" Size="18" /> No battery limits</span>
+            <span class="@(phone.BatteryAllowed ? "state" : "state allow")">@(phone.BatteryAllowed ? "On" : "Allow")</span>
+        </button>
+        @if (phone.NeedsAutostart)
+        {
+            <button type="button" class="it phone-autostart" @onclick="() => phone.OpenSettings(PhoneSetting.Autostart)">
+                <span class="it-left"><Icon Name="power" Size="18" /> Autostart</span>
+                <span class="state allow">Check</span>
+            </button>
+        }
     </div>
     <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet. "Show over other apps" lets an alarm cover the screen while you use another app.</p>
+    @if (phone.NeedsAutostart)
+    {
+        <p class="note phone-xiaomi">On Xiaomi phones, swiping Ensō away in Recent apps stops it, and its reminders with it. Turn on Autostart, and in Recent apps hold Ensō and tap the lock.</p>
+    }
     var status = phone.Status();
     <div class="group">
         <div class="it muted phone-next"><span class="it-left">Next</span><span class="val">@(status.Next ?? "none set")</span></div>
@@ -86,6 +101,18 @@ else if (Sync.User is null)
     @if (status.Problem is { } problem)
     {
         <p class="note err phone-problem">Last problem: @problem</p>
+    }
+    @if (status.Log is { Count: > 0 } log)
+    {
+        <details class="phone-log">
+            <summary>Reminder log</summary>
+            <ul>
+                @foreach (var line in log)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        </details>
     }
 }
 else

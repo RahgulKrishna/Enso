@@ -24,6 +24,15 @@ public interface IPhoneAlarms
     /// <summary>"Display over other apps": lets the alarm cover the screen while the phone is in use.</summary>
     bool OverAppsAllowed { get; }
 
+    /// <summary>The phone doesn't hold Ensō back to save battery, so reminders come while it's closed.</summary>
+    bool BatteryAllowed { get; }
+
+    /// <summary>
+    /// A Xiaomi (Redmi, POCO) phone: when Ensō is swiped away in Recent apps it stops the app completely, and Android
+    /// then drops its reminders, unless Autostart is on (and the app is locked in Recent apps).
+    /// </summary>
+    bool NeedsAutostart { get; }
+
     /// <summary>Opens the phone's own settings page for one of these permissions.</summary>
     void OpenSettings(PhoneSetting setting);
 
@@ -60,9 +69,10 @@ public interface IPhoneAlarms
 /// went off ("Read · 18:55, shown"). <paramref name="Problem"/>: the last error, if any. <paramref name="Exact"/>: the
 /// phone lets reminders come on the minute.
 /// </summary>
-public sealed record PhoneAlarmStatus(string? Next, string? Last, string? Problem, bool Exact);
+/// <param name="Log">What happened, newest first ("14:05:10 set Read → today 14:12 (alarm clock)").</param>
+public sealed record PhoneAlarmStatus(string? Next, string? Last, string? Problem, bool Exact, IReadOnlyList<string>? Log = null);
 
-public enum PhoneSetting { Notifications, FullScreen, OverApps }
+public enum PhoneSetting { Notifications, FullScreen, OverApps, Battery, Autostart }
 
 /// <summary>An alarm the user opened. <paramref name="Will"/>: they already tapped "I will" in the notification.</summary>
 public sealed record AlarmOpened(string HabitId, bool Will = false);

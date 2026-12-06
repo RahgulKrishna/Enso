@@ -16,4 +16,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- "Display over other apps": the alarm screen can cover the screen while the phone is in use -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- "No battery limits" in Settings: asks to let Ensō run in the background, so reminders come while it is closed -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 </manifest>

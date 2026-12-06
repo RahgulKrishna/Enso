@@ -357,6 +357,32 @@ if found in ("Use without an account", "Continue with Google"):
             back()
             wait_for("Today", seconds=15)
 
+            # Xiaomi and others fully stop an app swiped away in Recent apps (a force stop), and Android then drops its
+            # reminders. Opened again, the app must notice the one that never came and say so in Settings.
+            adb("shell", "input", "keyevent", "3")  # home
+            time.sleep(1)
+            adb("shell", "am", "force-stop", PKG)
+            time.sleep(2)
+            left = [line.strip() for line in adb("shell", "dumpsys", "alarm").splitlines() if PKG in line and "RING" in line]
+            tomorrow = time.gmtime(time.time() + 86400)
+            adb("shell", "date", time.strftime("%m%d", tomorrow) + "0905" + time.strftime("%Y", tomorrow) + ".00")
+            time.sleep(2)
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            found, xml = wait_for("Today", "Something went wrong", seconds=30)
+            tap("Settings", xml)
+            found, xml = wait_for("Next", "Something went wrong", seconds=20)
+            opened_log = tap("Reminder log", xml)
+            time.sleep(2)
+            xml = screen()
+            shown = texts(xml)
+            problem = next((t for t in shown if t.startswith("Last problem")), "(no problem shown)")
+            log = [t for t in shown if re.match(r"\d+ \w{3} \d", t) or t.startswith("now:")][:14]
+            step("A reminder the phone dropped (force stop) is named in Settings", "didn't ring" in problem, xml,
+                 f"Alarms left after the force stop: {len(left)}. {problem}. "
+                 f"Log{'' if opened_log else ' (not opened)'}: {' // '.join(log) or '(none)'}")
+            back()
+            wait_for("Today", seconds=15)
+
         back()
         time.sleep(2)
         top = adb("shell", "dumpsys", "activity", "activities")

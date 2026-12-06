@@ -37,6 +37,11 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     private const string LastKey = "last";
     private const string ProblemKey = "problem";
     private const string SyncedKey = "synced";
+    private const string LogKey = "log";
+    private const string PlanKey = "plan";
+    private const string ExitSeenKey = "exitSeen";
+    private const string DuePrefix = "due."; // + habit id: when its reminder was set to go off (Unix ms)
+    private static readonly object LogLock = new();
     private const string AlarmChannel = "enso.alarm";
     private const string NotifyChannel = "enso.reminder";
 
@@ -48,18 +53,41 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     // ---------- IPhoneAlarms ----------
 
-    public void Set(AlarmBook book)
+    public void Set(AlarmBook book) => Set(book, from: null);
+
+    /// <param name="from">What made the phone set them again (it restarted, the clock changed), or null: the app did.</param>
+    internal void Set(AlarmBook book, string? from)
     {
         try
         {
             var old = Load();
+            var now = DateTime.Now;
+            if (from is null)
+            {
+                if (OperatingSystem.IsAndroidVersionAtLeast(30))
+                    LogExits();
+                FindMissed(old, now, phoneWasOff: false);
+            }
+            else if (from == Intent.ActionBootCompleted)
+                FindMissed(old, now, phoneWasOff: true);
             Save(book);
             foreach (var gone in old.Habits.Where(h => book.Find(h.Id) is null))
+            {
                 Alarms.Cancel(Fire(gone.Id, ActionRing));
-            var now = DateTime.Now;
+                Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.Remove(DuePrefix + gone.Id)?.Apply();
+            }
+            var plan = new List<string>();
             foreach (var h in book.Habits)
-                ScheduleNext(book, h.Id, now);
+                plan.Add($"{h.Name} → {ScheduleNext(book, h.Id, JustDue(h.Id, now) ?? now)}");
             Note(SyncedKey, $"{book.Habits.Count} with a reminder, at {now:H:mm}");
+            // log the plan only when it changed (this runs on every tap)
+            var text = plan.Count == 0 ? "no reminders" : string.Join("; ", plan);
+            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+            if (prefs?.GetString(PlanKey, null) != text)
+            {
+                prefs?.Edit()?.PutString(PlanKey, text)?.Apply();
+                Log($"set {text} [{PhoneState()}]");
+            }
         }
         catch (Exception e)
         {
@@ -83,7 +111,9 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             ? $"{next.Name} · {(at.Date == now.Date ? "today" : at.Date == now.Date.AddDays(1) ? "tomorrow" : at.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture))} {AlarmText.Clock(TimeOnly.FromDateTime(at))}"
             : $"none set ({(synced is null ? "never saved" : $"saved {synced}")})";
         var exact = !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
-        return new PhoneAlarmStatus(nextText, prefs?.GetString(LastKey, null), prefs?.GetString(ProblemKey, null), exact);
+        var log = (prefs?.GetString(LogKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        return new PhoneAlarmStatus(nextText, prefs?.GetString(LastKey, null), prefs?.GetString(ProblemKey, null), exact,
+            log.Append($"now: {PhoneState()}").ToList());
     }
 
     public void Test(bool alarm)
@@ -101,9 +131,165 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     internal static void Note(string key, string text) =>
         Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.PutString(key, text)?.Apply();
 
-    internal static void NoteLast(string text) => Note(LastKey, $"{text} · {DateTime.Now:d MMM H:mm}");
+    internal static void NoteLast(string text)
+    {
+        Note(LastKey, $"{text} · {DateTime.Now:d MMM H:mm}");
+        Log(text);
+    }
 
-    internal static void NoteProblem(string text) => Note(ProblemKey, $"{text} ({DateTime.Now:d MMM H:mm})");
+    internal static void NoteProblem(string text)
+    {
+        Note(ProblemKey, $"{text} ({DateTime.Now:d MMM H:mm})");
+        Log("problem: " + text);
+    }
+
+    /// <summary>Adds a line to the reminder log (Settings shows the last 40), newest first.</summary>
+    internal static void Log(string text)
+    {
+        try
+        {
+            lock (LogLock)
+            {
+                var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+                var lines = (prefs?.GetString(LogKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(39);
+                var line = $"{DateTime.Now:d MMM H:mm:ss} {text}".Replace('\n', ' ');
+                prefs?.Edit()?.PutString(LogKey, string.Join('\n', lines.Prepend(line)))?.Commit();
+            }
+        }
+        catch (Exception)
+        {
+            // the log must never break a reminder
+        }
+    }
+
+    /// <summary>What can stop alarms on this phone: exact alarms, battery saving, the app's standby bucket.</summary>
+    internal static string PhoneState()
+    {
+        var parts = new List<string>();
+        try
+        {
+            parts.Add(!OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms() ? "exact ok" : "EXACT OFF");
+            var power = (PowerManager?)Ctx.GetSystemService(Context.PowerService);
+            parts.Add(power?.IsIgnoringBatteryOptimizations(Ctx.PackageName) == true ? "battery unrestricted" : "battery optimised");
+            if (power?.IsPowerSaveMode == true)
+                parts.Add("POWER SAVER ON");
+            if (OperatingSystem.IsAndroidVersionAtLeast(28)
+                && Ctx.GetSystemService(Context.UsageStatsService) is Android.App.Usage.UsageStatsManager usage)
+                parts.Add("bucket " + (int)usage.AppStandbyBucket switch
+                {
+                    <= 10 => "active",
+                    <= 20 => "working",
+                    <= 30 => "frequent",
+                    <= 40 => "RARE",
+                    _ => "RESTRICTED",
+                });
+            parts.Add($"tz {TimeZoneInfo.Local.Id}/{Java.Util.TimeZone.Default?.ID}");
+        }
+        catch (Exception e)
+        {
+            parts.Add(e.GetType().Name);
+        }
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>When the habit's reminder was set to go off, or null.</summary>
+    private static DateTime? Due(string habitId)
+    {
+        var ms = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetLong(DuePrefix + habitId, 0) ?? 0;
+        return ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime : null;
+    }
+
+    /// <summary>
+    /// A reminder due in the last two minutes that hasn't gone off yet (Android can be a little late): keep it, so
+    /// opening the app at that moment doesn't move it to tomorrow. It goes off right away instead.
+    /// </summary>
+    private static DateTime? JustDue(string habitId, DateTime now) =>
+        Due(habitId) is { } due && due <= now && due > now.AddMinutes(-2) ? due.AddSeconds(-1) : null;
+
+    /// <summary>
+    /// Each reminder's time is written down when it's set, and replaced when it goes off. A time that passed long ago
+    /// means it never went off: the phone dropped it. Xiaomi and others fully stop an app swiped away in Recent apps,
+    /// and Android then forgets that app's alarms.
+    /// </summary>
+    private static void FindMissed(AlarmBook old, DateTime now, bool phoneWasOff)
+    {
+        var missed = old.Habits
+            .Select(h => (h.Name, Due: Due(h.Id)))
+            .Where(x => x.Due is { } due && due <= now.AddMinutes(-2))
+            .Select(x => $"{x.Name} at {x.Due:d MMM H:mm}")
+            .ToList();
+        if (missed.Count == 0)
+            return;
+        var what = string.Join(", ", missed);
+        if (phoneWasOff)
+            Log($"missed while the phone was off: {what}");
+        else
+            NoteProblem($"{what} didn't ring: the phone stopped Ensō in the background. Turn on {(IsXiaomi ? "Autostart and " : "")}No battery limits above");
+    }
+
+    /// <summary>Why Android ended Ensō lately (Android 11+), into the log: shows when the phone stopped it.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("android30.0")]
+    private static void LogExits()
+    {
+        try
+        {
+            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+            var manager = (ActivityManager?)Ctx.GetSystemService(Context.ActivityService);
+            var exits = manager?.GetHistoricalProcessExitReasons(null, 0, 5);
+            if (prefs is null || exits is null)
+                return;
+            var seen = prefs.GetLong(ExitSeenKey, 0);
+            var newest = seen;
+            for (var i = exits.Count - 1; i >= 0; i--) // oldest first: the log shows the newest on top
+            {
+                var exit = exits[i];
+                if (exit.Timestamp <= seen)
+                    continue;
+                var at = DateTimeOffset.FromUnixTimeMilliseconds(exit.Timestamp).LocalDateTime;
+                var why = string.IsNullOrEmpty(exit.Description) ? "" : $" ({exit.Description})";
+                Log($"Ensō ended {at:d MMM H:mm:ss}: {ExitReason((int)exit.Reason)}{why}");
+                newest = Math.Max(newest, exit.Timestamp);
+            }
+            prefs.Edit()?.PutLong(ExitSeenKey, newest)?.Apply();
+        }
+        catch (Exception e)
+        {
+            Log("couldn't read why Ensō ended: " + e.GetType().Name);
+        }
+    }
+
+    private static string ExitReason(int reason) => reason switch
+    {
+        1 => "closed itself",
+        2 => "ended by the system",
+        3 => "low memory",
+        4 => "crashed",
+        5 => "crashed (native)",
+        6 => "not responding",
+        7 => "failed to start",
+        8 => "a permission changed",
+        9 => "used too much battery",
+        10 => "STOPPED (Force stop or swiped away): Android drops its reminders",
+        11 => "stopped by the user",
+        12 => "a part it needs ended",
+        13 => "other",
+        14 => "frozen",
+        15 => "app turned off or changed",
+        16 => "updated",
+        _ => $"reason {reason}",
+    };
+
+    /// <summary>Xiaomi, Redmi and POCO phones.</summary>
+    internal static bool IsXiaomi =>
+        new[] { Build.Manufacturer, Build.Brand }.Any(s => s is not null
+            && (s.Contains("xiaomi", StringComparison.OrdinalIgnoreCase)
+                || s.Contains("redmi", StringComparison.OrdinalIgnoreCase)
+                || s.Contains("poco", StringComparison.OrdinalIgnoreCase)));
+
+    public bool BatteryAllowed =>
+        ((PowerManager?)Ctx.GetSystemService(Context.PowerService))?.IsIgnoringBatteryOptimizations(Ctx.PackageName) == true;
+
+    public bool NeedsAutostart => IsXiaomi;
 
     public bool NotificationsAllowed => NotificationManagerCompat.From(Ctx).AreNotificationsEnabled();
 
@@ -125,23 +311,39 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     public void OpenSettings(PhoneSetting setting)
     {
         var package = Android.Net.Uri.Parse("package:" + Ctx.PackageName);
-        var intent = setting switch
+        var pages = setting switch
         {
             PhoneSetting.FullScreen when OperatingSystem.IsAndroidVersionAtLeast(34) =>
-                new Intent(Android.Provider.Settings.ActionManageAppUseFullScreenIntent, package),
-            PhoneSetting.OverApps => new Intent(Android.Provider.Settings.ActionManageOverlayPermission, package),
-            _ => new Intent(Android.Provider.Settings.ActionAppNotificationSettings)
-                .PutExtra(Android.Provider.Settings.ExtraAppPackage, Ctx.PackageName),
+                new[] { new Intent(Android.Provider.Settings.ActionManageAppUseFullScreenIntent, package) },
+            PhoneSetting.OverApps => new[] { new Intent(Android.Provider.Settings.ActionManageOverlayPermission, package) },
+            // not allowed yet: Android's own "Let the app always run in the background?" question
+            PhoneSetting.Battery when !BatteryAllowed => new[]
+            {
+                new Intent(Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations, package),
+                new Intent(Android.Provider.Settings.ActionIgnoreBatteryOptimizationSettings),
+            },
+            PhoneSetting.Battery => new[] { new Intent(Android.Provider.Settings.ActionIgnoreBatteryOptimizationSettings) },
+            PhoneSetting.Autostart => new[]
+            {
+                new Intent().SetComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+            },
+            _ => new[]
+            {
+                new Intent(Android.Provider.Settings.ActionAppNotificationSettings).PutExtra(Android.Provider.Settings.ExtraAppPackage, Ctx.PackageName),
+            },
         };
-        intent.AddFlags(ActivityFlags.NewTask);
-        try
+        // some phones lack a page (or keep it to themselves): the app's own settings page has it all
+        foreach (var page in pages.Append(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings, package)))
         {
-            Ctx.StartActivity(intent);
-        }
-        catch (ActivityNotFoundException)
-        {
-            // some phones lack that page: the app's own settings page has it all
-            Ctx.StartActivity(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings, package).AddFlags(ActivityFlags.NewTask));
+            try
+            {
+                Ctx.StartActivity(page.AddFlags(ActivityFlags.NewTask));
+                return;
+            }
+            catch (Exception)
+            {
+                // try the next one
+            }
         }
     }
 
@@ -182,7 +384,11 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     private bool WasInFront => InFront || DateTime.UtcNow - _pausedAt < TimeSpan.FromSeconds(2);
 
-    public void Stop(string habitId) => NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
+    public void Stop(string habitId)
+    {
+        NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
+        Log($"answered/stopped {habitId}");
+    }
 
     public void Snooze(string habitId, int minutes)
     {
@@ -229,6 +435,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             activity.SetTurnScreenOn(true);
         }
         _opened = new AlarmOpened(id, will);
+        Log($"opened {(will ? "I will" : "alarm screen")} for {id}{(OverLockScreen ? " over lock screen" : "")}");
         Rang?.Invoke();
     }
 
@@ -254,13 +461,21 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             .PutString(BookKey, JsonSerializer.Serialize(book, AlarmBookJson.Default.AlarmBook))!.Apply();
 
     /// <summary>Sets (or clears) the habit's next reminder after <paramref name="now"/>.</summary>
-    internal static void ScheduleNext(AlarmBook book, string habitId, DateTime now)
+    internal static string ScheduleNext(AlarmBook book, string habitId, DateTime now)
     {
         var fire = Fire(habitId, ActionRing, book.Find(habitId));
+        var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
         if (book.Next(habitId, now) is { } at)
+        {
             SetAt(at, fire, habitId, exactClock: book.Find(habitId)?.Alarm == true);
-        else
-            Alarms.Cancel(fire);
+            // written down, to notice later if the phone dropped it (see FindMissed)
+            prefs?.Edit()?.PutLong(DuePrefix + habitId, new DateTimeOffset(at).ToUnixTimeMilliseconds())?.Commit();
+            var day = at.Date == now.Date ? "today" : at.Date == now.Date.AddDays(1) ? "tmrw" : at.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture);
+            return $"{day} {at:H:mm}";
+        }
+        Alarms.Cancel(fire);
+        prefs?.Edit()?.Remove(DuePrefix + habitId)?.Commit();
+        return "none (done or no day)";
     }
 
     private static void SetAt(DateTime at, PendingIntent fire, string habitId, bool exactClock)
@@ -408,6 +623,7 @@ public sealed class AlarmReceiver : BroadcastReceiver
         var id = intent?.GetStringExtra(AndroidPhoneAlarms.ExtraHabit);
         if (string.IsNullOrEmpty(id))
             return;
+        AndroidPhoneAlarms.Log($"went off: {intent!.Action?.Split('.').Last()} {intent.GetStringExtra(AndroidPhoneAlarms.ExtraName) ?? id}");
         try
         {
             Handle(id, intent!);
@@ -457,7 +673,7 @@ public sealed class AlarmReceiver : BroadcastReceiver
                 AndroidPhoneAlarms.Show(book, habit);
                 AndroidPhoneAlarms.NoteLast($"{habit.Name}, shown");
                 if (book.Find(id) is not null)
-                    AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1));
+                    AndroidPhoneAlarms.Log($"next for {habit.Name}: {AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1))}");
                 break;
             case AndroidPhoneAlarms.ActionSnoozed:
                 AndroidPhoneAlarms.Show(book, habit);
@@ -472,6 +688,16 @@ public sealed class AlarmReceiver : BroadcastReceiver
 [IntentFilter(new[] { Intent.ActionBootCompleted, Intent.ActionMyPackageReplaced, Intent.ActionTimezoneChanged, Intent.ActionTimeChanged })]
 public sealed class AlarmBootReceiver : BroadcastReceiver
 {
-    public override void OnReceive(Context? context, Intent? intent) =>
-        AndroidPhoneAlarms.Instance.Set(AndroidPhoneAlarms.Load());
+    public override void OnReceive(Context? context, Intent? intent)
+    {
+        AndroidPhoneAlarms.Log($"{intent?.Action?.Split('.').Last()}: set again");
+        try
+        {
+            AndroidPhoneAlarms.Instance.Set(AndroidPhoneAlarms.Load(), from: intent?.Action ?? "boot");
+        }
+        catch (Exception)
+        {
+            // already noted for Settings; a receiver that throws would crash the app
+        }
+    }
 }
