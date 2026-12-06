@@ -1,0 +1,99 @@
+@using SmallSteps.UI.Services
+@* A day's reminders, newest on top: the bell when it rang, one zᶻ per snooze, then ✓ (I will, or checked in) or
+   ✗ (Not today). Ones still to come say "Not yet"; one the phone dropped says "Didn't ring". *@
+<div class="rh">
+    <div class="rh-head">
+        <p class="rh-title">Reminders</p>
+        <div class="rh-days" role="group" aria-label="Which day">
+            <button type="button" class="@(yesterday ? "" : "on")" aria-pressed="@(yesterday ? "false" : "true")" @onclick="() => yesterday = false">Today</button>
+            <button type="button" class="@(yesterday ? "on" : "")" aria-pressed="@(yesterday ? "true" : "false")" @onclick="() => yesterday = true">Yesterday</button>
+        </div>
+    </div>
+    @{ var rows = ReminderRows.For(Log, Book, Now, Day, IsDone); }
+    @if (rows.Count == 0)
+    {
+        <p class="rh-empty">@(yesterday ? "No reminders yesterday" : "No reminders today")</p>
+    }
+    else
+    {
+        <ul class="rh-list">
+            @foreach (var r in rows)
+            {
+                <li class="rh-row">
+                    <span class="rh-tile"><Icon Name="@r.Icon" Size="16" /></span>
+                    <span class="rh-name">
+                        <span class="rh-habit">@r.Name</span>
+                        <span class="rh-time">@AlarmText.Clock(TimeOnly.FromDateTime(r.At))@(r.Again is { } a ? $" · again {AlarmText.Clock(TimeOnly.FromDateTime(a))}" : "")</span>
+                    </span>
+                    <span class="rh-marks" role="img" aria-label="@Said(r)">
+                        @switch (r.State)
+                        {
+                            case ReminderState.NotYet:
+                                <span class="rh-note">Not yet</span>
+                                <span class="mk wait"><Icon Name="clock" Size="12" Stroke="2" /></span>
+                                break;
+                            case ReminderState.Missed:
+                                <span class="rh-note strong">Didn't ring</span>
+                                <span class="mk bad">!</span>
+                                break;
+                            default:
+                                @if (r.Rang)
+                                {
+                                    <span class="mk ring"><Icon Name="bell" Size="12" Stroke="2" /></span>
+                                }
+                                @for (var i = 0; i < r.Snoozes; i++)
+                                {
+                                    <span class="mk z">z<sup>z</sup></span>
+                                }
+                                @if (r.State is ReminderState.Will or ReminderState.Done)
+                                {
+                                    <span class="mk yes"><Icon Name="check" Size="12" Stroke="3" /></span>
+                                }
+                                else if (r.State == ReminderState.NotToday)
+                                {
+                                    <span class="mk no"><Icon Name="x" Size="12" Stroke="3" /></span>
+                                }
+                                break;
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ReminderLog Log { get; set; } = new();
+
+    /// <summary>The habits with a reminder: today's ones still to come.</summary>
+    [Parameter, EditorRequired] public AlarmBook Book { get; set; } = new();
+
+    [Parameter] public DateTime Now { get; set; } = DateTime.Now;
+
+    /// <summary>Checked in that day (a reminder without an answer then still gets its ✓).</summary>
+    [Parameter] public Func<string, DateOnly, bool> IsDone { get; set; } = (_, _) => false;
+
+    private bool yesterday;
+
+    private DateOnly Day => DateOnly.FromDateTime(Now).AddDays(yesterday ? -1 : 0);
+
+    /// <summary>For screen readers: "Rang, snoozed 2 times, I will".</summary>
+    private static string Said(ReminderRow r)
+    {
+        var parts = new List<string>();
+        if (r.Rang)
+            parts.Add("Rang");
+        if (r.Snoozes > 0)
+            parts.Add(r.Snoozes == 1 ? "snoozed once" : $"snoozed {r.Snoozes} times");
+        parts.Add(r.State switch
+        {
+            ReminderState.NotYet => "not yet",
+            ReminderState.Missed => "didn't ring",
+            ReminderState.Will => "I will",
+            ReminderState.Done => "done",
+            ReminderState.NotToday => "not today",
+            _ => "no answer yet",
+        });
+        return string.Join(", ", parts);
+    }
+}

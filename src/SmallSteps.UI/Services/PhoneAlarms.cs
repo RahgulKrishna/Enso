@@ -48,6 +48,12 @@ public interface IPhoneAlarms
     /// <summary>Stops the sound and removes the notification.</summary>
     void Stop(string habitId);
 
+    /// <summary>"I will" (<paramref name="will"/>) or "Not today": noted in the history, then stops it.</summary>
+    void Answer(string habitId, bool will);
+
+    /// <summary>Today's and yesterday's reminders: rang, snoozed, answered, or dropped by the phone.</summary>
+    ReminderLog History();
+
     /// <summary>Asks again in a few minutes.</summary>
     void Snooze(string habitId, int minutes);
 
@@ -120,6 +126,7 @@ public sealed class AlarmBook
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(AlarmBook))]
+[JsonSerializable(typeof(ReminderLog))]
 public sealed partial class AlarmBookJson : JsonSerializerContext;
 
 /// <summary>The words on the alarm screen and in the notification.</summary>

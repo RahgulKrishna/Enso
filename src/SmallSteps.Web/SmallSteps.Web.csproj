@@ -17,6 +17,12 @@
     <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
   </ItemGroup>
 
+  <!-- design previews (/dev/...) for the browser while building; never in a published build -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Content Remove="Pages\Dev\**" />
+    <RazorComponent Remove="Pages\Dev\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SmallSteps.UI\SmallSteps.UI.csproj" />
     <ProjectReference Include="..\SmallSteps.Core\SmallSteps.Core.csproj" />

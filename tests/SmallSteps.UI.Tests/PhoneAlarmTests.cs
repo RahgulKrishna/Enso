@@ -37,6 +37,10 @@ public sealed class FakePhoneAlarms : IPhoneAlarms
     public AlarmOpened? TakeRinging() => Ringing;
     public void Ring() => Rang?.Invoke();
     public void Stop(string habitId) { }
+    public List<(string Id, bool Will)> Answers { get; } = [];
+    public void Answer(string habitId, bool will) => Answers.Add((habitId, will));
+    public ReminderLog Log { get; set; } = new();
+    public ReminderLog History() => Log;
     public void Snooze(string habitId, int minutes) { }
     public void Leave() { }
     public PhoneAlarmStatus State { get; set; } = new(null, null, null, true);
@@ -303,13 +307,13 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_shows_the_next_and_last_reminder_a_problem_and_can_test()
+    public void Settings_shows_the_next_reminder_a_problem_and_can_test()
     {
         phone.State = new("Read · today 18:55", "Walk, shown · 6 Dec 12:42", "Saved reminders didn't have Cycle (6 Dec 12:45)", false);
         var cut = Render<Settings>();
 
         Assert.Contains("Read · today 18:55", cut.Find(".phone-next").TextContent);
-        Assert.Contains("Walk, shown", cut.Find(".phone-last").TextContent);
+        Assert.Empty(cut.FindAll(".phone-last")); // the reminder history shows what went off
         Assert.Contains("didn't have Cycle", cut.Find(".phone-problem").TextContent);
         Assert.Contains("a few minutes late", cut.Markup);
 
@@ -354,5 +358,116 @@ public class EditHabitPhoneTests : AppTestContext
 
         var history = Assert.IsType<Bunit.TestDoubles.BunitNavigationManager>(nav).History;
         Assert.True(history.First().Options.ReplaceHistoryEntry);
+    }
+}
+
+public class ReminderHistoryTests : AppTestContext
+{
+    public ReminderHistoryTests() : base(withSamples: false) { }
+
+    private static readonly DateTime Now = new(2026, 12, 3, 15, 30, 0);
+    private static readonly DateOnly Today = new(2026, 12, 3);
+
+    private static Habit H(string id, string name) => new(id, name, "bell", null, Habit.EveryDay, DateOnly.MinValue);
+
+    private static ReminderLog SampleDay()
+    {
+        var log = new ReminderLog();
+        var gym = H("gym", "Gym");
+        log.Rang(gym, Now.Date.AddHours(15).AddMinutes(19), Now.Date.AddHours(15).AddMinutes(19));
+        log.Snoozed("gym", 5, Now.Date.AddHours(15).AddMinutes(19));
+        log.Rang(gym, Now, Now.Date.AddHours(15).AddMinutes(24), again: true);
+        log.Snoozed("gym", 5, Now.Date.AddHours(15).AddMinutes(24));
+        log.Rang(gym, Now, Now.Date.AddHours(15).AddMinutes(29), again: true);
+        log.Answered("gym", will: true, Now.Date.AddHours(15).AddMinutes(29));
+
+        var walk = H("walk", "Walk");
+        log.Rang(walk, Now.Date.AddHours(12).AddMinutes(42), Now.Date.AddHours(12).AddMinutes(42));
+        log.Answered("walk", will: false, Now.Date.AddHours(12).AddMinutes(43));
+
+        log.Missed(H("water", "Water"), Now.Date.AddHours(8).AddMinutes(30), Now.Date.AddHours(9));
+        return log;
+    }
+
+    [Fact]
+    public void A_day_lists_each_reminder_newest_first_with_its_snoozes_and_answer()
+    {
+        var rows = ReminderRows.For(SampleDay(), new AlarmBook(), Now, Today, (_, _) => false);
+
+        Assert.Equal(["Gym", "Walk", "Water"], rows.Select(r => r.Name));
+        Assert.Equal((true, 2, ReminderState.Will), (rows[0].Rang, rows[0].Snoozes, rows[0].State));
+        Assert.Equal((true, 0, ReminderState.NotToday), (rows[1].Rang, rows[1].Snoozes, rows[1].State));
+        Assert.Equal((false, ReminderState.Missed), (rows[2].Rang, rows[2].State));
+    }
+
+    [Fact]
+    public async Task Today_also_lists_the_ones_still_to_come_and_a_check_in_counts_as_done()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(18, 55));
+        var log = new ReminderLog();
+        log.Rang(H("tea", "Tea"), Now.Date.AddHours(10), Now.Date.AddHours(10));
+        log.Rang(H("run", "Run"), Now.Date.AddHours(11), Now.Date.AddHours(11));
+        log.Snoozed("run", 10, Now.AddMinutes(-5)); // asks again at 15:35
+
+        var rows = ReminderRows.For(log, AlarmBook.From(Store), Now, Today, (id, _) => id == "tea");
+
+        Assert.Equal(["Read", "Run", "Tea"], rows.Select(r => r.Name));
+        Assert.Equal(ReminderState.NotYet, rows[0].State);
+        Assert.Equal(new DateTime(2026, 12, 3, 18, 55, 0), rows[0].At);
+        Assert.Equal((ReminderState.Waiting, 1, (DateTime?)Now.AddMinutes(5)), (rows[1].State, rows[1].Snoozes, rows[1].Again));
+        Assert.Equal(ReminderState.Done, rows[2].State);
+        Assert.Equal(read.Id, rows[0].HabitId);
+    }
+
+    [Fact]
+    public void Only_today_and_yesterday_are_kept()
+    {
+        var log = new ReminderLog();
+        log.Rang(H("a", "Old"), Now.AddDays(-2), Now.AddDays(-2));
+        log.Rang(H("b", "Yesterday"), Now.AddDays(-1), Now.AddDays(-1));
+        log.Rang(H("c", "Today"), Now, Now);
+
+        Assert.Equal(["Yesterday", "Today"], log.Entries.Select(e => e.Name));
+        Assert.Equal(["Yesterday"], ReminderRows.For(log, new AlarmBook(), Now, Today.AddDays(-1), (_, _) => false).Select(r => r.Name));
+    }
+
+    [Fact]
+    public void History_survives_saving_on_the_phone()
+    {
+        var json = JsonSerializer.Serialize(SampleDay(), AlarmBookJson.Default.ReminderLog);
+        var back = JsonSerializer.Deserialize(json, AlarmBookJson.Default.ReminderLog)!;
+
+        Assert.Equal(2, ReminderRows.For(back, new AlarmBook(), Now, Today, (_, _) => false)[0].Snoozes);
+    }
+
+    [Fact]
+    public void The_list_shows_a_bell_one_snooze_mark_each_and_the_answer_and_switches_to_yesterday()
+    {
+        var log = SampleDay();
+        log.Rang(H("journal", "Journal"), Now.Date.AddDays(-1).AddHours(22), Now.Date.AddDays(-1).AddHours(22));
+        var cut = Render<ReminderHistory>(p => p.Add(x => x.Log, log).Add(x => x.Book, new AlarmBook()).Add(x => x.Now, Now));
+
+        var gym = cut.FindAll(".rh-row")[0];
+        Assert.Single(gym.QuerySelectorAll(".mk.ring"));
+        Assert.Equal(2, gym.QuerySelectorAll(".mk.z").Length);
+        Assert.Single(gym.QuerySelectorAll(".mk.yes"));
+        Assert.Equal("Rang, snoozed 2 times, I will", gym.QuerySelector(".rh-marks")!.GetAttribute("aria-label"));
+        Assert.Single(cut.FindAll(".rh-row")[1].QuerySelectorAll(".mk.no"));
+        Assert.Contains("Didn't ring", cut.FindAll(".rh-row")[2].TextContent);
+
+        cut.FindAll(".rh-days button").Single(b => b.TextContent == "Yesterday").Click();
+        Assert.Equal(["Journal"], cut.FindAll(".rh-habit").Select(e => e.TextContent));
+    }
+
+    [Fact]
+    public void Settings_shows_the_reminder_history_on_the_phone()
+    {
+        var phone = new FakePhoneAlarms { Log = SampleDay() };
+        Services.AddSingleton<IPhoneAlarms>(phone);
+        Clock.SetUtcNow(new DateTimeOffset(Now, TimeSpan.Zero));
+
+        var cut = Render<Settings>();
+
+        Assert.Equal(["Gym", "Walk", "Water"], cut.FindAll(".rh-habit").Select(e => e.TextContent));
     }
 }

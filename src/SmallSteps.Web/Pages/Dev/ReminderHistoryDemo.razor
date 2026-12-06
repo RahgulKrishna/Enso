@@ -1,0 +1,65 @@
+@page "/dev/reminders"
+@using SmallSteps.Core
+@using SmallSteps.UI.Components
+@using SmallSteps.UI.Services
+@inject IBrowser Browser
+@* Design preview of Settings → Reminders with sample data, in dark mode. Only in Debug builds (see the .csproj). *@
+
+<h1 class="large-title page-top">Settings</h1>
+<ReminderHistory Log="log" Book="book" Now="now" IsDone="Done" />
+
+@code {
+    private readonly DateTime now = DateTime.Today.AddHours(15).AddMinutes(20);
+    private ReminderLog log = new();
+    private AlarmBook book = new();
+
+    // checked in on the Today page yesterday, after their reminder
+    private static bool Done(string habitId, DateOnly day) => day < DateOnly.FromDateTime(DateTime.Today) && habitId is "journal" or "read";
+
+    private static Habit H(string id, string name, string icon, TimeOnly? at = null) =>
+        new(id, name, icon, null, Habit.EveryDay, DateOnly.MinValue, Reminder: at);
+
+    protected override void OnInitialized()
+    {
+        var t = DateTime.Today;
+        var y = t.AddDays(-1);
+        DateTime At(DateTime day, int h, int m) => day.AddHours(h).AddMinutes(m);
+
+        // yesterday
+        log.Rang(H("journal", "Journal", "pen-line"), At(y, 22, 30), At(y, 22, 30));
+        log.Rang(H("read", "Read", "book-open"), At(y, 18, 55), At(y, 18, 55));
+        log.Snoozed("read", 5, At(y, 18, 55));
+        log.Rang(H("read", "Read", "book-open"), At(y, 19, 0), At(y, 19, 0), again: true);
+        log.Rang(H("walk", "Walk", "footprints"), At(y, 7, 0), At(y, 7, 0));
+
+        // today
+        log.Missed(H("water", "Water", "glass-water"), At(t, 8, 30), At(t, 9, 0));
+        var test = AlarmText.TestHabit(alarm: true);
+        log.Rang(test, At(t, 11, 5), At(t, 11, 5));
+        for (var i = 0; i < 3; i++)
+        {
+            log.Snoozed(test.Id, 5, At(t, 11, 5 + i * 5));
+            log.Rang(test, At(t, 11, 10 + i * 5), At(t, 11, 10 + i * 5), again: true);
+        }
+        log.Answered(test.Id, will: false, At(t, 11, 21));
+        log.Rang(H("walk", "Walk", "footprints"), At(t, 12, 42), At(t, 12, 42));
+        log.Answered("walk", will: false, At(t, 12, 43));
+        log.Rang(H("test2", "Test 2", "droplet"), At(t, 15, 17), At(t, 15, 17));
+        log.Snoozed("test2", 5, At(t, 15, 17));
+        var gym = H("gym", "Gym", "dumbbell");
+        log.Rang(gym, At(t, 15, 0), At(t, 15, 0));
+        log.Snoozed("gym", 5, At(t, 15, 0));
+        log.Rang(gym, At(t, 15, 5), At(t, 15, 5), again: true);
+        log.Snoozed("gym", 5, At(t, 15, 5));
+        log.Rang(gym, At(t, 15, 10), At(t, 15, 10), again: true);
+        log.Answered("gym", will: true, At(t, 15, 11));
+
+        book = new AlarmBook { Habits = [StoredHabit.From(H("read", "Read", "book-open", new TimeOnly(18, 55)))] };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Browser.SetThemeAsync("dark");
+    }
+}

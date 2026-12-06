@@ -55,7 +55,7 @@
             if (opened.Will)
             {
                 // "I will" in the notification: check it in, no screen
-                Alarms.Stop(opened.HabitId);
+                Alarms.Answer(opened.HabitId, will: true);
                 await CheckInAsync(opened.HabitId);
                 return;
             }
@@ -75,7 +75,7 @@
     {
         if (habit is { } h)
             await CheckInAsync(h.Id);
-        await CloseAsync(null);
+        await CloseAsync(null, will: true);
     }
 
     /// <summary>"I will" counts as today's check-in (one more, for a habit like 8 glasses). Never undoes one.</summary>
@@ -85,16 +85,19 @@
             await Store.TapAsync(habitId, Store.Today);
     }
 
-    private Task NotTodayAsync() => CloseAsync(null);
+    private Task NotTodayAsync() => CloseAsync(null, will: false);
 
     private Task SnoozeAsync(int minutes) => CloseAsync(minutes);
 
-    private Task CloseAsync(int? snooze)
+    /// <param name="will">"I will" (true) or "Not today" (false): noted in the reminder history.</param>
+    private Task CloseAsync(int? snooze, bool? will = null)
     {
         if (habit is { } h)
         {
             if (snooze is { } m)
                 Alarms.Snooze(h.Id, m);
+            else if (will is { } w)
+                Alarms.Answer(h.Id, w);
             else
                 Alarms.Stop(h.Id);
         }

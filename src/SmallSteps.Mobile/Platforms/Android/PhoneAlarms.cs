@@ -41,6 +41,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     private const string PlanKey = "plan";
     private const string ExitSeenKey = "exitSeen";
     private const string ProblemAtKey = "problemAt";
+    private const string HistoryKey = "history";
     private const string DuePrefix = "due."; // + habit id: when its reminder was set to go off (Unix ms)
     private static readonly object LogLock = new();
     private const string AlarmChannel = "enso.alarm";
@@ -201,7 +202,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     }
 
     /// <summary>When the habit's reminder was set to go off, or null.</summary>
-    private static DateTime? Due(string habitId)
+    internal static DateTime? Due(string habitId)
     {
         var ms = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetLong(DuePrefix + habitId, 0) ?? 0;
         return ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime : null;
@@ -221,14 +222,18 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     /// </summary>
     private static void FindMissed(AlarmBook old, DateTime now, bool phoneWasOff)
     {
-        var missed = old.Habits
-            .Select(h => (h.Name, Due: Due(h.Id)))
+        var dropped = old.Habits
+            .Select(h => (Habit: h.ToHabit(), Due: Due(h.Id)))
             .Where(x => x.Due is { } due && due <= now.AddMinutes(-2))
-            .Select(x => $"{x.Name} at {x.Due:d MMM H:mm}")
             .ToList();
-        if (missed.Count == 0)
+        if (dropped.Count == 0)
             return;
-        var what = string.Join(", ", missed);
+        Record(log =>
+        {
+            foreach (var (habit, due) in dropped)
+                log.Missed(habit, due!.Value, now);
+        });
+        var what = string.Join(", ", dropped.Select(x => $"{x.Habit.Name} at {x.Due:d MMM H:mm}"));
         if (phoneWasOff)
             Log($"missed while the phone was off: {what}");
         else
@@ -392,6 +397,53 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     private bool WasInFront => InFront || DateTime.UtcNow - _pausedAt < TimeSpan.FromSeconds(2);
 
+    public void Answer(string habitId, bool will)
+    {
+        Record(log => log.Answered(habitId, will, DateTime.Now));
+        Stop(habitId);
+        Log($"answered {(will ? "I will" : "Not today")} for {habitId}");
+    }
+
+    public ReminderLog History()
+    {
+        lock (LogLock)
+            return LoadHistory();
+    }
+
+    /// <summary>Changes the saved history (today's and yesterday's reminders). Never breaks a reminder.</summary>
+    internal static void Record(Action<ReminderLog> change)
+    {
+        try
+        {
+            lock (LogLock)
+            {
+                var log = LoadHistory();
+                change(log);
+                Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()
+                    ?.PutString(HistoryKey, JsonSerializer.Serialize(log, AlarmBookJson.Default.ReminderLog))?.Commit();
+            }
+        }
+        catch (Exception e)
+        {
+            Log("couldn't save the history: " + e.GetType().Name);
+        }
+    }
+
+    private static ReminderLog LoadHistory()
+    {
+        var json = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetString(HistoryKey, null);
+        if (string.IsNullOrEmpty(json))
+            return new ReminderLog();
+        try
+        {
+            return JsonSerializer.Deserialize(json, AlarmBookJson.Default.ReminderLog) ?? new ReminderLog();
+        }
+        catch (JsonException)
+        {
+            return new ReminderLog();
+        }
+    }
+
     public void Stop(string habitId)
     {
         NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
@@ -408,6 +460,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             return;
         }
         SetAt(DateTime.Now.AddMinutes(minutes), Fire(habitId, ActionSnoozed, habit), habitId, exactClock: habit.Alarm);
+        Record(log => log.Snoozed(habitId, minutes, DateTime.Now));
         Log($"snoozed {habit.Name} for {minutes} min");
     }
 
@@ -655,6 +708,7 @@ public sealed class AlarmReceiver : BroadcastReceiver
             var test = AlarmText.TestHabit(intent.GetBooleanExtra(AndroidPhoneAlarms.ExtraAlarm, false));
             AndroidPhoneAlarms.Show(new AlarmBook(), test);
             AndroidPhoneAlarms.NoteLast("Test reminder, shown");
+            AndroidPhoneAlarms.Record(log => log.Rang(test, DateTime.Now, DateTime.Now));
             return;
         }
         // the notification's buttons need nothing but the id
@@ -664,7 +718,7 @@ public sealed class AlarmReceiver : BroadcastReceiver
                 AndroidPhoneAlarms.Instance.Snooze(id, 10);
                 return;
             case AndroidPhoneAlarms.ActionNotToday:
-                AndroidPhoneAlarms.Instance.Stop(id);
+                AndroidPhoneAlarms.Instance.Answer(id, will: false);
                 return;
         }
         var book = AndroidPhoneAlarms.Load();
@@ -692,12 +746,15 @@ public sealed class AlarmReceiver : BroadcastReceiver
             case AndroidPhoneAlarms.ActionRing:
                 AndroidPhoneAlarms.Show(book, habit);
                 AndroidPhoneAlarms.NoteLast($"{habit.Name}, shown");
+                var due = AndroidPhoneAlarms.Due(id) ?? DateTime.Now; // read before the next one is set
+                AndroidPhoneAlarms.Record(log => log.Rang(habit, due, DateTime.Now));
                 if (book.Find(id) is not null)
                     AndroidPhoneAlarms.Log($"next for {habit.Name}: {AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1))}");
                 break;
             case AndroidPhoneAlarms.ActionSnoozed:
                 AndroidPhoneAlarms.Show(book, habit);
                 AndroidPhoneAlarms.NoteLast($"{habit.Name} (snoozed), shown");
+                AndroidPhoneAlarms.Record(log => log.Rang(habit, DateTime.Now, DateTime.Now, again: true));
                 break;
         }
     }
