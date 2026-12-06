@@ -273,7 +273,7 @@
             var on = Today.DaysText(days).ToLowerInvariant();
             if (Phone is not null)
             {
-                var at = reminder.AddMinutes(-before).ToString("h:mm tt", Culture);
+                var at = reminder.AddMinutes(-before).ToString("h:mm tt", CultureInfo.GetCultureInfo("en-US")); // "6:55 AM", as on the alarm
                 return $"{(alarm ? "Rings" : "Asks")} at {at} on {on}, only if it isn't done yet.";
             }
             return Reminders.Status == ReminderStatus.On
