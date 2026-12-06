@@ -19,6 +19,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
     steps:
       - uses: actions/checkout@v5
 
@@ -37,6 +39,7 @@ jobs:
       # The Ensō key (repo secrets ENSO_KEYSTORE, base64, and ENSO_KEYSTORE_PASSWORD): every build gets the same
       # signature, so updates install over the old app and Google sign-in recognises it (SHA-1 in Firebase).
       - name: Use the Ensō signing key
+        id: key
         env:
           KEYSTORE: ${{ secrets.ENSO_KEYSTORE }}
           ENSO_KEYSTORE_PASSWORD: ${{ secrets.ENSO_KEYSTORE_PASSWORD }}
@@ -54,6 +57,7 @@ jobs:
             exit 1
           fi
           echo "::notice title=Ensō key::SHA-1 $sha1"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
           echo "SIGNING=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/enso.keystore -p:AndroidSigningKeyAlias=enso -p:AndroidSigningKeyPass=env:ENSO_KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:ENSO_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build the APK
@@ -120,3 +124,37 @@ jobs:
           name: emulator-screens
           path: shots
           if-no-files-found: ignore
+
+  # Publishes the tested APK as a GitHub Release, named after the app's version (v1.1.12 for ApplicationVersion 12).
+  # The app checks the latest release and offers it as an update; the fixed download link is
+  # https://github.com/RahgulKrishna/Enso/releases/latest/download/Enso.apk
+  # Only builds signed with the Ensō key, after the emulator test passed, and only when ApplicationVersion went up.
+  release:
+    needs: [apk, emulator]
+    if: github.ref == 'refs/heads/main' && needs.apk.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: enso-android
+          path: out
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          project=src/SmallSteps.Mobile/SmallSteps.Mobile.csproj
+          code=$(grep -oP '(?<=<ApplicationVersion>)[0-9]+' "$project")
+          name=$(grep -oP '(?<=<ApplicationDisplayVersion>)[^<]+' "$project")
+          tag="v$name.$code"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::notice title=No new release::$tag is already out. Raise ApplicationVersion in $project to send an update."
+            exit 0
+          fi
+          git log -1 --format='%s%n%n%b' | grep -v '^Co-Authored-By' > notes.md
+          gh release create "$tag" out/Enso.apk --title "Ensō $name.$code" --notes-file notes.md --latest
+          echo "::notice title=Released $tag::Phones with Ensō get the Update prompt. Download: https://github.com/${{ github.repository }}/releases/latest/download/Enso.apk"

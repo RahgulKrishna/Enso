@@ -34,6 +34,8 @@ public static class MauiProgram
         builder.Services.AddScoped<ICloud, JsCloud>();
         builder.Services.AddScoped<CloudSync>();
         builder.Services.AddScoped<Reminders>();
+        // new versions come from GitHub Releases (no app store): the Update notice installs them in place
+        builder.Services.AddSingleton(new AppUpdates(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }));
 
         return builder.Build();
     }
