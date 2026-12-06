@@ -174,7 +174,8 @@ def step(name: str, ok: bool, xml: str, note: str = "") -> None:
     summary.append("```")
     summary.append("")
     if good:
-        passed.append(f"OK: {name}" + (f" ({note})" if note else ""))
+        # short, so every step fits in the one "steps passed" note (GitHub cuts it at about 3500 characters)
+        passed.append(f"OK: {name}" + (f" ({note[:600]})" if note else ""))
     else:  # GitHub keeps only 10 annotations of a kind per step, so only failures get their own
         annotate("error", f"FAILED: {name}", (note + "\n" if note else "") + on_screen)
 

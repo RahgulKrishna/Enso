@@ -40,6 +40,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     private const string LogKey = "log";
     private const string PlanKey = "plan";
     private const string ExitSeenKey = "exitSeen";
+    private const string ProblemAtKey = "problemAt";
     private const string DuePrefix = "due."; // + habit id: when its reminder was set to go off (Unix ms)
     private static readonly object LogLock = new();
     private const string AlarmChannel = "enso.alarm";
@@ -74,6 +75,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             foreach (var gone in old.Habits.Where(h => book.Find(h.Id) is null))
             {
                 Alarms.Cancel(Fire(gone.Id, ActionRing));
+                Alarms.Cancel(Fire(gone.Id, ActionSnoozed)); // a deleted habit's snooze and notification go too
+                NotificationManagerCompat.From(Ctx).Cancel(NotifyId(gone.Id));
                 Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.Remove(DuePrefix + gone.Id)?.Apply();
             }
             var plan = new List<string>();
@@ -91,7 +94,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         }
         catch (Exception e)
         {
-            Note(ProblemKey, $"Couldn't set reminders ({DateTime.Now:d MMM H:mm}): {e.Message}");
+            NoteProblem($"Couldn't set reminders: {e.Message}");
             throw;
         }
     }
@@ -112,7 +115,10 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             : $"none set ({(synced is null ? "never saved" : $"saved {synced}")})";
         var exact = !OperatingSystem.IsAndroidVersionAtLeast(31) || Alarms.CanScheduleExactAlarms();
         var log = (prefs?.GetString(LogKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        return new PhoneAlarmStatus(nextText, prefs?.GetString(LastKey, null), prefs?.GetString(ProblemKey, null), exact,
+        // a problem shows for a day, then only in the log (older ones, from before v1.1.19, have no time: log only)
+        var problemAt = prefs?.GetLong(ProblemAtKey, 0) ?? 0;
+        var fresh = problemAt > 0 && DateTimeOffset.Now.ToUnixTimeMilliseconds() - problemAt < 24 * 60 * 60 * 1000L;
+        return new PhoneAlarmStatus(nextText, prefs?.GetString(LastKey, null), fresh ? prefs?.GetString(ProblemKey, null) : null, exact,
             log.Append($"now: {PhoneState()}").ToList());
     }
 
@@ -140,6 +146,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     internal static void NoteProblem(string text)
     {
         Note(ProblemKey, $"{text} ({DateTime.Now:d MMM H:mm})");
+        Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()
+            ?.PutLong(ProblemAtKey, DateTimeOffset.Now.ToUnixTimeMilliseconds())?.Apply();
         Log("problem: " + text);
     }
 
@@ -394,7 +402,13 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     {
         Stop(habitId);
         var habit = habitId == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : Load().Find(habitId);
-        SetAt(DateTime.Now.AddMinutes(minutes), Fire(habitId, ActionSnoozed, habit), habitId, exactClock: habit?.Alarm == true);
+        if (habit is null)
+        {
+            Log($"snooze for a deleted habit ({habitId}): nothing to ask again");
+            return;
+        }
+        SetAt(DateTime.Now.AddMinutes(minutes), Fire(habitId, ActionSnoozed, habit), habitId, exactClock: habit.Alarm);
+        Log($"snoozed {habit.Name} for {minutes} min");
     }
 
     public void Leave()
@@ -655,6 +669,12 @@ public sealed class AlarmReceiver : BroadcastReceiver
         }
         var book = AndroidPhoneAlarms.Load();
         var habit = id == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : book.Find(id);
+        if (habit is null && intent.Action == AndroidPhoneAlarms.ActionSnoozed)
+        {
+            // snoozed, then deleted (or its reminder turned off): nothing to ask, and nothing wrong
+            AndroidPhoneAlarms.Log($"snooze went off for a deleted habit ({intent.GetStringExtra(AndroidPhoneAlarms.ExtraName) ?? id}): skipped");
+            return;
+        }
         if (habit is null && intent.GetStringExtra(AndroidPhoneAlarms.ExtraName) is { Length: > 0 } name)
         {
             // the saved book is missing this habit (couldn't be saved?): still remind, from what the alarm carried
@@ -664,7 +684,7 @@ public sealed class AlarmReceiver : BroadcastReceiver
         }
         if (habit is null)
         {
-            AndroidPhoneAlarms.NoteProblem("A reminder went off for a habit that's gone");
+            AndroidPhoneAlarms.Log($"went off for a deleted habit ({id}): skipped");
             return;
         }
         switch (intent.Action)
