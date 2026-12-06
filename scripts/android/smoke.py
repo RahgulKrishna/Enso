@@ -443,7 +443,8 @@ if found in ("Use without an account", "Continue with Google"):
             time.sleep(2)
             left = [line.strip() for line in adb("shell", "dumpsys", "alarm").splitlines() if PKG in line and "RING" in line]
             tomorrow = time.gmtime(time.time() + 86400)
-            adb("shell", "date", time.strftime("%m%d", tomorrow) + "0905" + time.strftime("%Y", tomorrow) + ".00")
+            # after tomorrow's 21:00 reminder, which never came: the app was force-stopped
+            adb("shell", "date", time.strftime("%m%d", tomorrow) + "2105" + time.strftime("%Y", tomorrow) + ".00")
             time.sleep(2)
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             found, xml = wait_for("Today", "Something went wrong", seconds=30)
