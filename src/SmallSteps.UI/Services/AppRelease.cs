@@ -46,6 +46,10 @@ public sealed record GitHubRelease(
     [property: JsonPropertyName("assets")] IReadOnlyList<GitHubAsset>? Assets,
     [property: JsonPropertyName("body")] string? Body = null);
 
+/// <summary>Reads GitHub's answer without reflection, which the trimmed Android app doesn't have.</summary>
+[JsonSerializable(typeof(GitHubRelease))]
+public sealed partial class ReleaseJson : JsonSerializerContext;
+
 public sealed record GitHubAsset(
     [property: JsonPropertyName("name")] string? Name,
     [property: JsonPropertyName("browser_download_url")] string? Url,

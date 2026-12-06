@@ -6,7 +6,7 @@ namespace SmallSteps.UI.Tests;
 
 public class AppReleaseTests
 {
-    private static GitHubRelease Parse(string json) => JsonSerializer.Deserialize<GitHubRelease>(json)!;
+    private static GitHubRelease Parse(string json) => JsonSerializer.Deserialize(json, ReleaseJson.Default.GitHubRelease)!;
 
     private const string Latest = """
         {

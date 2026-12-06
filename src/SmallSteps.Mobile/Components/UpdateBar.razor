@@ -43,7 +43,15 @@
     {
         if (stage == UpdateStage.Downloading)
             return;
-        var newer = await Updates.CheckAsync(stop.Token);
+        AppRelease? newer;
+        try
+        {
+            newer = await Updates.CheckAsync(stop.Token);
+        }
+        catch (Exception)
+        {
+            return; // never let the update check take the app down
+        }
         if (newer is not null && newer.Code != release?.Code)
         {
             release = newer;

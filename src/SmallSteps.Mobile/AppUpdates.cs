@@ -23,11 +23,11 @@ public sealed class AppUpdates(HttpClient http)
             using var response = await http.SendAsync(request, cancel);
             if (!response.IsSuccessStatusCode)
                 return null; // no release yet, or GitHub's hourly limit: try again later
-            return AppRelease.Newer(await response.Content.ReadFromJsonAsync<GitHubRelease>(cancel), CurrentCode);
+            return AppRelease.Newer(await response.Content.ReadFromJsonAsync(ReleaseJson.Default.GitHubRelease, cancel), CurrentCode);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        catch (Exception) when (!cancel.IsCancellationRequested)
         {
-            return null; // offline
+            return null; // offline, or an answer it can't read: the check is only a nicety, never worth a crash
         }
     }
 
