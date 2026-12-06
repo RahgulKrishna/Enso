@@ -14,7 +14,7 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
         if (savedInstanceState is null) // not when Android rebuilds the screen: the alarm was already shown
-            AndroidPhoneAlarms.Instance.Open(this, Intent);
+            AndroidPhoneAlarms.Instance.Open(this, Intent, startedApp: true);
     }
 
     /// <summary>An alarm (or its notification) opened the app while it was already running.</summary>

@@ -90,7 +90,7 @@
     private Task SnoozeAsync(int minutes) => CloseAsync(minutes);
 
     /// <param name="will">"I will" (true) or "Not today" (false): noted in the reminder history.</param>
-    private Task CloseAsync(int? snooze, bool? will = null)
+    private async Task CloseAsync(int? snooze, bool? will = null)
     {
         if (habit is { } h)
         {
@@ -104,8 +104,10 @@
         habit = null;
         clock?.Dispose();
         clock = null;
-        Alarms.Leave();
-        return Task.CompletedTask;
+        // draw Today first: Recent apps keeps a picture of the last screen, and it shouldn't be the alarm
+        StateHasChanged();
+        await Task.Delay(250);
+        await InvokeAsync(Alarms.Leave);
     }
 
     public void Dispose()

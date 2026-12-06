@@ -145,6 +145,31 @@ def tap_class(cls: str, xml: str) -> bool:
     return False
 
 
+def enso_cards() -> list[str]:
+    """Ensō's cards in Recent apps."""
+    return [line.strip()[:160] for line in adb("shell", "dumpsys", "activity", "recents").splitlines()
+            if "Recent #" in line and PKG in line]
+
+
+def clear_recents() -> bool:
+    """Recent apps → Clear all, like a user swiping everything away. True if Ensō has no card left."""
+    adb("shell", "input", "keyevent", "187")  # Recent apps
+    time.sleep(2)
+    width, height = screen_size()
+    # Clear all sits past the oldest card: look to one side, then the other
+    for x1, x2 in [(0.2, 0.8)] * 4 + [(0.8, 0.2)] * 8:
+        b = find("Clear all", screen())
+        if b:
+            adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+            time.sleep(2)
+            break
+        adb("shell", "input", "swipe", str(int(width * x1)), str(height // 2), str(int(width * x2)), str(height // 2), "300")
+        time.sleep(1)
+    adb("shell", "input", "keyevent", "3")  # home
+    time.sleep(1)
+    return not enso_cards()
+
+
 def shot(name: str) -> None:
     global shot_no
     shot_no += 1
@@ -390,6 +415,28 @@ if found in ("Use without an account", "Continue with Google"):
         resumed = [line for line in top.splitlines() if "ResumedActivity" in line]
         left_app = not any(PKG in line for line in resumed)
         step("Back on Today leaves the app", left_app, screen(), " / ".join(r.strip() for r in resumed)[:300])
+
+        # an alarm that opens Ensō while it isn't open (not even in Recent apps): after answering, Ensō closes and
+        # leaves no card in Recent apps, as on a phone where the user was in another app
+        adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")  # "Display over other apps", as Settings asks
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        found, xml = wait_for("Today", "Something went wrong", seconds=30)
+        tap("Settings", xml)
+        wait_for("Appearance", "Something went wrong", seconds=20)
+        tested = tap("Test: ring")
+        time.sleep(2)
+        adb("shell", "input", "keyevent", "3")  # home
+        time.sleep(2)
+        cleared = clear_recents()
+        rang, xml = wait_for("‹ Not today", seconds=120)  # the alarm screen (the banner's button has no ‹)
+        shot("alarm-opened-the-app")
+        answered = rang is not None and tap("‹ Not today", xml)
+        time.sleep(5)
+        cards = enso_cards()
+        top = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line]
+        step("An alarm that opened Ensō leaves no card in Recent apps", rang is not None and answered and not cards, screen(),
+             f"Test tapped: {tested}. Recent apps cleared first: {cleared}. Alarm screen: {rang is not None}. "
+             f"Answered: {answered}. Ensō cards after: {' / '.join(cards) or 'none'}. In front: {' / '.join(top)[:200]}")
 
 errors = app_errors()
 js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]

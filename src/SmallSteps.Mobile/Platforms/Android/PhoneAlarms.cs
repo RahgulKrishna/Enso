@@ -415,6 +415,12 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     /// <summary>The alarm was shown over the lock screen or another app: after answering, go back there.</summary>
     private bool _goBack;
 
+    /// <summary>
+    /// The alarm started Ensō (it wasn't open or in Recent apps): after answering, close it and take its card out of
+    /// Recent apps too, as if it had never been opened.
+    /// </summary>
+    private bool _closeAfter;
+
     /// <summary>MainActivity came to the front: permissions may have changed in the phone's settings.</summary>
     public void Resumed()
     {
@@ -505,6 +511,14 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         if (Platform.CurrentActivity is not { } activity || !_goBack)
             return;
         _goBack = false;
+        if (_closeAfter)
+        {
+            _closeAfter = false;
+            OverLockScreen = false;
+            Log("answered: Ensō closed, and its card taken out of Recent apps");
+            activity.FinishAndRemoveTask();
+            return;
+        }
         if (OverLockScreen && OperatingSystem.IsAndroidVersionAtLeast(27))
         {
             activity.SetShowWhenLocked(false);
@@ -520,7 +534,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     public bool OverLockScreen { get; private set; }
 
     /// <summary>Called by MainActivity with the intent that opened it: shows the alarm screen when it's an alarm.</summary>
-    public void Open(Activity activity, Intent? intent)
+    /// <param name="startedApp">MainActivity was just created for this intent: Ensō wasn't open before.</param>
+    public void Open(Activity activity, Intent? intent, bool startedApp = false)
     {
         var id = intent?.GetStringExtra(ExtraHabit);
         if (string.IsNullOrEmpty(id))
@@ -537,6 +552,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         intent.RemoveExtra(ExtraWill);
         // rung over the lock screen or another app (not opened from inside Ensō): go back there after answering
         _goBack = !will && !WasInFront;
+        _closeAfter = _goBack && startedApp;
         var keyguard = (KeyguardManager?)activity.GetSystemService(Context.KeyguardService);
         if (keyguard?.IsKeyguardLocked == true && OperatingSystem.IsAndroidVersionAtLeast(27))
         {
