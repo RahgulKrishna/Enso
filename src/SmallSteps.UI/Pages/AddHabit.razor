@@ -68,27 +68,25 @@ else if (step == Step.Details)
         <nav class="nav">
             <button type="button" class="nav-link back" @onclick="() => step = Step.Name"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
             <h1 class="nav-title">New habit</h1>
-            <span class="nav-space"></span>
+            <span class="nav-space step-count">@(AllSet ? "" : $"{confirmed + 1} of 4")</span>
         </nav>
 
         <div class="preview">
             <span class="tile lg"><Icon Name="@icon" Size="32" Stroke="1.5" /></span>
-            <span class="preview-text">
-                <span class="preview-name">@Name</span>
-                <span class="preview-sub">Tap a word to change it</span>
-            </span>
+            <span class="preview-name">@Name</span>
         </div>
 
         @* one line per word so no space slips in before the commas *@
         <p class="sentence"><span class="what">@Name</span>
-            <button type="button" class="tok tok-count @On(Panel.Count)" aria-expanded="@Open(Panel.Count)" @onclick="() => panel = Panel.Count">@CountText</button><text> a day, </text><button type="button" class="tok tok-days @On(Panel.Days)" aria-expanded="@Open(Panel.Days)" @onclick="() => panel = Panel.Days">@DaysWord</button>@if (remind)
-            {<text> at </text><button type="button" class="tok tok-time @On(Panel.Time)" aria-expanded="@Open(Panel.Time)" @onclick="() => panel = Panel.Time">@AlarmText.Clock(time)</button>}<text>, with </text><button type="button" class="tok tok-remind @On(Panel.Remind)" aria-expanded="@Open(Panel.Remind)" @onclick="() => panel = Panel.Remind">@RemindWord</button><text>.</text></p>
+            @Word(Panel.Count, CountText)<text> a day, </text>@Word(Panel.Days, DaysWord)<text> at </text>@Word(Panel.Time, AlarmText.Clock(time))<text>, with </text>@Word(Panel.Remind, RemindWord)<text>.</text></p>
 
+        @if (panel is { } open)
+        {
         <section class="panel" aria-live="polite">
-            @switch (panel)
+            @switch (open)
             {
                 case Panel.Count:
-                    <span class="lab">How many times a day? Tap a dot</span>
+                    <span class="lab">How many times a day?</span>
                     <div class="count">
                         <button type="button" class="step" aria-label="Fewer" disabled="@(target <= 1)" @onclick="() => SetTarget(target - 1)"><Icon Name="minus" Size="18" Stroke="2.25" /></button>
                         <output class="big">@CountBig<span> a day</span></output>
@@ -110,7 +108,7 @@ else if (step == Step.Details)
                     break;
 
                 case Panel.Days:
-                    <span class="lab">Which days</span>
+                    <span class="lab">Which days?</span>
                     <div class="chips">
                         @foreach (var (label, set) in Presets)
                         {
@@ -130,7 +128,7 @@ else if (step == Step.Details)
                     break;
 
                 case Panel.Time:
-                    <span class="lab">What time</span>
+                    <span class="lab">What time?</span>
                     <label class="when">
                         @* oninput as well as change: phone time pickers don't always send "change" before Add is tapped *@
                         <input type="time" class="input time" value="@time.ToString("HH:mm", CultureInfo.InvariantCulture)" aria-label="Time"
@@ -140,7 +138,7 @@ else if (step == Step.Details)
                     break;
 
                 default:
-                    <span class="lab">Remind me with</span>
+                    <span class="lab">How should it remind you?</span>
                     <div class="seg @(Phone is null ? "" : "three")" role="radiogroup" aria-label="Reminder">
                         <button type="button" role="radio" class="@(remind ? "" : "on")" aria-checked="@(remind ? "false" : "true")"
                                 @onclick="() => remind = false">No reminder</button>
@@ -186,10 +184,17 @@ else if (step == Step.Details)
                     }
                     break;
             }
+            @if (!AllSet)
+            {
+                <div class="next-row">
+                    <button type="button" class="next-step" @onclick="ConfirmStep">Next</button>
+                </div>
+            }
         </section>
+        }
 
-        <div class="foot">
-            <button type="button" class="btn btn-dark add-btn" @onclick="AddAsync">Add habit</button>
+        <div class="foot center">
+            <button type="button" class="add-btn" disabled="@(!AllSet)" @onclick="AddAsync">Add habit</button>
         </div>
     </div>
 }
@@ -260,7 +265,8 @@ else
     private const int Dots = 10;
 
     private Step step = Step.Name;
-    private Panel panel = Panel.Count;
+    private Panel? panel = Panel.Count; // the question open under the sentence; none once all four are set
+    private int confirmed; // how many of the four words (count, days, time, reminder) were confirmed with Next
     private string name = "";
     private string? nameError;
     private string? guessedFor;
@@ -286,9 +292,38 @@ else
     private IEnumerable<DayOfWeek> WeekDays =>
         Enumerable.Range(0, 7).Select(i => (DayOfWeek)(((int)Store.WeekStart + i) % 7));
 
-    private string On(Panel p) => panel == p ? "on" : "";
+    private bool AllSet => confirmed >= 4;
 
-    private string Open(Panel p) => panel == p ? "true" : "false";
+    /// <summary>
+    /// One word of the sentence. The one being asked is green and filled; confirmed ones are green, and can be opened
+    /// again once all four are set; the ones still to come are grey.
+    /// </summary>
+    private RenderFragment Word(Panel p, string text) => __builder =>
+    {
+        var i = (int)p;
+        if (i > confirmed && !AllSet)
+        {
+            <span class="tok pending tok-@(p.ToString().ToLowerInvariant())">@text</span>
+            return;
+        }
+        var asked = panel == p;
+        <button type="button" class="tok tok-@(p.ToString().ToLowerInvariant()) @(asked ? "now" : "done")" aria-expanded="@(asked ? "true" : "false")"
+                disabled="@(!AllSet && !asked)" @onclick="() => Reopen(p)">@text</button>
+    };
+
+    /// <summary>Next: the word asked now is confirmed, and the next one is asked.</summary>
+    private void ConfirmStep()
+    {
+        confirmed++;
+        panel = AllSet ? null : (Panel)confirmed;
+    }
+
+    /// <summary>Once all four are set, a word opens its question again (or closes it).</summary>
+    private void Reopen(Panel p)
+    {
+        if (AllSet)
+            panel = panel == p ? null : p;
+    }
 
     private string? Unit => string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
 
@@ -450,10 +485,11 @@ else
         days = (idea?.Days ?? guess.Days).ToHashSet();
         customDays = false;
         time = guess.Time;
-        remind = Phone is not null || Reminders.Status == ReminderStatus.On; // the web needs reminders turned on first
+        remind = true; // on by default; on the web it comes once reminders are turned on in Settings
         alarm = Phone is not null && guess.Alarm;
         before = Phone is null ? 0 : guess.Before;
         panel = Panel.Count;
+        confirmed = 0;
     }
 
     /// <summary>Icons that fit the name as it's typed, with the one already chosen kept in front.</summary>
@@ -519,6 +555,8 @@ else
 
     private async Task AddAsync()
     {
+        if (!AllSet)
+            return;
         if (remind && Phone is { NotificationsAllowed: false } phone)
             await phone.AllowNotificationsAsync(); // a reminder needs notifications: ask once, it's added either way
         step = Step.Added; // first, so the save's navigation isn't held back

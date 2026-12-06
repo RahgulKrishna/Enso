@@ -347,16 +347,21 @@ if found in ("Use without an account", "Continue with Google"):
         tap("Add a habit")
         found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=15)
         if found == "What do you want to do?":
-            # the Read idea: "Read once a day, every day at 21:00, with a notification on time"; make it an alarm
+            # the Read idea: "Read once a day, every day at 21:00, with a notification on time". Each word is
+            # confirmed with Next (count, days, time); at the reminder, Alarm; then Add habit works
             tap("Read", xml)
-            found, xml = wait_for("a notification", "an alarm", seconds=10)
-            tap("a notification", xml)
-            time.sleep(1)
-            tap("Alarm")
+            wait_for("How many times a day?", seconds=10)
+            for _ in range(3):
+                tap("Next")
+                time.sleep(1)
+            found, xml = wait_for("How should it remind you?", seconds=10)
+            tap("Alarm", xml)
             time.sleep(1)
             xml = screen()
             help_text = next((t for t in texts(xml) if t.startswith("Rings at")), "(no 'Rings at' line)")
-            tap("Add habit", xml)
+            tap("Next", xml)
+            time.sleep(1)
+            tap("Add habit")
             found, xml = wait_for("Read is added", "Something went wrong", seconds=15)
             step("Add habit: Read is added, with its alarm", found == "Read is added", xml, help_text)
             tap("Done", xml)

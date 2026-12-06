@@ -8,6 +8,8 @@
     --faint: #c7c7cc;
     --line: #ececee;
     --danger: #d70015;
+    --go: #1a7f37;        /* GitHub green: what's confirmed in Add habit */
+    --go-fill: #1f883d;   /* its buttons, with white text */
     --up: #1d7f45;
     --down: #b42318;
 
@@ -47,6 +49,8 @@ input, textarea, [contenteditable] {
     --faint: #48484a;
     --line: #1f1f22;
     --danger: #ff453a;
+    --go: #3fb950;
+    --go-fill: #238636;
     --up: #32d74b;
     --down: #ff6961;
     color-scheme: dark;
@@ -64,6 +68,8 @@ input, textarea, [contenteditable] {
         --faint: #48484a;
         --line: #1f1f22;
         --danger: #ff453a;
+    --go: #3fb950;
+    --go-fill: #238636;
         --up: #32d74b;
         --down: #ff6961;
     }

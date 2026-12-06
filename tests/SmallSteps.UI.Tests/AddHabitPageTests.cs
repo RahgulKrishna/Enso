@@ -16,6 +16,22 @@ public class AddHabitPageTests : AppTestContext
     private static void Tap(IRenderedComponent<AddHabit> cut, string text) =>
         cut.FindAll("button").First(b => b.TextContent.Trim() == text).Click();
 
+    /// <summary>Next, word by word, until this word ("count", "days", "time", "remind") is the one asked.</summary>
+    internal static void Ask(IRenderedComponent<AddHabit> cut, string word)
+    {
+        for (var i = 0; i < 4 && cut.FindAll($".tok-{word}.now").Count == 0; i++)
+            cut.Find(".next-step").Click();
+        Assert.NotEmpty(cut.FindAll($".tok-{word}.now"));
+    }
+
+    /// <summary>Next for each word left, then Add habit.</summary>
+    internal static void Add(IRenderedComponent<AddHabit> cut)
+    {
+        while (cut.FindAll(".next-step").Count > 0)
+            cut.Find(".next-step").Click();
+        cut.Find(".add-btn").Click();
+    }
+
     private static IRenderedComponent<AddHabit> Named(IRenderedComponent<AddHabit> cut, string name)
     {
         cut.Find("#habit-name").Input(name);
@@ -58,7 +74,7 @@ public class AddHabitPageTests : AppTestContext
         cut.FindAll(".icons .pick").Single(b => b.GetAttribute("aria-label") == "Friends").Click();
 
         cut.Find("form").Submit();
-        Tap(cut, "Add habit");
+        Add(cut);
 
         Assert.Equal("users", Assert.Single(Store.Active).Icon);
     }
@@ -79,18 +95,51 @@ public class AddHabitPageTests : AppTestContext
     {
         var cut = Named(Render<AddHabit>(), "  Cricket  ");
 
-        Assert.Equal("Cricket once a day, every day, with no reminder.", Sentence(cut)); // the web: reminders are off
-        Tap(cut, "Add habit");
+        Assert.Equal("Cricket once a day, every day at 17:00, with a reminder.", Sentence(cut)); // on by default, the web too
+        Add(cut);
 
         var habit = Assert.Single(Store.Active);
         Assert.Equal("Cricket", habit.Name);
         Assert.Equal("trophy", habit.Icon);
         Assert.Equal(1, habit.Target);
         Assert.Equal(7, habit.Days.Count);
-        Assert.Null(habit.Reminder);
+        Assert.Equal(new TimeOnly(17, 0), habit.Reminder);
         Assert.Equal(new DateOnly(2026, 12, 3), habit.CreatedOn);
         Assert.Equal("Cricket is added", cut.Find(".added-title").TextContent);
         Assert.Contains("Once a day, every day.", cut.Find(".added-sub").TextContent);
+    }
+
+    [Fact]
+    public void Each_word_is_confirmed_in_order_before_Add_habit_works()
+    {
+        var cut = Named(Render<AddHabit>(), "Cricket");
+
+        Assert.Equal("1 of 4", cut.Find(".step-count").TextContent);
+        Assert.Contains("now", cut.Find(".tok-count").ClassList);
+        Assert.Equal("span", cut.Find(".tok-days").TagName.ToLowerInvariant()); // still to come: not a button
+        Assert.True(cut.Find(".add-btn").HasAttribute("disabled"));
+        cut.Find(".add-btn").Click();
+        Assert.Empty(Store.Active);
+
+        foreach (var (word, question) in new[] { ("days", "Which days?"), ("time", "What time?"), ("remind", "How should it remind you?") })
+        {
+            cut.Find(".next-step").Click(); // the default counts as an answer
+            Assert.Contains("now", cut.Find($".tok-{word}").ClassList);
+            Assert.Equal(question, cut.Find(".panel .lab").TextContent);
+            Assert.True(cut.Find(".add-btn").HasAttribute("disabled"));
+        }
+        Assert.Contains("done", cut.Find(".tok-count").ClassList);
+        cut.Find(".next-step").Click();
+
+        Assert.Empty(cut.FindAll(".panel")); // nothing left to ask, and no note about it
+        Assert.Empty(cut.FindAll(".next-step"));
+        Assert.Equal("", cut.Find(".step-count").TextContent);
+        Assert.False(cut.Find(".add-btn").HasAttribute("disabled"));
+        cut.Find(".tok-days").Click(); // a green word opens its question again
+        Assert.Equal("Which days?", cut.Find(".panel .lab").TextContent);
+        Assert.Empty(cut.FindAll(".next-step"));
+        cut.Find(".add-btn").Click();
+        Assert.Single(Store.Active);
     }
 
     [Fact]
@@ -105,7 +154,7 @@ public class AddHabitPageTests : AppTestContext
         Assert.Equal(2, cut.FindAll(".dot.on").Count);
         cut.Find("button[aria-label='More']").Click();
         Assert.Equal("3 times", cut.Find(".tok-count").TextContent);
-        Tap(cut, "Add habit");
+        Add(cut);
 
         Assert.Equal(3, Assert.Single(Store.Active).Target);
     }
@@ -114,7 +163,7 @@ public class AddHabitPageTests : AppTestContext
     public void A_preset_picks_its_days_and_a_day_tapped_after_it_starts_again_with_only_that_day()
     {
         var cut = Named(Render<AddHabit>(), "Cricket");
-        cut.Find(".tok-days").Click();
+        Ask(cut, "days");
 
         Tap(cut, "Weekends");
         Assert.Equal(["Saturday", "Sunday"], cut.FindAll(".day.on").Select(b => b.GetAttribute("aria-label")));
@@ -132,7 +181,7 @@ public class AddHabitPageTests : AppTestContext
 
         Tap(cut, "Weekdays");
         Assert.Equal(5, cut.FindAll(".day.on").Count);
-        Tap(cut, "Add habit");
+        Add(cut);
         Assert.True(Assert.Single(Store.Active).Days.SetEquals(Habit.Weekdays));
     }
 
@@ -143,8 +192,8 @@ public class AddHabitPageTests : AppTestContext
 
         Tap(cut, "Drink water");
 
-        Assert.Equal("Drink water 8 glasses a day, every day, with no reminder.", Sentence(cut));
-        Tap(cut, "Add habit");
+        Assert.Equal("Drink water 8 glasses a day, every day at 9:00, with a reminder.", Sentence(cut));
+        Add(cut);
         var habit = Assert.Single(Store.Active);
         Assert.Equal(8, habit.Target);
         Assert.Equal("glasses", habit.Unit);
@@ -182,15 +231,15 @@ public class AddHabitPageTests : AppTestContext
     public void The_web_reminder_says_reminders_need_turning_on()
     {
         var cut = Named(Render<AddHabit>(), "Stretch");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "time");
+        cut.Find("input.time").Change("07:45");
+        Ask(cut, "remind");
 
         Tap(cut, "Reminder");
 
         Assert.Contains("Turn on reminders in Settings", cut.Markup);
-        Assert.Equal("Stretch once a day, every day at 7:00, with a reminder.", Sentence(cut));
-        cut.Find(".tok-time").Click();
-        cut.Find("input.time").Change("07:45");
-        Tap(cut, "Add habit");
+        Assert.Equal("Stretch once a day, every day at 7:45, with a reminder.", Sentence(cut));
+        Add(cut);
         Assert.Equal(new TimeOnly(7, 45), Store.Active.Single().Reminder);
     }
 
@@ -200,12 +249,12 @@ public class AddHabitPageTests : AppTestContext
     public void Phone_time_formats_are_saved(string value)
     {
         var cut = Named(Render<AddHabit>(), "Workout");
-        cut.Find(".tok-remind").Click();
-        Tap(cut, "Reminder");
-        cut.Find(".tok-time").Click();
+        Ask(cut, "time");
 
         cut.Find("input.time").Input(value); // phones send "input" while the picker moves
-        Tap(cut, "Add habit");
+        Ask(cut, "remind");
+        Tap(cut, "Reminder");
+        Add(cut);
 
         Assert.Equal(new TimeOnly(19, 19), Store.Active.Single().Reminder);
     }
@@ -214,9 +263,7 @@ public class AddHabitPageTests : AppTestContext
     public void The_time_says_the_part_of_the_day_so_am_and_pm_are_clear()
     {
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-remind").Click();
-        Tap(cut, "Reminder");
-        cut.Find(".tok-time").Click();
+        Ask(cut, "time");
 
         Assert.Equal("9 at night", cut.Find(".part").TextContent); // reading: 21:00
         Assert.Empty(cut.FindAll(".time-chip")); // no suggested times: the user says when
@@ -239,7 +286,7 @@ public class AddHabitPageTests : AppTestContext
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         var cut = Named(Render<AddHabit>(), "Read");
-        Tap(cut, "Add habit");
+        Add(cut);
 
         Tap(cut, "Done");
 
@@ -252,7 +299,7 @@ public class AddHabitPageTests : AppTestContext
     public void Add_another_starts_again_from_the_name()
     {
         var cut = Named(Render<AddHabit>(), "Read");
-        Tap(cut, "Add habit");
+        Add(cut);
 
         Tap(cut, "Add another");
 
@@ -271,6 +318,22 @@ public class AddHabitPhoneTests : AppTestContext
     private static void Tap(IRenderedComponent<AddHabit> cut, string text) =>
         cut.FindAll("button").First(b => b.TextContent.Trim() == text).Click();
 
+    /// <summary>Next, word by word, until this word ("count", "days", "time", "remind") is the one asked.</summary>
+    internal static void Ask(IRenderedComponent<AddHabit> cut, string word)
+    {
+        for (var i = 0; i < 4 && cut.FindAll($".tok-{word}.now").Count == 0; i++)
+            cut.Find(".next-step").Click();
+        Assert.NotEmpty(cut.FindAll($".tok-{word}.now"));
+    }
+
+    /// <summary>Next for each word left, then Add habit.</summary>
+    internal static void Add(IRenderedComponent<AddHabit> cut)
+    {
+        while (cut.FindAll(".next-step").Count > 0)
+            cut.Find(".next-step").Click();
+        cut.Find(".add-btn").Click();
+    }
+
     private static IRenderedComponent<AddHabit> Named(IRenderedComponent<AddHabit> cut, string name)
     {
         cut.Find("#habit-name").Input(name);
@@ -285,7 +348,7 @@ public class AddHabitPhoneTests : AppTestContext
 
         Assert.Equal("7:00", cut.Find(".tok-time").TextContent);
         Assert.Equal("an alarm 5 min before", cut.Find(".tok-remind").TextContent);
-        Tap(cut, "Add habit");
+        Add(cut);
 
         var habit = Store.Active.Single();
         Assert.Equal(new TimeOnly(7, 0), habit.Reminder);
@@ -298,16 +361,16 @@ public class AddHabitPhoneTests : AppTestContext
     public void The_reminder_can_ask_early_and_ring_like_an_alarm()
     {
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-time").Click();
+        Ask(cut, "time");
         cut.Find("input.time").Change("07:00");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
 
         cut.FindAll(".seg.four button").Single(b => b.TextContent == "5 min").Click();
         Tap(cut, "Alarm");
 
         Assert.Contains("Rings at 6:55 on every day", cut.Find(".help").TextContent);
         Assert.Equal("an alarm 5 min before", cut.Find(".tok-remind").TextContent);
-        Tap(cut, "Add habit");
+        Add(cut);
         var habit = Store.Active.Single();
         Assert.Equal(5, habit.RemindBefore);
         Assert.True(habit.Alarm);
@@ -318,14 +381,15 @@ public class AddHabitPhoneTests : AppTestContext
     {
         // the test clock is 9:41
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-time").Click();
+        Ask(cut, "time");
         cut.Find("input.time").Change("09:45");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
         Assert.Contains("Next: today, 9:45.", cut.Find(".help").TextContent);
 
+        cut.Find(".next-step").Click(); // all four set: a green word opens its question again
         cut.Find(".tok-time").Click();
         cut.Find("input.time").Change("09:41");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
         Assert.Contains("9:41 has passed today, so next: tomorrow.", cut.Find(".help").TextContent);
     }
 
@@ -333,10 +397,10 @@ public class AddHabitPhoneTests : AppTestContext
     public void No_reminder_saves_none()
     {
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
 
         Tap(cut, "No reminder");
-        Tap(cut, "Add habit");
+        Add(cut);
 
         Assert.Null(Store.Active.Single().Reminder);
         Assert.Contains("No reminder.", cut.Find(".added-sub").TextContent);
@@ -347,7 +411,7 @@ public class AddHabitPhoneTests : AppTestContext
     {
         phone.NotificationsAllowed = false;
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
 
         Tap(cut, "Notification");
         Assert.Equal(1, phone.Asked);
@@ -362,7 +426,7 @@ public class AddHabitPhoneTests : AppTestContext
         phone.NotificationsAllowed = false;
         var cut = Named(Render<AddHabit>(), "Read");
 
-        Tap(cut, "Add habit");
+        Add(cut);
 
         Assert.Equal(1, phone.Asked);
         Assert.Single(Store.Active); // added either way
@@ -373,7 +437,7 @@ public class AddHabitPhoneTests : AppTestContext
     {
         phone.FullScreenAllowed = false;
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
 
         Tap(cut, "Alarm");
 
@@ -385,7 +449,7 @@ public class AddHabitPhoneTests : AppTestContext
     {
         phone.OverAppsAllowed = false;
         var cut = Named(Render<AddHabit>(), "Read");
-        cut.Find(".tok-remind").Click();
+        Ask(cut, "remind");
         Tap(cut, "Alarm");
 
         cut.Find(".allow").Click();
