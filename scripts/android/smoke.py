@@ -299,7 +299,14 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
         step("Back from New habit goes to Today", found == "Start your first habit", xml)
 
-        # a habit with an alarm reminder: Settings must show it as the next reminder, and Android must hold the alarm
+        # a habit with an alarm reminder: Settings must show it as the next reminder, and Android must hold the alarm.
+        # The clock goes to 8:57 first, so the new habit's 9:00 reminder is due in a few minutes and can really ring.
+        adb("root", timeout=60)
+        adb("wait-for-device", timeout=120)
+        adb("shell", "settings", "put", "global", "auto_time", "0")
+        adb("shell", "date", time.strftime("%m%d", time.gmtime()) + "0857" + time.strftime("%Y", time.gmtime()) + ".00")
+        time.sleep(2)
+        clock_set = adb("shell", "date").strip()
         tap("Add a habit")
         found, xml = wait_for("Quick start", "Something went wrong", seconds=15)
         if found == "Quick start":
@@ -320,7 +327,33 @@ if found in ("Use without an account", "Continue with Google"):
             alarms = [line.strip() for line in adb("shell", "dumpsys", "alarm").splitlines() if PKG in line][:8]
             problem = next((t for t in shown if t.startswith("Last problem")), "")
             step("A habit's reminder is set on the phone", found == "Next" and nxt.startswith("Read"), xml,
-                 f"Edit said: {help_text}. Settings Next: {nxt}. {problem} Android alarms: {' / '.join(alarms) or '(none)'}")
+                 f"Clock: {clock_set}. Edit said: {help_text}. Settings Next: {nxt}. {problem} "
+                 f"Android alarms: {' / '.join(alarms) or '(none)'}")
+
+            # like a real day: the app is in the background and Android has ended its process; at 9:00 it must ring
+            adb("shell", "input", "keyevent", "3")  # home
+            time.sleep(2)
+            adb("shell", "am", "kill", PKG)
+            time.sleep(2)
+            killed = adb("shell", "pidof", PKG).strip() == ""
+            adb("logcat", "-c")
+            rang = False
+            for _ in range(36):  # up to 3 minutes
+                time.sleep(5)
+                notes = adb("shell", "dumpsys", "notification", "--noredact")
+                if PKG in notes and ("Time to read" in notes or "Read" in notes.split(PKG, 1)[1][:4000]):
+                    rang = True
+                    break
+            time.sleep(3)
+            xml = screen()
+            crash = [line for line in adb("logcat", "-d", "-v", "brief", timeout=60).splitlines()
+                     if re.search(r"FATAL|AndroidRuntime|Exception|monodroid|DOTNET|SmallSteps", line)][-25:]
+            step("The 9:00 reminder rings with the app closed", rang, xml,
+                 f"Process ended before: {killed}. Clock now: {adb('shell', 'date').strip()}. "
+                 f"Log: {' // '.join(crash) or '(nothing)'}")
+            adb("shell", "service", "call", "notification", "1")  # clear notifications
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            time.sleep(3)
             back()
             wait_for("Today", seconds=15)
 
