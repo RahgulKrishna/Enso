@@ -92,10 +92,18 @@ def tap(label: str, xml: str | None = None) -> bool:
     xml = xml or screen()
     width, height = screen_size()
     last = None
-    for _ in range(8):
+    misses = 0
+    for _ in range(12):
         b = find(label, xml)
         if b is None:
-            return False
+            # far below the screen it has no size, so it isn't listed: scroll down and look again
+            misses += 1
+            if misses > 4:
+                return False
+            adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.7)), str(width // 2), str(int(height * 0.3)), "400")
+            time.sleep(1)
+            xml = screen()
+            continue
         x1, y1, x2, y2 = b
         cy = (y1 + y2) // 2
         # tap when it's in the middle of the screen, or when scrolling didn't move it (the fixed tab bar)
@@ -278,9 +286,12 @@ if found in ("Use without an account", "Continue with Google"):
         tap("Add a habit", xml)
         found, xml = wait_for("Quick start", "Something went wrong", seconds=15)
         if found == "Quick start":
-            tap("Add habit", xml)
+            tapped = tap("Add habit", xml)
             found, xml = wait_for("Give your habit a name", "Something went wrong", seconds=10)
-        step("Add habit without a name says why", found == "Give your habit a name", xml)
+        else:
+            tapped = False
+        step("Add habit without a name says why", found == "Give your habit a name", xml,
+             "" if tapped else "the test couldn't find the Add habit button to tap")
         back()
         found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
         step("Back from New habit goes to Today", found == "Start your first habit", xml)
