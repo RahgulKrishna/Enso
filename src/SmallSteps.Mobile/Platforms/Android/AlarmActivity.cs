@@ -16,6 +16,7 @@ using Color = Android.Graphics.Color;
 using Paint = Android.Graphics.Paint;
 using Path = Android.Graphics.Path;
 using RectF = Android.Graphics.RectF;
+using ShapeDrawable = Android.Graphics.Drawables.ShapeDrawable;
 using View = Android.Views.View;
 
 namespace SmallSteps.Mobile;
