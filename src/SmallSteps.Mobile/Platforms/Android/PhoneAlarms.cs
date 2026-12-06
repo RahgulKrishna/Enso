@@ -88,6 +88,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     public void Test(bool alarm)
     {
+        Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.Remove(ProblemKey)?.Apply(); // a fresh start for the test
         var intent = new Intent(Ctx, typeof(AlarmReceiver)).SetAction(ActionTest)
             .PutExtra(ExtraHabit, AlarmText.TestId).PutExtra(ExtraAlarm, alarm);
         var fire = PendingIntent.GetBroadcast(Ctx, 1, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
@@ -186,7 +187,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     public void Snooze(string habitId, int minutes)
     {
         Stop(habitId);
-        SetAt(DateTime.Now.AddMinutes(minutes), Fire(habitId, ActionSnoozed), habitId, exactClock: Load().Find(habitId)?.Alarm == true);
+        var habit = habitId == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : Load().Find(habitId);
+        SetAt(DateTime.Now.AddMinutes(minutes), Fire(habitId, ActionSnoozed, habit), habitId, exactClock: habit?.Alarm == true);
     }
 
     public void Leave()
@@ -425,8 +427,18 @@ public sealed class AlarmReceiver : BroadcastReceiver
             AndroidPhoneAlarms.NoteLast("Test reminder, shown");
             return;
         }
+        // the notification's buttons need nothing but the id
+        switch (intent.Action)
+        {
+            case AndroidPhoneAlarms.ActionLater:
+                AndroidPhoneAlarms.Instance.Snooze(id, 10);
+                return;
+            case AndroidPhoneAlarms.ActionNotToday:
+                AndroidPhoneAlarms.Instance.Stop(id);
+                return;
+        }
         var book = AndroidPhoneAlarms.Load();
-        var habit = book.Find(id);
+        var habit = id == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : book.Find(id);
         if (habit is null && intent.GetStringExtra(AndroidPhoneAlarms.ExtraName) is { Length: > 0 } name)
         {
             // the saved book is missing this habit (couldn't be saved?): still remind, from what the alarm carried
@@ -450,12 +462,6 @@ public sealed class AlarmReceiver : BroadcastReceiver
             case AndroidPhoneAlarms.ActionSnoozed:
                 AndroidPhoneAlarms.Show(book, habit);
                 AndroidPhoneAlarms.NoteLast($"{habit.Name} (snoozed), shown");
-                break;
-            case AndroidPhoneAlarms.ActionLater:
-                AndroidPhoneAlarms.Instance.Snooze(id, 10);
-                break;
-            case AndroidPhoneAlarms.ActionNotToday:
-                AndroidPhoneAlarms.Instance.Stop(id);
                 break;
         }
     }

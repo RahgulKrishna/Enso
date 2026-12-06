@@ -287,6 +287,17 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
+    public async Task A_habit_done_today_says_the_next_reminder_is_tomorrow()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(19, 0), alarm: true);
+        await Store.TapAsync(read.Id, Store.Today); // e.g. "I will" on an earlier alarm
+
+        var cut = Render<EditHabit>(p => p.Add(x => x.Id, read.Id));
+
+        Assert.Contains("done today, so the next one is tomorrow", cut.Find(".help").TextContent);
+    }
+
+    [Fact]
     public void After_saving_Back_does_not_return_to_the_form()
     {
         var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();

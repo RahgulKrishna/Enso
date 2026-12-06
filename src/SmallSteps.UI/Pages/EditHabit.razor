@@ -293,7 +293,9 @@
             if (Phone is not null)
             {
                 var at = AlarmText.Clock(reminder.AddMinutes(-before)); // 24-hour "18:55", as on the alarm: no AM/PM mix-up
-                return $"{(alarm ? "Rings" : "Asks")} at {at} on {on}, only if it isn't done yet.";
+                var text = $"{(alarm ? "Rings" : "Asks")} at {at} on {on}, only if it isn't done yet.";
+                // checked in today (an "I will" counts): no reminder today, even at a new time
+                return !IsNew && Store.IsDone(Id!, Store.Today) ? $"{text} It's done today, so the next one is tomorrow." : text;
             }
             return Reminders.Status == ReminderStatus.On
                 ? $"On {on} at {reminder.ToString("h:mm tt", Culture)}, only if it isn't done by then."
