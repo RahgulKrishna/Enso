@@ -76,12 +76,16 @@ else if (Sync.User is null)
                 <span class="it-left"><Icon Name="power" Size="18" /> Autostart</span>
                 <span class="state allow">Check</span>
             </button>
+            <button type="button" class="it phone-lockscreen" @onclick="() => phone.OpenSettings(PhoneSetting.LockScreen)">
+                <span class="it-left"><Icon Name="smartphone" Size="18" /> Lock screen and pop-ups</span>
+                <span class="state allow">Check</span>
+            </button>
         }
     </div>
     <p class="note">Set a time on any habit (Edit → Reminder). It comes only if the habit isn't done yet. "Show over other apps" lets an alarm cover the screen while you use another app.</p>
     @if (phone.NeedsAutostart)
     {
-        <p class="note phone-xiaomi">On Xiaomi phones, swiping Ensō away in Recent apps stops it, and its reminders with it. Turn on Autostart, and in Recent apps hold Ensō and tap the lock.</p>
+        <p class="note phone-xiaomi">On Xiaomi phones: turn on Autostart. In Lock screen and pop-ups, turn on "Show on Lock screen" and "Display pop-up windows while running in the background", so an alarm opens full screen even when the phone is locked. In Recent apps, hold Ensō and tap the lock.</p>
     }
     var status = phone.Status();
     <div class="group">

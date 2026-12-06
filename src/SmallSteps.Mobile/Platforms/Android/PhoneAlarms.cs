@@ -193,6 +193,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                     _ => "RESTRICTED",
                 });
             parts.Add($"tz {TimeZoneInfo.Local.Id}/{Java.Util.TimeZone.Default?.ID}");
+            if (IsXiaomi)
+                parts.Add($"Xiaomi lock screen {MiuiOp(MiuiShowWhenLocked)}, pop-ups {MiuiOp(MiuiBackgroundStart)}");
         }
         catch (Exception e)
         {
@@ -292,6 +294,30 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         _ => $"reason {reason}",
     };
 
+    // Xiaomi's own switches (not Android's): "Show on Lock screen" and "Display pop-up windows while running in the
+    // background". Both start off. Without the first, a locked phone shows only a notification for an alarm; without
+    // the second, the alarm can't open over another app.
+    private const int MiuiShowWhenLocked = 10020;
+    private const int MiuiBackgroundStart = 10021;
+
+    /// <summary>"on", "OFF", or "?" (this phone doesn't say): one of Xiaomi's switches, read for the log.</summary>
+    private static string MiuiOp(int op)
+    {
+        try
+        {
+            var ops = Ctx.GetSystemService(Context.AppOpsService) as AppOpsManager;
+            var check = Java.Lang.Class.FromType(typeof(AppOpsManager)).GetMethod("checkOpNoThrow",
+                Java.Lang.Integer.Type, Java.Lang.Integer.Type, Java.Lang.Class.FromType(typeof(Java.Lang.String)));
+            var result = check.Invoke(ops, Java.Lang.Integer.ValueOf(op), Java.Lang.Integer.ValueOf(Android.OS.Process.MyUid()),
+                new Java.Lang.String(Ctx.PackageName)) as Java.Lang.Integer;
+            return result is null ? "?" : result.IntValue() == 0 ? "on" : "OFF";
+        }
+        catch (Exception)
+        {
+            return "?";
+        }
+    }
+
     /// <summary>Xiaomi, Redmi and POCO phones.</summary>
     internal static bool IsXiaomi =>
         new[] { Build.Manufacturer, Build.Brand }.Any(s => s is not null
@@ -336,6 +362,16 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                 new Intent(Android.Provider.Settings.ActionIgnoreBatteryOptimizationSettings),
             },
             PhoneSetting.Battery => new[] { new Intent(Android.Provider.Settings.ActionIgnoreBatteryOptimizationSettings) },
+            // Xiaomi's "Other permissions" page for Ensō: Show on Lock screen, pop-up windows
+            PhoneSetting.LockScreen => new[]
+            {
+                new Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .SetClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                    .PutExtra("extra_pkgname", Ctx.PackageName),
+                new Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .SetClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.AppPermissionsEditorActivity")
+                    .PutExtra("extra_pkgname", Ctx.PackageName),
+            },
             PhoneSetting.Autostart => new[]
             {
                 new Intent().SetComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
@@ -489,7 +525,14 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         var id = intent?.GetStringExtra(ExtraHabit);
         if (string.IsNullOrEmpty(id))
             return;
-        var will = intent!.GetBooleanExtra(ExtraWill, false);
+        // opened again from Recent apps: Android hands back the intent that first opened the app, the old alarm.
+        // It was answered then; don't ring it again.
+        if (intent!.Flags.HasFlag(ActivityFlags.LaunchedFromHistory))
+        {
+            Log($"opened from Recent apps with an old alarm ({id}): skipped");
+            return;
+        }
+        var will = intent.GetBooleanExtra(ExtraWill, false);
         intent.RemoveExtra(ExtraHabit); // once: not again when the screen turns
         intent.RemoveExtra(ExtraWill);
         // rung over the lock screen or another app (not opened from inside Ensō): go back there after answering
@@ -591,6 +634,14 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         // While the phone is in use Android only shows a small banner for a full-screen alarm.
         // With "Display over other apps" (or Ensō already open) the alarm screen can take over right away.
         var power = (PowerManager?)Ctx.GetSystemService(Context.PowerService);
+        if (habit.Alarm)
+        {
+            // what decides between the full alarm screen and a plain banner, for the log
+            var locked = ((KeyguardManager?)Ctx.GetSystemService(Context.KeyguardService))?.IsKeyguardLocked == true;
+            Log($"alarm {habit.Name}: screen {(power?.IsInteractive == true ? "on" : "off")}, {(locked ? "locked" : "unlocked")}, "
+                + $"full-screen {(Instance.FullScreenAllowed ? "allowed" : "NOT ALLOWED")}, over apps {(Android.Provider.Settings.CanDrawOverlays(Ctx) ? "yes" : "NO")}"
+                + (IsXiaomi ? $", Xiaomi lock screen {MiuiOp(MiuiShowWhenLocked)}, pop-ups {MiuiOp(MiuiBackgroundStart)}" : ""));
+        }
         if (habit.Alarm && power?.IsInteractive == true && (InFront || Android.Provider.Settings.CanDrawOverlays(Ctx)))
         {
             try

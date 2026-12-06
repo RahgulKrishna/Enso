@@ -78,7 +78,11 @@ public interface IPhoneAlarms
 /// <param name="Log">What happened, newest first ("14:05:10 set Read → today 14:12 (alarm clock)").</param>
 public sealed record PhoneAlarmStatus(string? Next, string? Last, string? Problem, bool Exact, IReadOnlyList<string>? Log = null);
 
-public enum PhoneSetting { Notifications, FullScreen, OverApps, Battery, Autostart }
+/// <summary>
+/// <see cref="LockScreen"/>: Xiaomi's own "Show on Lock screen" and "Display pop-up windows while running in the
+/// background" (both off at first): without them a locked phone shows only a notification for an alarm.
+/// </summary>
+public enum PhoneSetting { Notifications, FullScreen, OverApps, Battery, Autostart, LockScreen }
 
 /// <summary>An alarm the user opened. <paramref name="Will"/>: they already tapped "I will" in the notification.</summary>
 public sealed record AlarmOpened(string HabitId, bool Will = false);

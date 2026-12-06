@@ -294,7 +294,10 @@ public class EditHabitPhoneTests : AppTestContext
         cut.WaitForAssertion(() => Assert.Contains("On", cut.Find(".phone-battery").TextContent));
         Assert.Contains("tap the lock", cut.Find(".phone-xiaomi").TextContent);
         cut.Find(".phone-autostart").Click();
-        Assert.Equal([PhoneSetting.Battery, PhoneSetting.Autostart], phone.Opened);
+        // and Xiaomi's own lock screen and pop-up switches, or a locked phone shows only a notification
+        Assert.Contains("Show on Lock screen", cut.Find(".phone-xiaomi").TextContent);
+        cut.Find(".phone-lockscreen").Click();
+        Assert.Equal([PhoneSetting.Battery, PhoneSetting.Autostart, PhoneSetting.LockScreen], phone.Opened);
     }
 
     [Fact]
