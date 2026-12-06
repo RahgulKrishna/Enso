@@ -294,7 +294,22 @@ public class EditHabitPhoneTests : AppTestContext
 
         var cut = Render<EditHabit>(p => p.Add(x => x.Id, read.Id));
 
-        Assert.Contains("done today, so the next one is tomorrow", cut.Find(".help").TextContent);
+        Assert.Contains("Done today, so next: tomorrow, 19:00.", cut.Find(".help").TextContent);
+    }
+
+    [Fact]
+    public void The_help_says_when_the_reminder_really_comes()
+    {
+        // the test clock is 9:41
+        var cut = Render<EditHabit>();
+        cut.Find("input").Input("Read");
+        cut.Find(".remind-toggle input").Change(true);
+
+        cut.Find("input.time").Change("09:45");
+        Assert.Contains("Next: today, 9:45.", cut.Find(".help").TextContent);
+
+        cut.Find("input.time").Change("09:41");
+        Assert.Contains("9:41 has passed today, so next: tomorrow.", cut.Find(".help").TextContent);
     }
 
     [Fact]
