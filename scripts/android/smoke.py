@@ -313,13 +313,13 @@ if found in ("Use without an account", "Continue with Google"):
         step("Screen edge gap", left is not None and 14 <= left <= 26, xml,
              f"'Today' starts {left} dp from the left edge (the design gutter is 20 dp).")
 
-        tap("Summary", xml)
-        wait_for("Summary", seconds=10)
+        tap("Progress", xml)
+        wait_for("Progress", seconds=10)
         tap("You$")
         found, xml = wait_for("Appearance", seconds=10)
         back()
-        found, xml = wait_for("Start your first habit", "Summary", "Something went wrong", seconds=15)
-        step("Today → Summary → Settings, back goes to Today", found == "Start your first habit", xml)
+        found, xml = wait_for("Start your first habit", "Progress", "Something went wrong", seconds=15)
+        step("Today → Progress → You, back goes to Today", found == "Start your first habit", xml)
 
         # New habit with no name: Next says why instead of doing nothing
         tap("Add a habit", xml)
