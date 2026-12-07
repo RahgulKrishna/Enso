@@ -328,3 +328,17 @@
     -webkit-user-select: none;
     user-select: none;
 }
+
+.repeat {
+    margin-top: 12px;
+}
+
+.input.time.from {
+    width: 100%;
+    min-width: 0;
+    padding: 0 6px;
+    height: 52px;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+}

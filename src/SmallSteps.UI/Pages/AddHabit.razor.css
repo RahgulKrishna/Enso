@@ -218,6 +218,8 @@
 }
 
 .panel {
+    --choice-bg: var(--bg);
+    --choice-on: var(--fill);
     background: var(--fill);
     border-radius: 18px;
     padding: 16px 16px 14px;
@@ -586,4 +588,12 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
+}
+
+/* the start time beside "Until" while repeating */
+.input.time.narrow {
+    width: 100%;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 18px;
 }

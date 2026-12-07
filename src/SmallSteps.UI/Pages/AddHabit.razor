@@ -78,7 +78,7 @@ else if (step == Step.Details)
 
         @* one line per word so no space slips in before the commas *@
         <p class="sentence"><span class="what">@Name</span>
-            @Word(Panel.Count, CountText)<text> a day, </text>@Word(Panel.Days, DaysWord)<text> at </text>@Word(Panel.Time, AlarmText.Clock(time))<text>, with </text>@Word(Panel.Remind, RemindWord)<text>.</text></p>
+            @Word(Panel.Count, CountText)<text> a day, </text>@Word(Panel.Days, DaysWord)<text>@(Repeat is null ? " at " : ", ")</text>@Word(Panel.Time, TimeWord)<text>, with </text>@Word(Panel.Remind, RemindWord)<text>.</text></p>
 
         @if (panel is { } open)
         {
@@ -129,12 +129,17 @@ else if (step == Step.Details)
 
                 case Panel.Time:
                     <span class="lab">What time?</span>
-                    <label class="when">
-                        @* oninput as well as change: phone time pickers don't always send "change" before Add is tapped *@
-                        <input type="time" class="input time" value="@time.ToString("HH:mm", CultureInfo.InvariantCulture)" aria-label="Time"
-                               @oninput="e => SetTime(e.Value as string)" @onchange="e => SetTime(e.Value as string)" />
-                        <span class="part">@PartOfDay(time)</span>
-                    </label>
+                    <RepeatChoice @bind-Repeating="repeating" @bind-Hours="repeatHours" @bind-Until="repeatUntil" Start="time" Target="target" Unit="@Unit">
+                        <label class="when">
+                            @* oninput as well as change: phone time pickers don't always send "change" before Add is tapped *@
+                            <input type="time" class="input time @(repeating ? "narrow" : "")" value="@time.ToString("HH:mm", CultureInfo.InvariantCulture)"
+                                   aria-label="@(repeating ? "From" : "Time")" @oninput="e => SetTime(e.Value as string)" @onchange="e => SetTime(e.Value as string)" />
+                            @if (!repeating)
+                            {
+                                <span class="part">@PartOfDay(time)</span>
+                            }
+                        </label>
+                    </RepeatChoice>
                     break;
 
                 default:
@@ -279,6 +284,9 @@ else
     private string? unit;
     private HashSet<DayOfWeek> days = Habit.EveryDay.ToHashSet();
     private TimeOnly time = new(9, 0);
+    private bool repeating; // the reminder comes every few hours until repeatUntil
+    private int repeatHours = 2;
+    private TimeOnly repeatUntil = new(21, 0);
     private bool remind;
     private bool alarm;
     private int before;
@@ -361,10 +369,17 @@ else
         }
     }
 
+    /// <summary>The repeat, when "Repeat" is chosen and its end is after the start.</summary>
+    private ReminderRepeat? Repeat => repeating ? ReminderRepeat.Clean(new(repeatHours, repeatUntil), time) : null;
+
+    /// <summary>"9:00", or "every 2 hours, 9:00–21:00".</summary>
+    private string TimeWord => Repeat is { } r ? RepeatChoice.Word(r, time) : AlarmText.Clock(time);
+
     /// <summary>When it rings: the habit's time, minus how early.</summary>
     private string RingClock => AlarmText.Clock(time.AddMinutes(-(Phone is null ? 0 : before)));
 
     private string AddedReminder => !remind ? "No reminder."
+        : Repeat is { } r ? $"{(Phone is not null && alarm ? "Alarms" : "Reminders")} {RepeatChoice.Word(r, time)}. {NextPlain}".TrimEnd()
         : Phone is null ? $"Reminder at {RingClock}."
         : $"{(alarm ? "Alarm" : "Notification")} at {RingClock}. {NextPlain}";
 
@@ -373,6 +388,8 @@ else
         get
         {
             var on = Today.DaysText(days).ToLowerInvariant();
+            if (Repeat is { } r && (Phone is not null || Reminders.Status == ReminderStatus.On))
+                return $"{(Phone is not null && alarm ? "Rings" : "Asks")} {RepeatChoice.Word(r, time)} on {on}, until it's done. {NextText}".TrimEnd();
             if (Phone is not null)
                 return $"{(alarm ? "Rings" : "Asks")} at {RingClock} on {on}, only if it isn't done yet. {NextText}";
             return Reminders.Status == ReminderStatus.On
@@ -387,7 +404,7 @@ else
         get
         {
             var now = Time.GetLocalNow().DateTime;
-            var draft = new Habit("new", Name, icon, null, days, DateOnly.FromDateTime(now), Reminder: time, RemindBefore: before, Alarm: alarm);
+            var draft = new Habit("new", Name, icon, null, days, DateOnly.FromDateTime(now), Reminder: time, RemindBefore: before, Alarm: alarm, Repeat: Repeat);
             return AlarmTimes.Next(draft, now, _ => false);
         }
     }
@@ -485,6 +502,9 @@ else
         days = (idea?.Days ?? guess.Days).ToHashSet();
         customDays = false;
         time = guess.Time;
+        repeating = guess.Repeat is not null;
+        repeatHours = guess.Repeat?.Hours ?? 2;
+        repeatUntil = guess.Repeat?.Until ?? new(21, 0);
         remind = true; // on by default; on the web it comes once reminders are turned on in Settings
         alarm = Phone is not null && guess.Alarm;
         before = Phone is null ? 0 : guess.Before;
@@ -560,7 +580,8 @@ else
         if (remind && Phone is { NotificationsAllowed: false } phone)
             await phone.AllowNotificationsAsync(); // a reminder needs notifications: ask once, it's added either way
         step = Step.Added; // first, so the save's navigation isn't held back
-        await Store.AddAsync(Name, icon, note, days, target, Unit, remind ? time : null, Phone is null ? 0 : before, alarm);
+        await Store.AddAsync(Name, icon, note, days, target, Unit, remind ? time : null, Phone is null ? 0 : before, alarm,
+            remind ? Repeat : null);
     }
 
     private void Done() => Nav.NavigateTo("", replace: true); // Back from Today must not come back here

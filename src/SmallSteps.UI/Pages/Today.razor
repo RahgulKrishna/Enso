@@ -108,10 +108,8 @@ else
     {
         if (habit.IsRestOn(Selected))
             return "Rest day";
-        string? streakText = null; // the streak badge beside the name shows the count
-        var scheduleText = habit.Days.Count < 7 ? DaysText(habit.Days) : null;
-        var goalText = habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : null;
-        return string.Join(" · ", new[] { goalText ?? habit.Note, streakText ?? scheduleText }.Where(s => !string.IsNullOrEmpty(s)));
+        // its description, or how far it is today; never its days (Today only lists what is due today anyway)
+        return habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : habit.Note;
     }
 
     internal static string DaysText(IReadOnlySet<DayOfWeek> days) =>

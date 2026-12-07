@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dueReminders, localTime, message } from './plan.mjs';
+import { dueReminders, localTime, message, reminderTimes } from './plan.mjs';
 
 const water = { id: 'w', name: 'Drink water', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], createdOn: '2026-11-01', target: 8, unit: 'glasses', reminder: '10:00' };
 const read = { id: 'r', name: 'Read', note: '20 min', days: [1, 2, 3, 4, 5], createdOn: '2026-11-01', target: 1, reminder: '21:30' };
@@ -52,4 +52,24 @@ test('no reminder on a rest day', () => {
     const resting = { ...water, rests: ['2026-12-03'] };
     assert.equal(dueReminders({ habits: [resting], counts: {} }, at(10, 15)).length, 0);
     assert.equal(dueReminders({ habits: [{ ...water, rests: ['2026-12-02'] }], counts: {} }, at(10, 15)).length, 1);
+});
+
+test('a repeating reminder comes at each of its times, once each, until done', () => {
+    const every2 = { ...water, reminder: '09:00', repeatHours: 2, repeatUntil: '21:00' };
+    assert.deepEqual(reminderTimes(9 * 60, 2, 21 * 60).map(m => m / 60), [9, 11, 13, 15, 17, 19, 21]);
+    const data = { habits: [every2], counts: {} };
+    assert.equal(dueReminders(data, at(9, 5))[0].key, '2026-12-03');
+    const [eleven] = dueReminders(data, at(11, 10), { w: '2026-12-03' });
+    assert.equal(eleven.key, '2026-12-03@11:00');
+    assert.equal(dueReminders(data, at(11, 40), { w: '2026-12-03@11:00' }).length, 0);   // sent already
+    assert.equal(dueReminders(data, at(13, 0), { w: '2026-12-03@11:00' }).length, 1);
+    assert.equal(dueReminders(data, at(21, 10), { w: '2026-12-03@19:00' }).length, 1);   // the last one
+    assert.equal(dueReminders(data, at(22, 40), { w: '2026-12-03@21:00' }).length, 0);   // none after it
+    assert.equal(dueReminders({ habits: [every2], counts: { '2026-12-03': { w: 8 } } }, at(13, 0)).length, 0);
+});
+
+test('a missed repeat is skipped once the next one is close', () => {
+    const every1 = { ...water, reminder: '09:00', repeatHours: 1, repeatUntil: '12:00' };
+    assert.equal(dueReminders({ habits: [every1], counts: {} }, at(9, 59)).length, 1);
+    assert.equal(dueReminders({ habits: [every1], counts: {} }, at(10, 0))[0].key, '2026-12-03@10:00');
 });

@@ -60,6 +60,14 @@ public sealed class StoredHabit
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Alarm { get; set; }
 
+    /// <summary>The reminder comes again every this many hours (0 = once a day). The reminder sender reads this too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RepeatHours { get; set; }
+
+    /// <summary>The last repeated reminder, "HH:mm", or null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RepeatUntil { get; set; }
+
     /// <summary>Rest days ("yyyy-MM-dd"), or null when none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Rests { get; set; }
@@ -69,7 +77,9 @@ public sealed class StoredHabit
         Math.Clamp(Target, 1, Habit.MaxTarget), Unit,
         TimeOnly.TryParseExact(Reminder, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null,
         Rests is { Count: > 0 } ? Rests.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null,
-        Habit.RemindBeforeChoices.Contains(RemindBefore) ? RemindBefore : 0, Alarm);
+        Habit.RemindBeforeChoices.Contains(RemindBefore) ? RemindBefore : 0, Alarm,
+        RepeatHours > 0 && TimeOnly.TryParseExact(RepeatUntil, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var until)
+            ? ReminderRepeat.Clean(new(RepeatHours, until), at) : null);
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -87,6 +97,8 @@ public sealed class StoredHabit
         Rests = h.Rests is { Count: > 0 } ? h.Rests.Order().Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList() : null,
         RemindBefore = h.RemindBefore,
         Alarm = h.Alarm,
+        RepeatHours = h.Repeat?.Hours ?? 0,
+        RepeatUntil = h.Repeat?.Until.ToString("HH:mm", CultureInfo.InvariantCulture),
     };
 }
 

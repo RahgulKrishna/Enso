@@ -29,6 +29,17 @@ public class TodayPageTests : AppTestContext
     }
 
     [Fact]
+    public async Task A_habit_without_a_note_shows_no_days_under_its_name()
+    {
+        await Store.AddAsync("Gym", "dumbbell", null, SmallSteps.Core.Habit.Weekdays);
+
+        var cut = Render<Today>();
+
+        var row = cut.FindAll(".row").Single(r => r.TextContent.Contains("Gym"));
+        Assert.Empty(row.QuerySelectorAll(".hint")); // not "Mon, Tue, Wed, Thu, Fri"
+    }
+
+    [Fact]
     public void Hints_show_note_first()
     {
         var cut = Render<Today>();

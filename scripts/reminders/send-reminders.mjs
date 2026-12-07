@@ -3,7 +3,7 @@
 // Reads, with a Firebase service account (secret FIREBASE_SERVICE_ACCOUNT):
 //   users/{uid}/devices/{id}  = { token, timeZone }      saved by the app when reminders are turned on
 //   users/{uid}/state/main    = { json }                 the user's habits and today's taps
-//   users/{uid}/meta/reminders = { sent: { habitId: date } }  written here, so nothing is sent twice
+//   users/{uid}/meta/reminders = { sent: { habitId: date or date@time } }  written here, so nothing is sent twice
 // and sends one push notification per due habit to each of the user's devices.
 
 import { initializeApp, cert } from 'firebase-admin/app';
@@ -72,7 +72,7 @@ for (const [uid, devices] of users) {
         }
 
         if (!dryRun) {
-            const marks = Object.fromEntries(due.map(d => [d.habit.id, local.date]));
+            const marks = Object.fromEntries(due.map(d => [d.habit.id, d.key]));
             await metaRef.set({ sent: marks, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
         }
     } catch (error) {

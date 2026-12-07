@@ -1,0 +1,78 @@
+@* "Once" or "Repeat" for a reminder: every 1–4 hours from the start time until an end (drink water every 2 hours,
+   9:00 to 21:00). The start time input is the ChildContent, labelled "From" while repeating. *@
+
+<div class="seg" role="radiogroup" aria-label="How often">
+    <button type="button" role="radio" class="@(Repeating ? "" : "on")" aria-checked="@(Repeating ? "false" : "true")"
+            @onclick="() => SetRepeating(false)">Once</button>
+    <button type="button" role="radio" class="@(Repeating ? "on" : "")" aria-checked="@(Repeating ? "true" : "false")"
+            @onclick="() => SetRepeating(true)">Repeat</button>
+</div>
+@if (Repeating)
+{
+    <span class="sub-lab">Every</span>
+    <div class="chips" role="radiogroup" aria-label="Every">
+        @foreach (var h in ReminderRepeat.HourChoices)
+        {
+            <button type="button" role="radio" class="chip @(Hours == h ? "on" : "")" aria-checked="@(Hours == h ? "true" : "false")"
+                    @onclick="() => HoursChanged.InvokeAsync(h)">@HoursText(h)</button>
+        }
+    </div>
+    <div class="from-to">
+        <label class="end"><span class="sub-lab">From</span>@ChildContent</label>
+        <label class="end">
+            <span class="sub-lab">Until</span>
+            <input type="time" class="until" value="@Until.ToString("HH:mm", CultureInfo.InvariantCulture)" aria-label="Until"
+                   @oninput="e => SetUntil(e.Value as string)" @onchange="e => SetUntil(e.Value as string)" />
+        </label>
+    </div>
+    <span class="repeat-help @(Repeat is null ? "error" : "")">@Help(Start, Repeat, Target, Unit)</span>
+}
+else
+{
+    <div class="once">@ChildContent</div>
+}
+
+@code {
+    [Parameter] public bool Repeating { get; set; }
+    [Parameter] public EventCallback<bool> RepeatingChanged { get; set; }
+    [Parameter] public int Hours { get; set; } = 2;
+    [Parameter] public EventCallback<int> HoursChanged { get; set; }
+    [Parameter] public TimeOnly Until { get; set; } = new(21, 0);
+    [Parameter] public EventCallback<TimeOnly> UntilChanged { get; set; }
+    [Parameter] public TimeOnly Start { get; set; }
+    [Parameter] public int Target { get; set; } = 1;
+    [Parameter] public string? Unit { get; set; }
+
+    /// <summary>The start time input.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ReminderRepeat? Repeat => ReminderRepeat.Clean(new(Hours, Until), Start);
+
+    private Task SetRepeating(bool on) => RepeatingChanged.InvokeAsync(on);
+
+    /// <summary>Time inputs send "21:00", some phones "21:00:00". Seconds are dropped.</summary>
+    private Task SetUntil(string? value) =>
+        TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
+            ? UntilChanged.InvokeAsync(new TimeOnly(at.Hour, at.Minute))
+            : Task.CompletedTask;
+
+    public static string HoursText(int hours) => hours == 1 ? "1 hour" : $"{hours} hours";
+
+    /// <summary>"every 2 hours, 9:00–21:00": the word in Add habit's sentence.</summary>
+    public static string Word(ReminderRepeat repeat, TimeOnly start) =>
+        $"every {HoursText(repeat.Hours)}, {AlarmText.Clock(start)}–{AlarmText.Clock(repeat.Until)}";
+
+    /// <summary>"7 reminders: 9, 11, 13, 15, 17, 19, 21. They stop once you reach 8 glasses."</summary>
+    public static string Help(TimeOnly start, ReminderRepeat? repeat, int target, string? unit)
+    {
+        if (repeat is null)
+            return $"Pick an end after {AlarmText.Clock(start)}.";
+        var times = TimesOf(start, repeat);
+        var list = string.Join(", ", times.Select(t => t.Minute == 0 ? t.Hour.ToString(CultureInfo.InvariantCulture) : AlarmText.Clock(t)));
+        var stop = target > 1 ? $"once you reach {target} {unit ?? "times"}" : "once it's done";
+        return $"{times.Count} {(times.Count == 1 ? "reminder" : "reminders")}: {list}. They stop {stop}.";
+    }
+
+    public static IReadOnlyList<TimeOnly> TimesOf(TimeOnly start, ReminderRepeat repeat) =>
+        new Habit("", "", "", null, Habit.EveryDay, DateOnly.MinValue, Reminder: start, Repeat: repeat).ReminderTimes;
+}

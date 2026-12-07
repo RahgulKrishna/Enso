@@ -9,11 +9,12 @@ namespace SmallSteps.UI.Services;
 /// </summary>
 /// <param name="Icons">Six icons that fit, best first.</param>
 /// <param name="Alarm">The reminder rings like an alarm (on the phone), or comes as a notification.</param>
+/// <param name="Repeat">The reminder comes again every few hours (water: every 2 hours till 21:00), or null.</param>
 public sealed record HabitGuess(IReadOnlyList<string> Icons, int Target, string? Unit, IReadOnlySet<DayOfWeek> Days,
-    TimeOnly Time, bool Alarm, int Before)
+    TimeOnly Time, bool Alarm, int Before, ReminderRepeat? Repeat = null)
 {
     private sealed record Rule(string[] Words, string[] Icons, TimeOnly Time, bool Alarm = false, int Before = 0,
-        int Target = 1, string? Unit = null, IReadOnlySet<DayOfWeek>? Days = null);
+        int Target = 1, string? Unit = null, IReadOnlySet<DayOfWeek>? Days = null, ReminderRepeat? Repeat = null);
 
     private static TimeOnly At(int hour, int minute = 0) => new(hour, minute);
 
@@ -22,7 +23,8 @@ public sealed record HabitGuess(IReadOnlyList<string> Icons, int Target, string?
     [
         new(["smok", "cigar", "vape"], ["cigarette-off", "heart-pulse", "leaf", "trophy", "flame", "sparkles"], At(21)),
         new(["alcohol", "beer", "wine", "sober"], ["wine", "heart-pulse", "leaf", "trophy", "flame", "sparkles"], At(21)),
-        new(["water", "hydrat"], ["droplet", "glass-water", "leaf", "sun", "heart", "sparkles"], At(9), Target: 8, Unit: "glasses"),
+        new(["water", "hydrat"], ["droplet", "glass-water", "leaf", "sun", "heart", "sparkles"], At(9), Target: 8, Unit: "glasses",
+            Repeat: new(2, At(21))),
         new(["walk", "step", "hike", "stroll"], ["footprints", "mountain", "sun", "timer", "heart-pulse", "activity"], At(7), true, 5),
         new(["run", "jog", "sprint", "marathon", "cardio"], ["footprints", "activity", "heart-pulse", "timer", "trophy", "flame"], At(6, 30), true, 5),
         new(["cycl", "bike", "biking", "ride"], ["bike", "mountain", "timer", "activity", "sun", "trophy"], At(7), true, 5),
@@ -75,6 +77,6 @@ public sealed record HabitGuess(IReadOnlyList<string> Icons, int Target, string?
         var words = name.ToLowerInvariant()
             .Split([' ', '-', '_', ',', '.', '/', '&', '+'], StringSplitOptions.RemoveEmptyEntries);
         var rule = Rules.FirstOrDefault(r => words.Any(w => r.Words.Any(w.StartsWith))) ?? Anything;
-        return new HabitGuess(rule.Icons, rule.Target, rule.Unit, rule.Days ?? Habit.EveryDay, rule.Time, rule.Alarm, rule.Before);
+        return new HabitGuess(rule.Icons, rule.Target, rule.Unit, rule.Days ?? Habit.EveryDay, rule.Time, rule.Alarm, rule.Before, rule.Repeat);
     }
 }

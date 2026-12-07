@@ -1,0 +1,107 @@
+.seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--choice-bg, var(--fill));
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 12px;
+}
+
+.seg button {
+    height: 36px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sub);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.seg button.on {
+    color: var(--text);
+    background: var(--choice-on, var(--bg));
+}
+
+.sub-lab {
+    display: block;
+    font-size: 13px;
+    color: var(--sub);
+    margin: 0 0 6px;
+}
+
+.chips {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.chip {
+    all: unset;
+    box-sizing: border-box;
+    text-align: center;
+    height: 36px;
+    padding: 0 4px;
+    border-radius: 18px;
+    background: var(--choice-bg, var(--fill));
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.chip.on {
+    background: var(--text);
+    color: var(--bg);
+}
+
+.chip:focus-visible, .seg button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.from-to {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.end {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.until {
+    box-sizing: border-box;
+    width: 100%;
+    height: 52px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    background: var(--choice-bg, var(--fill));
+    color: var(--text);
+    font: inherit;
+    padding: 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+}
+
+.until:focus {
+    border-color: var(--text);
+}
+
+.repeat-help {
+    display: block;
+    font-size: 13px;
+    color: var(--sub);
+    margin-top: 10px;
+}
+
+.repeat-help.error {
+    color: var(--danger);
+}

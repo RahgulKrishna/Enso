@@ -8,6 +8,7 @@ namespace SmallSteps.Core;
 /// <param name="Reminder">The habit's time of day: reminders come on scheduled days, if the habit isn't done yet.</param>
 /// <param name="RemindBefore">Minutes before <paramref name="Reminder"/> to ask (0 = on time). Used by the phone app.</param>
 /// <param name="Alarm">Phone app: ring a full-screen alarm instead of showing a notification.</param>
+/// <param name="Repeat">The reminder comes again every few hours, until a time (drink water every 2 hours till 21:00).</param>
 public sealed record Habit(
     string Id,
     string Name,
@@ -22,8 +23,29 @@ public sealed record Habit(
     TimeOnly? Reminder = null,
     IReadOnlySet<DateOnly>? Rests = null,
     int RemindBefore = 0,
-    bool Alarm = false)
+    bool Alarm = false,
+    ReminderRepeat? Repeat = null)
 {
+    /// <summary>
+    /// The times of day the reminder comes: <see cref="Reminder"/>, then every <see cref="ReminderRepeat.Hours"/>
+    /// until <see cref="ReminderRepeat.Until"/> (9:00, 11:00 … 21:00). Empty without a reminder.
+    /// </summary>
+    public IReadOnlyList<TimeOnly> ReminderTimes
+    {
+        get
+        {
+            if (Reminder is not { } first)
+                return [];
+            if (Repeat is not { Hours: > 0 } repeat)
+                return [first];
+            var times = new List<TimeOnly>();
+            var end = repeat.Until.Hour * 60 + repeat.Until.Minute;
+            for (var m = first.Hour * 60 + first.Minute; m <= end && m < 24 * 60; m += repeat.Hours * 60)
+                times.Add(new TimeOnly(m / 60, m % 60));
+            return times.Count > 0 ? times : [first];
+        }
+    }
+
     /// <summary>The choices for "Ask me … before".</summary>
     public static IReadOnlyList<int> RemindBeforeChoices { get; } = [0, 5, 15, 30];
     /// <summary>How many rest days a habit may take in one week.</summary>
@@ -54,4 +76,15 @@ public sealed record Habit(
 
     /// <summary>"8 glasses", or "8 times" when no unit was given.</summary>
     public string GoalText => IsCounted ? $"{Target} {Unit ?? "times"}" : "Once";
+}
+
+/// <summary>A reminder that comes again every <paramref name="Hours"/> hours, the last one at or before <paramref name="Until"/>.</summary>
+public sealed record ReminderRepeat(int Hours, TimeOnly Until)
+{
+    /// <summary>The choices for "Every … hours".</summary>
+    public static IReadOnlyList<int> HourChoices { get; } = [1, 2, 3, 4];
+
+    /// <summary>A repeat the app can use, or null: hours one of <see cref="HourChoices"/>, and an end after the start.</summary>
+    public static ReminderRepeat? Clean(ReminderRepeat? repeat, TimeOnly? start) =>
+        repeat is { } r && HourChoices.Contains(r.Hours) && start is { } s && r.Until > s ? r : null;
 }

@@ -43,6 +43,21 @@ public class BackupTests : AppTestContext
         Assert.Equal(habits, Store.Active.Select(h => h.Id));
     }
 
+    [Fact]
+    public async Task A_repeating_reminder_is_saved_and_read_back()
+    {
+        var added = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, 8, "glasses", new TimeOnly(9, 0),
+            repeat: new ReminderRepeat(2, new TimeOnly(21, 0)));
+        Assert.Contains("\"repeatHours\":2", Store.ExportJson());
+        Assert.Contains("\"repeatUntil\":\"21:00\"", Store.ExportJson());
+
+        var json = Store.ExportJson();
+        await Store.ClearAllAsync();
+        Assert.True(await Store.RestoreAsync(json));
+
+        Assert.Equal(new ReminderRepeat(2, new TimeOnly(21, 0)), Store.Get(added.Id)!.Repeat);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("{\"foo\":1}")]

@@ -60,4 +60,35 @@ public class AlarmTimesTests
         Assert.Null(AlarmTimes.Next(Read(null), new DateTime(2026, 12, 3, 6, 0, 0)));
         Assert.Null(AlarmTimes.Next(Read(new(7, 0)) with { Archived = true }, new DateTime(2026, 12, 3, 6, 0, 0)));
     }
+
+    private static Habit Water(ReminderRepeat? repeat) =>
+        new("w", "Water", "droplet", null, Habit.EveryDay, Created, Target: 8, Reminder: new(9, 0), Repeat: repeat);
+
+    [Fact]
+    public void A_repeating_reminder_comes_every_few_hours_until_its_end()
+    {
+        var water = Water(new(2, new(21, 0)));
+
+        Assert.Equal([9, 11, 13, 15, 17, 19, 21], water.ReminderTimes.Select(t => t.Hour));
+        Assert.Equal(new DateTime(2026, 12, 3, 13, 0, 0), AlarmTimes.Next(water, new DateTime(2026, 12, 3, 11, 0, 0)));
+        Assert.Equal(new DateTime(2026, 12, 4, 9, 0, 0), AlarmTimes.Next(water, new DateTime(2026, 12, 3, 21, 0, 0)));
+    }
+
+    [Fact]
+    public void Done_for_the_day_the_repeats_stop_till_tomorrow()
+    {
+        var done = new DateOnly(2026, 12, 3);
+
+        var next = AlarmTimes.Next(Water(new(1, new(20, 0))), new DateTime(2026, 12, 3, 12, 30, 0), d => d == done);
+
+        Assert.Equal(new DateTime(2026, 12, 4, 9, 0, 0), next);
+    }
+
+    [Fact]
+    public void A_repeat_that_ends_before_it_starts_is_not_used()
+    {
+        Assert.Null(ReminderRepeat.Clean(new(2, new(8, 0)), new TimeOnly(9, 0)));
+        Assert.Null(ReminderRepeat.Clean(new(5, new(21, 0)), new TimeOnly(9, 0))); // not one of the choices
+        Assert.Equal([new TimeOnly(9, 0)], Water(null).ReminderTimes);
+    }
 }

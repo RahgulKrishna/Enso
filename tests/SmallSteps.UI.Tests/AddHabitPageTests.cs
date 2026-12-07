@@ -192,12 +192,37 @@ public class AddHabitPageTests : AppTestContext
 
         Tap(cut, "Drink water");
 
-        Assert.Equal("Drink water 8 glasses a day, every day at 9:00, with a reminder.", Sentence(cut));
+        Assert.Equal("Drink water 8 glasses a day, every day, every 2 hours, 9:00–21:00, with a reminder.", Sentence(cut));
         Add(cut);
         var habit = Assert.Single(Store.Active);
+        Assert.Equal(new ReminderRepeat(2, new(21, 0)), habit.Repeat);
         Assert.Equal(8, habit.Target);
         Assert.Equal("glasses", habit.Unit);
         Assert.Equal("droplet", habit.Icon);
+    }
+
+    [Fact]
+    public void Repeat_asks_every_few_hours_until_an_end_and_says_when()
+    {
+        var cut = Render<AddHabit>();
+        Named(cut, "Stretch");
+        Ask(cut, "time");
+        Assert.Equal("Stretch once a day, every day at 7:00, with a reminder.", Sentence(cut));
+
+        cut.FindAll(".panel .seg button").Single(b => b.TextContent == "Repeat").Click();
+        cut.FindAll(".panel .chip").Single(b => b.TextContent == "3 hours").Click();
+        cut.Find("input.until").Input("19:00");
+
+        Assert.Equal("Stretch once a day, every day, every 3 hours, 7:00–19:00, with a reminder.", Sentence(cut));
+        Assert.Equal("5 reminders: 7, 10, 13, 16, 19. They stop once it's done.", cut.Find(".repeat-help").TextContent);
+
+        cut.Find("input.until").Input("6:00"); // before the start
+        Assert.Equal("Pick an end after 7:00.", cut.Find(".repeat-help").TextContent);
+        Assert.Equal("Stretch once a day, every day at 7:00, with a reminder.", Sentence(cut));
+
+        cut.Find("input.until").Input("19:00");
+        Add(cut);
+        Assert.Equal(new ReminderRepeat(3, new(19, 0)), Assert.Single(Store.Active).Repeat);
     }
 
     [Fact]

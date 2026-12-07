@@ -4,6 +4,8 @@
 //   - today is one of the habit's days (and on or after the day it was created), it isn't archived,
 //   - the reminder time has passed, but by no more than LATE_LIMIT minutes (scheduled runs can be late),
 //   - it wasn't already sent today, and the habit isn't done yet.
+//   - a repeating reminder (repeatHours, repeatUntil: "every 2 hours till 21:00") is due at each of its times,
+//     each sent once, and stops once the habit is done.
 //   - it isn't a rest day the user took for that habit.
 
 export const LATE_LIMIT = 90;
@@ -31,11 +33,21 @@ const minutesOf = hhmm => {
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
 
+const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Minutes of the day a reminder comes: the first, then every few hours up to the end (never past midnight). */
+export function reminderTimes(first, repeatHours, until) {
+    if (!(repeatHours > 0) || until === null || until <= first) return [first];
+    const times = [];
+    for (let m = first; m <= until && m < 24 * 60; m += repeatHours * 60) times.push(m);
+    return times;
+}
+
 /**
  * @param data   the app's saved data (users/{uid}/state/main → json, parsed)
  * @param local  result of localTime()
- * @param sent   { habitId: "yyyy-MM-dd" } of reminders already sent
- * @returns      [{ habit, count, target }]
+ * @param sent   { habitId: "yyyy-MM-dd" or "yyyy-MM-dd@HH:mm" } of the last reminder sent
+ * @returns      [{ habit, count, target, key }]   key: what to save in sent once it's sent
  */
 export function dueReminders(data, local, sent = {}) {
     const due = [];
@@ -45,13 +57,19 @@ export function dueReminders(data, local, sent = {}) {
         if (!(habit.days ?? []).map(dayNumber).includes(local.weekday)) continue;
         if (habit.createdOn && habit.createdOn > local.date) continue;
         if ((habit.rests ?? []).includes(local.date)) continue;   // a rest day: no nudge
-        const late = local.minutes - at;
-        if (late < 0 || late > LATE_LIMIT) continue;
-        if (sent[habit.id] === local.date) continue;
+        const times = reminderTimes(at, habit.repeatHours, minutesOf(habit.repeatUntil));
+        const slot = times.filter(t => t <= local.minutes).length - 1;   // the latest time that has passed
+        if (slot < 0) continue;
+        const late = local.minutes - times[slot];
+        const limit = times.length > 1 ? Math.min(LATE_LIMIT, habit.repeatHours * 60) : LATE_LIMIT;
+        if (late > limit) continue;
+        // the first time of the day is marked with the date alone, as before repeats existed
+        const key = slot === 0 ? local.date : `${local.date}@${hhmm(times[slot])}`;
+        if (sent[habit.id] === key) continue;
         const target = Math.max(1, habit.target || 1);
         const count = data.counts?.[local.date]?.[habit.id] ?? 0;
         if (count >= target) continue;
-        due.push({ habit, count, target });
+        due.push({ habit, count, target, key });
     }
     return due;
 }
