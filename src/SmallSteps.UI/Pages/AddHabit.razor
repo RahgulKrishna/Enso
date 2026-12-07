@@ -349,8 +349,8 @@ else if (step == Step.Details)
     private bool AllSet => confirmed >= 4;
 
     /// <summary>
-    /// One word of the sentence. The one being asked is green and filled; confirmed ones are green, and can be opened
-    /// again once all four are set; the ones still to come are grey.
+    /// One word of the sentence. The one being asked is green and filled; confirmed ones are green, and a tap opens
+    /// their question again at any time; the ones still to come are grey.
     /// </summary>
     private RenderFragment Word(Panel p, string text) => __builder =>
     {
@@ -362,21 +362,31 @@ else if (step == Step.Details)
         }
         var asked = panel == p;
         <button type="button" class="tok tok-@(p.ToString().ToLowerInvariant()) @(asked ? "now" : "done")" aria-expanded="@(asked ? "true" : "false")"
-                disabled="@(!AllSet && !asked)" @onclick="() => Reopen(p)">@text</button>
+                @onclick="() => Reopen(p)">@text</button>
     };
 
     /// <summary>Next: the word asked now is confirmed, and the next one is asked.</summary>
     private void ConfirmStep()
     {
+        if (panel is { } open && (int)open < confirmed)
+        {
+            panel = (Panel)confirmed; // a word changed again: back to the one that was being asked
+            return;
+        }
         confirmed++;
         panel = AllSet ? null : (Panel)confirmed;
     }
 
-    /// <summary>Once all four are set, a word opens its question again (or closes it).</summary>
+    /// <summary>
+    /// A confirmed word opens its question again, also before all four are set; Next then goes back to the word that was
+    /// being asked. Once all four are set, a second tap closes it.
+    /// </summary>
     private void Reopen(Panel p)
     {
         if (AllSet)
             panel = panel == p ? null : p;
+        else if ((int)p <= confirmed)
+            panel = p;
     }
 
     private string? Unit => string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();

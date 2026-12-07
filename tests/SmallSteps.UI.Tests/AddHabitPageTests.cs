@@ -142,6 +142,28 @@ public class AddHabitPageTests : AppTestContext
     }
 
     [Fact]
+    public void A_word_already_passed_opens_again_before_the_end_and_Next_comes_back()
+    {
+        var cut = Named(Render<AddHabit>(), "Cricket");
+        cut.Find(".next-step").Click(); // count
+        cut.Find(".next-step").Click(); // days: now asking the time
+
+        cut.Find(".tok-count").Click(); // "once": change it
+
+        Assert.Equal("How many times a day?", cut.Find(".panel .lab").TextContent);
+        Assert.Contains("now", cut.Find(".tok-count").ClassList);
+        Assert.Equal("3 of 4", cut.Find(".step-count").TextContent); // still where it was
+
+        cut.Find(".tok-days").Click(); // "every day"
+        Assert.Equal("Which days?", cut.Find(".panel .lab").TextContent);
+
+        cut.Find(".next-step").Click(); // back to the word being asked
+        Assert.Equal("What time?", cut.Find(".panel .lab").TextContent);
+        Assert.Contains("now", cut.Find(".tok-time").ClassList);
+        Assert.Equal("span", cut.Find(".tok-remind").TagName.ToLowerInvariant()); // still to come
+    }
+
+    [Fact]
     public void A_dot_sets_how_many_times_a_day()
     {
         var cut = Named(Render<AddHabit>(), "Cricket");

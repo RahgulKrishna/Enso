@@ -137,10 +137,6 @@
     cursor: pointer;
 }
 
-.tok.done[disabled] {
-    cursor: default;
-}
-
 .tok.pending {
     color: var(--faint);
     font-weight: 500;
