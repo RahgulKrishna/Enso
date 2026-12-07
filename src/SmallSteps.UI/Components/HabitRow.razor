@@ -21,6 +21,16 @@
                 }
             </span>
         </a>
+        @if (Habit.IsQuit)
+        {
+            @* a habit to quit has nothing to tap: its days free count up on their own *@
+            <a class="free" href="@($"habit/{Habit.Id}")" aria-label="@($"{Habit.Name}, {FreeDays} {(FreeDays == 1 ? "day" : "days")} free")">
+                <span class="free-n">@FreeDays</span>
+                <span class="free-l">@(FreeDays == 1 ? "day" : "days")</span>
+            </a>
+        }
+        else
+        {
         <button type="button" class="tick" aria-pressed="@(Done ? "true" : "false")" aria-label="@AriaLabel" @onclick="OnToggle">
             @if (Habit.IsCounted)
             {
@@ -44,6 +54,7 @@
                 <span class="circle"><Icon Name="check" Size="15" Stroke="3" /></span>
             }
         </button>
+        }
     }
 </div>
 
@@ -60,6 +71,8 @@
     /// <summary>The live streak badge beside the name (shown from a 1-day streak).</summary>
     [Parameter] public StreakStage? Stage { get; set; }
     [Parameter] public EventCallback OnToggle { get; set; }
+    /// <summary>A habit to quit: days without it so far.</summary>
+    [Parameter] public int FreeDays { get; set; }
 
     private string Dash
     {

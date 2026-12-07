@@ -46,8 +46,24 @@ else
         <div><div class="v">@report.BestStreak</div><div class="k">Best streak</div></div>
     </div>
 
+    @if (Store.Quitting is { Count: > 0 } quitting)
+    {
+        @* habits to quit don't count in completion: they show their days free *@
+        <div class="section"><span>Quitting</span><span>Days free</span></div>
+        <div class="quitting">
+            @foreach (var h in quitting)
+            {
+                <a class="q-row" href="@($"habit/{h.Id}")">
+                    <span class="q-name">@h.Name</span>
+                    <span class="q-best">best @h.BestFree(Store.Today)</span>
+                    <span class="q-n">@h.DaysFree(Store.Today)</span>
+                </a>
+            }
+        </div>
+    }
+
     <div class="section"><span>Last 6 months</span><span>All habits</span></div>
-    <Heatmap Habits="Store.Active" />
+    <Heatmap Habits="Building" />
 
     <div class="section"><span>Trend</span><span>Completion</span></div>
     <LineChart Points="trend" Weekly="weekly" />
@@ -143,13 +159,16 @@ else
 
     private void Build()
     {
-        var habits = Store.Active;
+        var habits = Building;
         report = Summaries.For(period, habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress);
         allTime = Summaries.AllTime(habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress);
         trend = report.Trend();
         weekly = trend.Count < report.Daily.Count(d => d.Tally.Scheduled > 0);
         slices = report.Habits.Select(r => new PieChart.Slice(r.Habit.Name, r.Tally.Done)).ToList();
     }
+
+    /// <summary>The habits that have check-ins: all but the ones to quit.</summary>
+    private IReadOnlyList<Habit> Building => Store.Active.Where(h => !h.IsQuit).ToList();
 
     private string PeriodWords => period switch
     {

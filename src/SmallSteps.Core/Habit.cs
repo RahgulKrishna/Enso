@@ -9,6 +9,9 @@ namespace SmallSteps.Core;
 /// <param name="RemindBefore">Minutes before <paramref name="Reminder"/> to ask (0 = on time). Used by the phone app.</param>
 /// <param name="Alarm">Phone app: ring a full-screen alarm instead of showing a notification.</param>
 /// <param name="Repeat">The reminder comes again every few hours, until a time (drink water every 2 hours till 21:00).</param>
+/// <param name="QuitSince">A habit to quit ("No smoking"): the day the current run without it began. Null for a habit to build.</param>
+/// <param name="BestRun">A habit to quit: the longest run before the current one, in days.</param>
+/// <param name="Starts">A habit to quit: how many times a run began (1, then one more after each slip).</param>
 public sealed record Habit(
     string Id,
     string Name,
@@ -24,8 +27,20 @@ public sealed record Habit(
     IReadOnlySet<DateOnly>? Rests = null,
     int RemindBefore = 0,
     bool Alarm = false,
-    ReminderRepeat? Repeat = null)
+    ReminderRepeat? Repeat = null,
+    DateOnly? QuitSince = null,
+    int BestRun = 0,
+    int Starts = 1)
 {
+    /// <summary>A habit to quit: it has no check-ins, its days free count up on their own.</summary>
+    public bool IsQuit => QuitSince is not null;
+
+    /// <summary>Days without it on <paramref name="today"/>: 0 on the day it began.</summary>
+    public int DaysFree(DateOnly today) => QuitSince is { } since ? Math.Max(0, today.DayNumber - since.DayNumber) : 0;
+
+    /// <summary>The longest run, the current one included.</summary>
+    public int BestFree(DateOnly today) => Math.Max(BestRun, DaysFree(today));
+
     /// <summary>
     /// The times of day the reminder comes: <see cref="Reminder"/>, then every <see cref="ReminderRepeat.Hours"/>
     /// until <see cref="ReminderRepeat.Until"/> (9:00, 11:00 … 21:00). Empty without a reminder.
@@ -64,9 +79,12 @@ public sealed record Habit(
 
     public bool IsCounted => Target > 1;
 
-    /// <summary>True on the habit's own weekdays (on or after creation), rest day or not. Decides what Today lists.</summary>
+    /// <summary>
+    /// True on the habit's own weekdays (on or after creation), rest day or not. Decides what Today lists, and what
+    /// counts in streaks and summaries. Never for a habit to quit: it has nothing to check in.
+    /// </summary>
     public bool IsDueOn(DateOnly date) =>
-        !Archived && date >= CreatedOn && Days.Contains(date.DayOfWeek);
+        !Archived && !IsQuit && date >= CreatedOn && Days.Contains(date.DayOfWeek);
 
     /// <summary>A rest day the user took: it doesn't count, so it never breaks a streak or lowers a percentage.</summary>
     public bool IsRestOn(DateOnly date) => Rests?.Contains(date) == true;

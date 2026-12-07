@@ -69,6 +69,18 @@ else
     }
 }
 
+@if (Selected == Store.Today && Store.Quitting is { Count: > 0 } quitting)
+{
+    @* habits to quit: no check-in, only the days free *@
+    <p class="quit-lab">Quitting</p>
+    <div class="list">
+        @foreach (var habit in quitting)
+        {
+            <HabitRow @key="habit.Id" Habit="habit" Hint="@QuitHint(habit)" FreeDays="habit.DaysFree(Store.Today)" />
+        }
+    </div>
+}
+
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
     private DateOnly _selected;
@@ -110,6 +122,15 @@ else
             return "Rest day";
         // its description, or how far it is today; never its days (Today only lists what is due today anyway)
         return habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : habit.Note;
+    }
+
+    /// <summary>"Since 25 Nov · best 30 days"; "Started today" on its first day.</summary>
+    private string QuitHint(Habit habit)
+    {
+        var since = habit.QuitSince!.Value;
+        var start = since == Store.Today ? "Started today" : $"Since {since.ToString("d MMM", Culture)}";
+        var best = habit.BestFree(Store.Today);
+        return habit.Starts > 1 && best > habit.DaysFree(Store.Today) ? $"{start} · best {best} days" : start;
     }
 
     internal static string DaysText(IReadOnlySet<DayOfWeek> days) =>

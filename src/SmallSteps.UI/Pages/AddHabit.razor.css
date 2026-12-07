@@ -597,3 +597,21 @@
     padding: 0 6px;
     font-size: 18px;
 }
+
+/* Build a habit / Quit a habit, under the question */
+.seg.kind {
+    margin: 0 0 14px;
+}
+
+/* "Pick a date": a chip that opens the phone's date picker */
+.chip.pick-date {
+    position: relative;
+    overflow: hidden;
+}
+
+.chip.pick-date .date {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}

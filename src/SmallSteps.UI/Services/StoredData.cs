@@ -68,6 +68,18 @@ public sealed class StoredHabit
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RepeatUntil { get; set; }
 
+    /// <summary>A habit to quit: the day the current run began ("yyyy-MM-dd"); null for a habit to build.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? QuitSince { get; set; }
+
+    /// <summary>A habit to quit: the longest earlier run, in days.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int BestRun { get; set; }
+
+    /// <summary>A habit to quit: how many runs began (0 when not saved means 1).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Starts { get; set; }
+
     /// <summary>Rest days ("yyyy-MM-dd"), or null when none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Rests { get; set; }
@@ -79,7 +91,9 @@ public sealed class StoredHabit
         Rests is { Count: > 0 } ? Rests.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null,
         Habit.RemindBeforeChoices.Contains(RemindBefore) ? RemindBefore : 0, Alarm,
         RepeatHours > 0 && TimeOnly.TryParseExact(RepeatUntil, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var until)
-            ? ReminderRepeat.Clean(new(RepeatHours, until), at) : null);
+            ? ReminderRepeat.Clean(new(RepeatHours, until), at) : null,
+        DateOnly.TryParseExact(QuitSince, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var since) ? since : null,
+        Math.Max(0, BestRun), Math.Max(1, Starts));
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -99,6 +113,9 @@ public sealed class StoredHabit
         Alarm = h.Alarm,
         RepeatHours = h.Repeat?.Hours ?? 0,
         RepeatUntil = h.Repeat?.Until.ToString("HH:mm", CultureInfo.InvariantCulture),
+        QuitSince = h.QuitSince?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        BestRun = h.BestRun,
+        Starts = h.IsQuit ? h.Starts : 0,
     };
 }
 

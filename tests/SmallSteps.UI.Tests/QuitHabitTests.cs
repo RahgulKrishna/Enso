@@ -1,0 +1,112 @@
+using Bunit;
+using SmallSteps.Core;
+using SmallSteps.UI.Pages;
+using SmallSteps.UI.Services;
+
+namespace SmallSteps.UI.Tests;
+
+/// <summary>A habit to quit ("No smoking"): no check-ins, its days free count up on their own.</summary>
+public class QuitHabitTests : AppTestContext
+{
+    // the test clock is Thursday 3 Dec 2026
+    private static readonly DateOnly Today = new(2026, 12, 3);
+
+    public QuitHabitTests() : base(withSamples: false) { }
+
+    private static string Sentence(IRenderedComponent<AddHabit> cut) =>
+        string.Join(" ", cut.Find(".sentence").TextContent.Split((char[])[' ', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries));
+
+    [Fact]
+    public void A_name_like_No_smoking_is_a_habit_to_quit_with_one_question()
+    {
+        var cut = Render<AddHabit>();
+        cut.Find("#habit-name").Input("No smoking");
+        Assert.Equal("true", cut.FindAll(".kind button").Single(b => b.TextContent == "Quit a habit").GetAttribute("aria-checked"));
+
+        cut.Find("form").Submit();
+
+        Assert.Equal("No smoking, counting from today.", Sentence(cut));
+        Assert.True(cut.Find(".add-btn").HasAttribute("disabled"));
+        cut.FindAll(".chip").Single(b => b.TextContent.Trim() == "Yesterday").Click();
+        Assert.Equal("That's 1 day already. Today shows the count, going up on its own.", cut.Find(".help").TextContent);
+        cut.Find(".next-step").Click();
+        cut.Find(".add-btn").Click();
+
+        var habit = Assert.Single(Store.Quitting);
+        Assert.Equal(Today.AddDays(-1), habit.QuitSince);
+        Assert.Equal(1, habit.DaysFree(Today));
+        Assert.Contains("Counting from yesterday.", cut.Find(".added-sub").TextContent);
+    }
+
+    [Fact]
+    public void Build_or_quit_can_be_switched_by_hand()
+    {
+        var cut = Render<AddHabit>();
+        cut.Find("#habit-name").Input("Sugar");
+        cut.FindAll(".kind button").Single(b => b.TextContent == "Quit a habit").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal("Quit sugar, counting from today.", Sentence(cut));
+    }
+
+    [Fact]
+    public async Task Today_shows_the_days_free_apart_and_leaves_it_out_of_the_count()
+    {
+        await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-12));
+
+        var cut = Render<Today>();
+
+        Assert.Equal("0 of 1 done", cut.Find(".count-main").TextContent);
+        Assert.Equal("Quitting", cut.Find(".quit-lab").TextContent);
+        Assert.Equal("12", cut.Find(".free-n").TextContent);
+        Assert.Contains("Since 21 Nov", cut.FindAll(".hint").Last().TextContent);
+    }
+
+    [Fact]
+    public async Task Starting_again_counts_from_today_and_keeps_the_best_run()
+    {
+        var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-30));
+
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+        Assert.Equal("30", cut.Find(".quit-n").TextContent);
+        cut.Find(".slip").Click();
+        cut.FindAll(".confirm button").Single(b => b.TextContent == "Start again").Click();
+
+        var now = Store.Get(h.Id)!;
+        Assert.Equal(0, now.DaysFree(Today));
+        Assert.Equal(30, now.BestFree(Today));
+        Assert.Equal(2, now.Starts);
+        Assert.Equal("0", cut.Find(".quit-n").TextContent);
+        Assert.Contains("best 30 days · 2 starts", cut.Find(".quit-sub").TextContent);
+    }
+
+    [Fact]
+    public async Task It_is_saved_and_never_counts_in_streaks_or_summaries()
+    {
+        var h = await Store.AddQuitAsync("No alcohol", "wine", Today.AddDays(-5));
+
+        Assert.False(h.IsDueOn(Today));
+        Assert.Empty(Store.ScheduledOn(Today));
+        var json = Store.ExportJson();
+        await Store.ClearAllAsync();
+        Assert.True(await Store.RestoreAsync(json));
+        Assert.Equal(Today.AddDays(-5), Store.Get(h.Id)!.QuitSince);
+    }
+
+    [Theory]
+    [InlineData("Smoking", true)]
+    [InlineData("No junk food", true)]
+    [InlineData("Quit sugar", true)]
+    [InlineData("Drink water", false)]
+    [InlineData("Notes", false)]
+    public void Habits_to_quit_are_spotted_by_name(string name, bool quit) =>
+        Assert.Equal(quit, HabitGuess.IsQuit(name));
+
+    [Fact]
+    public void The_sentence_says_quit_only_when_the_name_does_not()
+    {
+        Assert.Equal("Quit smoking", HabitGuess.QuitPhrase("Smoking"));
+        Assert.Equal("No smoking", HabitGuess.QuitPhrase("No smoking"));
+    }
+}

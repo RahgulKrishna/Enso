@@ -78,3 +78,10 @@
     font-size: 13px;
     color: var(--sub);
 }
+
+.quit-lab {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sub);
+    margin: 22px 0 4px;
+}

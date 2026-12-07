@@ -21,8 +21,14 @@
         </nav>
 
         <label class="ask" for="habit-name">What do you want to do?</label>
+        <div class="seg kind" role="radiogroup" aria-label="Kind of habit">
+            <button type="button" role="radio" class="@(Quitting ? "" : "on")" aria-checked="@(Quitting ? "false" : "true")"
+                    @onclick="() => quitChoice = false">Build a habit</button>
+            <button type="button" role="radio" class="@(Quitting ? "on" : "")" aria-checked="@(Quitting ? "true" : "false")"
+                    @onclick="() => quitChoice = true">Quit a habit</button>
+        </div>
         <input id="habit-name" @ref="nameInput" class="name-input @(nameError is null ? "" : "invalid")" @bind="name" @bind:event="oninput"
-               @bind:after="() => nameError = null" maxlength="40" placeholder="Drink water" autocomplete="off"
+               @bind:after="() => nameError = null" maxlength="40" placeholder="@(Quitting ? "Smoking" : "Drink water")" autocomplete="off"
                aria-invalid="@(nameError is null ? "false" : "true")" />
         @if (nameError is not null)
         {
@@ -47,6 +53,8 @@
             </div>
         }
 
+        @if (!Quitting)
+        {
         <span class="lab ideas-lab">Or pick an idea</span>
         <div class="chips">
             @foreach (var idea in Ideas)
@@ -56,11 +64,53 @@
                 </button>
             }
         </div>
+        }
 
         <div class="foot">
             <button type="submit" class="btn btn-dark next">Next</button>
         </div>
     </form>
+}
+else if (step == Step.Details && Quitting)
+{
+    <div class="add">
+        <nav class="nav">
+            <button type="button" class="nav-link back" @onclick="() => step = Step.Name"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
+            <h1 class="nav-title">New habit</h1>
+            <span class="nav-space step-count"></span>
+        </nav>
+
+        <div class="preview">
+            <span class="tile lg"><Icon Name="@icon" Size="32" Stroke="1.5" /></span>
+            <span class="preview-name">@Name</span>
+        </div>
+
+        <p class="sentence"><span class="what">@HabitGuess.QuitPhrase(Name)</span>, counting from @QuitWord<text>.</text></p>
+
+        @if (askSince)
+        {
+            <section class="panel" aria-live="polite">
+                <span class="lab">When did you stop?</span>
+                <div class="chips">
+                    <button type="button" class="chip @(since == Store.Today ? "on" : "")" @onclick="() => since = Store.Today">Today</button>
+                    <button type="button" class="chip @(since == Store.Today.AddDays(-1) ? "on" : "")" @onclick="() => since = Store.Today.AddDays(-1)">Yesterday</button>
+                    <label class="chip pick-date @(since < Store.Today.AddDays(-1) ? "on" : "")">
+                        @(since < Store.Today.AddDays(-1) ? since.ToString("d MMM", Culture) : "Pick a date")
+                        <input type="date" class="date" max="@Store.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" aria-label="The day you stopped"
+                               value="@since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="e => SetSince(e.Value as string)" />
+                    </label>
+                </div>
+                <span class="help">@SinceHelp</span>
+                <div class="next-row">
+                    <button type="button" class="next-step" @onclick="() => { askSince = false; sinceSet = true; }">Next</button>
+                </div>
+            </section>
+        }
+
+        <div class="foot center">
+            <button type="button" class="add-btn" disabled="@(!sinceSet)" @onclick="AddAsync">Add habit</button>
+        </div>
+    </div>
 }
 else if (step == Step.Details)
 {
@@ -208,10 +258,20 @@ else
     <div class="added" role="status">
         <span class="done-ring"><Icon Name="check" Size="40" Stroke="2" /></span>
         <h1 class="added-title">@Name is added</h1>
-        <p class="added-sub">
-            @(char.ToUpperInvariant(CountText[0]) + CountText[1..]) a day, @DaysWord.<br />
-            @AddedReminder
-        </p>
+        @if (Quitting)
+        {
+            <p class="added-sub">
+                Counting from @SinceText(since).<br />
+                Today shows your days free.
+            </p>
+        }
+        else
+        {
+            <p class="added-sub">
+                @(char.ToUpperInvariant(CountText[0]) + CountText[1..]) a day, @DaysWord.<br />
+                @AddedReminder
+            </p>
+        }
         <div class="foot added-foot">
             <button type="button" class="btn btn-dark" @onclick="Done">Done</button>
             <button type="button" class="btn btn-plain" @onclick="AddAnother">Add another</button>
@@ -284,6 +344,10 @@ else
     private string? unit;
     private HashSet<DayOfWeek> days = Habit.EveryDay.ToHashSet();
     private TimeOnly time = new(9, 0);
+    private bool? quitChoice; // Build or Quit as tapped; until then guessed from the name
+    private DateOnly since; // a habit to quit: the day they stopped
+    private bool askSince = true;
+    private bool sinceSet;
     private bool repeating; // the reminder comes every few hours until repeatUntil
     private int repeatHours = 2;
     private TimeOnly repeatUntil = new(21, 0);
@@ -293,6 +357,36 @@ else
     private ElementReference nameInput;
 
     private string Name => name.Trim();
+
+    /// <summary>A habit to quit: as tapped, or guessed from the name ("No smoking", "Quit sugar").</summary>
+    private bool Quitting => quitChoice ?? HabitGuess.IsQuit(Name);
+
+    /// <summary>"today", "yesterday", "25 Nov".</summary>
+    private string SinceText(DateOnly day) =>
+        day == Store.Today ? "today" : day == Store.Today.AddDays(-1) ? "yesterday" : day.ToString("d MMM", Culture);
+
+    /// <summary>The word in "Quit smoking, counting from today": filled green while asked, then green.</summary>
+    private RenderFragment QuitWord => __builder =>
+    {
+        <button type="button" class="tok tok-since @(askSince ? "now" : "done")" aria-expanded="@(askSince ? "true" : "false")"
+                @onclick="() => askSince = !askSince">@SinceText(since)</button>
+    };
+
+    private string SinceHelp
+    {
+        get
+        {
+            var free = Store.Today.DayNumber - since.DayNumber;
+            return free == 0 ? "Day one. Today shows how many days you've gone without it."
+                : $"That's {free} {(free == 1 ? "day" : "days")} already. Today shows the count, going up on its own.";
+        }
+    }
+
+    private void SetSince(string? value)
+    {
+        if (DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            since = day > Store.Today ? Store.Today : day;
+    }
 
     /// <summary>The phone's own alarms (Android app); null on the web.</summary>
     private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
@@ -477,6 +571,7 @@ else
 
     private void UseIdea(Idea idea)
     {
+        quitChoice = false;
         name = idea.Name;
         nameError = null;
         Guess(idea);
@@ -492,6 +587,9 @@ else
         if (guessedFor == Name && idea is null)
             return;
         guessedFor = Name;
+        since = Store.Today;
+        askSince = true;
+        sinceSet = false;
         var guess = HabitGuess.For(Name);
         if (idea is not null)
             picked = idea.Icon;
@@ -575,6 +673,14 @@ else
 
     private async Task AddAsync()
     {
+        if (Quitting)
+        {
+            if (!sinceSet)
+                return;
+            step = Step.Added;
+            await Store.AddQuitAsync(Name, icon, since);
+            return;
+        }
         if (!AllSet)
             return;
         if (remind && Phone is { NotificationsAllowed: false } phone)
@@ -590,6 +696,7 @@ else
     {
         name = "";
         guessedFor = null;
+        quitChoice = null;
         picked = null;
         allIcons = false;
         step = Step.Name;

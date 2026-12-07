@@ -14,15 +14,16 @@ public sealed record HabitGuess(IReadOnlyList<string> Icons, int Target, string?
     TimeOnly Time, bool Alarm, int Before, ReminderRepeat? Repeat = null)
 {
     private sealed record Rule(string[] Words, string[] Icons, TimeOnly Time, bool Alarm = false, int Before = 0,
-        int Target = 1, string? Unit = null, IReadOnlySet<DayOfWeek>? Days = null, ReminderRepeat? Repeat = null);
+        int Target = 1, string? Unit = null, IReadOnlySet<DayOfWeek>? Days = null, ReminderRepeat? Repeat = null,
+        bool Quit = false);
 
     private static TimeOnly At(int hour, int minute = 0) => new(hour, minute);
 
     // first match wins: "water" before "drink", "no smoking" before anything else
     private static readonly Rule[] Rules =
     [
-        new(["smok", "cigar", "vape"], ["cigarette-off", "heart-pulse", "leaf", "trophy", "flame", "sparkles"], At(21)),
-        new(["alcohol", "beer", "wine", "sober"], ["wine", "heart-pulse", "leaf", "trophy", "flame", "sparkles"], At(21)),
+        new(["smok", "cigar", "vape"], ["cigarette-off", "heart-pulse", "leaf", "trophy", "flame", "sparkles"], At(21), Quit: true),
+        new(["alcohol", "beer", "wine", "sober"], ["wine", "heart-pulse", "leaf", "trophy", "flame", "sparkles"], At(21), Quit: true),
         new(["water", "hydrat"], ["droplet", "glass-water", "leaf", "sun", "heart", "sparkles"], At(9), Target: 8, Unit: "glasses",
             Repeat: new(2, At(21))),
         new(["walk", "step", "hike", "stroll"], ["footprints", "mountain", "sun", "timer", "heart-pulse", "activity"], At(7), true, 5),
@@ -69,14 +70,40 @@ public sealed record HabitGuess(IReadOnlyList<string> Icons, int Target, string?
         new(["smile", "kind", "happy", "laugh"], ["smile", "heart", "sun", "sparkles", "users", "star"], At(9)),
     ];
 
+    /// <summary>Words that start a habit to quit: "Quit sugar", "No junk food", "Stop biting nails".</summary>
+    private static readonly string[] QuitWords = ["quit", "stop", "no", "avoid", "less", "never"];
+
+    /// <summary>
+    /// The name is a habit to quit: it starts with "Quit", "No", "Stop"…, or it's something people quit (smoking,
+    /// alcohol). The user can still switch to building it.
+    /// </summary>
+    public static bool IsQuit(string name)
+    {
+        var words = Words(name);
+        return words.Length > 0 && (QuitWords.Contains(words[0]) || Match(words)?.Quit == true);
+    }
+
+    /// <summary>"Quit smoking" for "Smoking"; a name that already says it ("No smoking", "Quit sugar") stays.</summary>
+    public static string QuitPhrase(string name)
+    {
+        var words = Words(name);
+        var trimmed = name.Trim();
+        if (words.Length > 0 && QuitWords.Contains(words[0]))
+            return trimmed;
+        return trimmed.Length == 0 ? "Quit" : "Quit " + char.ToLowerInvariant(trimmed[0]) + trimmed[1..];
+    }
+
+    private static string[] Words(string name) => name.ToLowerInvariant()
+        .Split([' ', '-', '_', ',', '.', '/', '&', '+'], StringSplitOptions.RemoveEmptyEntries);
+
+    private static Rule? Match(string[] words) => Rules.FirstOrDefault(r => words.Any(w => r.Words.Any(w.StartsWith)));
+
     private static readonly Rule Anything = new([], ["sparkles", "star", "target", "heart", "sun", "leaf"], At(9));
 
     /// <summary>The guess for this name; a name nothing matches gets general icons and a 9:00 notification.</summary>
     public static HabitGuess For(string name)
     {
-        var words = name.ToLowerInvariant()
-            .Split([' ', '-', '_', ',', '.', '/', '&', '+'], StringSplitOptions.RemoveEmptyEntries);
-        var rule = Rules.FirstOrDefault(r => words.Any(w => r.Words.Any(w.StartsWith))) ?? Anything;
+        var rule = Match(Words(name)) ?? Anything;
         return new HabitGuess(rule.Icons, rule.Target, rule.Unit, rule.Days ?? Habit.EveryDay, rule.Time, rule.Alarm, rule.Before, rule.Repeat);
     }
 }

@@ -58,6 +58,9 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     public IReadOnlyList<Habit> Archived => _habits.Where(h => h.Archived).OrderBy(h => h.Name).ToList();
     /// <summary>Habits listed on a day: due on that weekday, rest day or not.</summary>
     public IReadOnlyList<Habit> ScheduledOn(DateOnly day) => Active.Where(h => h.IsDueOn(day)).ToList();
+
+    /// <summary>The habits to quit, which Today shows apart: days free, no circle.</summary>
+    public IReadOnlyList<Habit> Quitting => Active.Where(h => h.IsQuit).ToList();
     public Habit? Get(string id) => _habits.FirstOrDefault(h => h.Id == id);
 
     /// <summary>Taps recorded for a habit on a day (0 when none).</summary>
@@ -477,6 +480,28 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         _habits.Add(habit);
         await SaveAsync();
         return habit;
+    }
+
+    /// <summary>A habit to quit ("No smoking"), counting from <paramref name="since"/> (today, or the day they stopped).</summary>
+    public async Task<Habit> AddQuitAsync(string name, string icon, DateOnly since)
+    {
+        var order = _habits.Count == 0 ? 0 : _habits.Max(h => h.Order) + 1;
+        var habit = new Habit(Guid.NewGuid().ToString("N")[..12], name.Trim(), icon, null, Habit.EveryDay, Today,
+            Order: order, QuitSince: since > Today ? Today : since);
+        _habits.Add(habit);
+        await SaveAsync();
+        return habit;
+    }
+
+    /// <summary>A slip: the run starts again today; the best run is kept.</summary>
+    public Task StartAgainAsync(string id)
+    {
+        var i = _habits.FindIndex(h => h.Id == id);
+        if (i < 0 || !_habits[i].IsQuit)
+            return Task.CompletedTask;
+        var h = _habits[i];
+        _habits[i] = h with { BestRun = h.BestFree(Today), Starts = h.Starts + 1, QuitSince = Today };
+        return SaveAsync();
     }
 
     public Task UpdateAsync(string id, string name, string icon, string? note, IReadOnlySet<DayOfWeek> days,

@@ -18,7 +18,10 @@
         @if (menuOpen)
         {
             <div class="menu" role="menu">
-                <a role="menuitem" href="@($"habit/{habit.Id}/edit")">Edit habit</a>
+                @if (!habit.IsQuit)
+                {
+                    <a role="menuitem" href="@($"habit/{habit.Id}/edit")">Edit habit</a>
+                }
                 <button type="button" role="menuitem" @onclick="ToggleArchiveAsync">@(habit.Archived ? "Restore habit" : "Archive")</button>
                 <button type="button" role="menuitem" class="danger" @onclick="() => { confirmDelete = true; menuOpen = false; }">Delete habit</button>
             </div>
@@ -37,6 +40,29 @@
         <h1 class="title">@habit.Name</h1>
         <p class="eyebrow">@SubTitle</p>
 
+        @if (habit.IsQuit)
+        {
+            var free = habit.DaysFree(Store.Today);
+            <div class="quit">
+                <span class="quit-n">@free</span>
+                <span class="quit-l">@(free == 1 ? "day" : "days") without it</span>
+                <span class="quit-sub">Since @habit.QuitSince!.Value.ToString("d MMMM", Culture) · best @habit.BestFree(Store.Today) @(habit.BestFree(Store.Today) == 1 ? "day" : "days")@(habit.Starts > 1 ? $" · {habit.Starts} starts" : "")</span>
+            </div>
+            @if (confirmSlip)
+            {
+                <div class="confirm" role="alertdialog" aria-label="Start again">
+                    <p>Start counting again from today? Your best run, @habit.BestFree(Store.Today) days, is kept.</p>
+                    <button type="button" class="btn btn-dark" @onclick="StartAgainAsync">Start again</button>
+                    <button type="button" class="btn btn-plain" @onclick="() => confirmSlip = false">Cancel</button>
+                </div>
+            }
+            else if (!habit.Archived)
+            {
+                <button type="button" class="btn btn-plain slip" @onclick="() => confirmSlip = true">I slipped, start again</button>
+            }
+        }
+        else
+        {
         @if (habit.Archived)
         {
             <p class="archived">Archived. It's hidden from Today and Summary.</p>
@@ -178,8 +204,11 @@
             <Icon Name="chevron-up" Size="18" Stroke="2.25" />
             Swipe up for summary
         </a>
+        }
     </section>
 
+    @if (!habit.IsQuit)
+    {
     <section id="summary" class="summary">
         <h2 class="sum-title">Summary</h2>
         <div class="seg" role="tablist" aria-label="Period">
@@ -253,6 +282,7 @@
             }
         }
     </section>
+    }
 }
 
 @code {
@@ -265,7 +295,13 @@
     private IReadOnlyList<Habit> heatHabits = [];
     private int current, best;
     private Tally last30, history;
-    private bool confirmDelete, menuOpen;
+    private bool confirmDelete, menuOpen, confirmSlip;
+
+    private async Task StartAgainAsync()
+    {
+        confirmSlip = false;
+        await Store.StartAgainAsync(habit!.Id);
+    }
     private Period period = Period.Days30;
     private SummaryReport report = default!;
     private IReadOnlyList<DayResult> trend = [];
@@ -322,7 +358,7 @@
 
     private string Unit => string.IsNullOrWhiteSpace(habit!.Unit) ? "Times" : char.ToUpperInvariant(habit.Unit[0]) + habit.Unit[1..];
 
-    private string SubTitle =>
+    private string SubTitle => habit!.IsQuit ? "Quitting" :
         string.Join(" · ", new[]
             {
                 habit!.IsCounted ? $"Goal {habit.GoalText}" : null, habit.Note, Today.DaysText(habit.Days),
