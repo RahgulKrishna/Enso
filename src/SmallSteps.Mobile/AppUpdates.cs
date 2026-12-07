@@ -31,39 +31,99 @@ public sealed class AppUpdates(HttpClient http)
         }
     }
 
-    /// <summary>Downloads the APK into the app's cache; reports 0 to 1 as it goes.</summary>
+    /// <summary>
+    /// Downloads the APK into the app's cache and checks it is whole before handing it over; reports 0 to 1 as it
+    /// goes. Each version has its own file, written under a temporary name and renamed only once Android can read it:
+    /// a cut-off or mixed-up file is what makes the installer say "There was a problem parsing the package".
+    /// </summary>
     public async Task<string> DownloadAsync(AppRelease release, IProgress<double> progress, CancellationToken cancel = default)
     {
-        var path = Path.Combine(FileSystem.CacheDirectory, "Enso-update.apk");
-        File.Delete(path); // an old, half-finished download takes space too
+        var dir = FileSystem.CacheDirectory;
+        var path = Path.Combine(dir, $"Enso-{release.Code}.apk");
+        if (File.Exists(path) && Problem(path, release.Code) is null)
+        {
+            progress.Report(1);
+            return path; // downloaded before and still whole: no need to fetch it again
+        }
+        // older updates and half-finished downloads take space too
+        foreach (var old in Directory.GetFiles(dir, "Enso*.apk*"))
+            File.Delete(old);
         // room for the download, and for Android to unpack it while installing
         var needed = Math.Max(release.Size, 30_000_000) * 3;
-        if (new Android.OS.StatFs(FileSystem.CacheDirectory).AvailableBytes < needed)
+        if (new Android.OS.StatFs(dir).AvailableBytes < needed)
             throw new NotEnoughSpaceException(needed);
+
+        var part = path + ".part";
+        for (var attempt = 1; ; attempt++)
+        {
+            await FetchAsync(release, part, progress, cancel);
+            var problem = Problem(part, release.Code);
+            if (problem is null)
+            {
+                File.Move(part, path, overwrite: true);
+                return path;
+            }
+            File.Delete(part);
+            if (attempt == 2)
+                throw new IOException("The update didn't download correctly: " + problem);
+            progress.Report(0); // once more, from the start
+        }
+    }
+
+    private async Task FetchAsync(AppRelease release, string path, IProgress<double> progress, CancellationToken cancel)
+    {
         using var response = await http.GetAsync(release.Url, HttpCompletionOption.ResponseHeadersRead, cancel);
         response.EnsureSuccessStatusCode();
         var total = response.Content.Headers.ContentLength ?? release.Size;
-        await using (var from = await response.Content.ReadAsStreamAsync(cancel))
-        await using (var to = File.Create(path))
+        await using var from = await response.Content.ReadAsStreamAsync(cancel);
+        await using var to = File.Create(path);
+        var buffer = new byte[81920];
+        long done = 0;
+        int read;
+        while ((read = await from.ReadAsync(buffer, cancel)) > 0)
         {
-            var buffer = new byte[81920];
-            long done = 0;
-            int read;
-            while ((read = await from.ReadAsync(buffer, cancel)) > 0)
-            {
-                await to.WriteAsync(buffer.AsMemory(0, read), cancel);
-                done += read;
-                if (total > 0)
-                    progress.Report(Math.Min(1, (double)done / total));
-            }
-            // a cut-off file makes Android say "There was a problem parsing the package": never hand that over
-            if (total > 0 && done != total)
-                throw new IOException($"The download stopped at {done} of {total} bytes");
+            await to.WriteAsync(buffer.AsMemory(0, read), cancel);
+            done += read;
+            if (total > 0)
+                progress.Report(Math.Min(1, (double)done / total));
         }
-        return path;
+        await to.FlushAsync(cancel);
+        if (total > 0 && done != total)
+            throw new IOException($"The download stopped at {done} of {total} bytes");
     }
 
-    /// <summary>Hands the APK to Android's installer. The first time, Android asks to allow installs from Ensō.</summary>
-    public Task OpenInstallerAsync(string path) =>
+    /// <summary>Why Android couldn't install this file, or null when it is Ensō's build <paramref name="code"/>, whole.</summary>
+    private static string? Problem(string path, int code)
+    {
+        try
+        {
+            var context = Android.App.Application.Context;
+#pragma warning disable CA1422, CS0618 // the flags overload is the only one before Android 13
+            var info = context.PackageManager?.GetPackageArchiveInfo(path, 0);
+#pragma warning restore CA1422, CS0618
+            if (info is null)
+                return "the file can't be read";
+            if (info.PackageName != context.PackageName)
+                return $"it is another app ({info.PackageName})";
+            var version = OperatingSystem.IsAndroidVersionAtLeast(28) ? info.LongVersionCode :
+#pragma warning disable CA1422, CS0618
+                info.VersionCode;
+#pragma warning restore CA1422, CS0618
+            return version == code ? null : $"it is build {version}, not {code}";
+        }
+        catch (Exception e)
+        {
+            return e.GetType().Name;
+        }
+    }
+
+    /// <summary>Hands the APK to Android's installer, checked once more (it may have been cleared from the cache).</summary>
+    public Task OpenInstallerAsync(string path, int code) =>
+        Problem(path, code) is { } problem
+            ? throw new IOException("The downloaded update can't be opened: " + problem)
+            : OpenAsync(path);
+
+    /// <summary>The first time, Android asks to allow installs from Ensō.</summary>
+    private static Task OpenAsync(string path) =>
         Launcher.Default.OpenAsync(new OpenFileRequest("Update Ensō", new ReadOnlyFile(path, "application/vnd.android.package-archive")));
 }

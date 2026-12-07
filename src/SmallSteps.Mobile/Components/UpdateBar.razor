@@ -99,7 +99,7 @@
             }
             stage = UpdateStage.Downloaded;
             StateHasChanged();
-            await Updates.OpenInstallerAsync(downloaded);
+            await Updates.OpenInstallerAsync(downloaded, release!.Code);
         }
         catch (Exception e) when (!stop.IsCancellationRequested)
         {
