@@ -365,10 +365,10 @@ if found in ("Use without an account", "Continue with Google"):
             tap("Next", xml)
             time.sleep(1)
             tap("Add habit")
-            found, xml = wait_for("Read is added", "Something went wrong", seconds=15)
-            step("Add habit: Read is added, with its alarm", found == "Read is added", xml, help_text)
-            tap("Done", xml)
-            wait_for("Today", seconds=15)
+            # added: straight to Today, with "Read added" in the pill at the top for a few seconds
+            found, xml = wait_for("Read added", "Read, not done", "Something went wrong", seconds=15)
+            step("Add habit: Read is added, with its alarm, and Today opens", found in ("Read added", "Read, not done"), xml,
+                 f"{help_text} Saw: {found}")
             # Today: "Finish reminder setup" (Display over other apps is still off here), opened into its checklist
             found, xml = wait_for("Finish reminder setup", "Something went wrong", seconds=15)
             if found == "Finish reminder setup":
