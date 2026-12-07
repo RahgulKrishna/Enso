@@ -44,6 +44,14 @@
             // alarms must never take the app down; they're set again on the next change. Settings shows the problem.
             try { Alarms.Report($"Couldn't set reminders: {e.GetType().Name}: {e.Message}"); } catch (Exception) { }
         }
+        try
+        {
+            HomeWidget.Update(WidgetBook.From(Store)); // the home screen widget shows what Today shows
+        }
+        catch (Exception e)
+        {
+            try { Alarms.Report($"Couldn't update the widget: {e.GetType().Name}: {e.Message}"); } catch (Exception) { }
+        }
     }
 
     private void OnMarkedDone()

@@ -167,6 +167,7 @@ public sealed class AlarmBook
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(AlarmBook))]
 [JsonSerializable(typeof(ReminderLog))]
+[JsonSerializable(typeof(WidgetBook))]
 public sealed partial class AlarmBookJson : JsonSerializerContext;
 
 /// <summary>The words on the alarm screen and in the notification.</summary>

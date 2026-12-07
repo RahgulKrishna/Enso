@@ -469,8 +469,19 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             MarkedDone?.Invoke();
     }
 
+    /// <summary>
+    /// A circle tapped on the home screen widget: one more check-in, kept for the app like an "I will". The reminders
+    /// stop only once it's <paramref name="done"/> (8 glasses still need reminding after the first).
+    /// </summary>
+    public void TapFromWidget(string habitId, DateOnly day, bool done)
+    {
+        NoteDone(habitId, day, stopReminders: done);
+        Log($"checked in on the widget: {habitId}{(done ? ", done for today" : "")}");
+        MarkedDone?.Invoke();
+    }
+
     /// <summary>Keeps an "I will" for the app, and no more reminders for the habit that day.</summary>
-    private static void NoteDone(string habitId, DateOnly day)
+    private static void NoteDone(string habitId, DateOnly day, bool stopReminders = true)
     {
         var text = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         lock (LogLock)
