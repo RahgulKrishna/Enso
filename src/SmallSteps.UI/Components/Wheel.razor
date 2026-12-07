@@ -1,0 +1,91 @@
+@* One column of the time wheel: drag it up or down (it carries on a little after a flick, then settles on the
+   nearest), turn the mouse wheel, or tap a value. The value in the middle band is the one chosen. *@
+
+<div class="wheel @(dragging ? "dragging" : "")" role="listbox" aria-label="@Label" tabindex="0"
+     @ontouchstart="Start" @ontouchmove="Move" @ontouchend="End" @ontouchcancel="End"
+     @onwheel="Turn" @onwheel:preventDefault="true" @ontouchmove:preventDefault="true" @onkeydown="Key">
+    @for (var i = Math.Max(0, Shown - 4); i <= Math.Min(Items.Count - 1, Shown + 4); i++)
+    {
+        var at = i;
+        var away = (at - Index) * Row + offset;
+        var far = Math.Min(1, Math.Abs(away) / (Row * 2.6));
+        <div class="item @(at == Shown ? "on" : "")" role="option" aria-selected="@(at == Index ? "true" : "false")"
+             style="transform: translateY(@Px(away)px) scale(@Px(1 - far * 0.12)); opacity: @Px(1 - far * 0.75)"
+             @onclick="() => Pick(at)">@Items[at]</div>
+    }
+</div>
+
+@code {
+    /// <summary>Height of one row, in pixels (the CSS matches).</summary>
+    public const double Row = 40;
+
+    [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
+    [Parameter] public int Index { get; set; }
+    [Parameter] public EventCallback<int> IndexChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "";
+
+    private double offset, startY, lastY, speed;
+    private DateTime lastAt;
+    private bool dragging;
+
+    /// <summary>The value in the middle band right now, while dragging too.</summary>
+    private int Shown => Clamp(Index - (int)Math.Round(offset / Row));
+
+    private int Clamp(int i) => Math.Clamp(i, 0, Math.Max(0, Items.Count - 1));
+
+    private static string Px(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private void Start(TouchEventArgs e)
+    {
+        dragging = true;
+        startY = lastY = e.Touches.FirstOrDefault()?.ClientY ?? 0;
+        lastAt = DateTime.UtcNow;
+        speed = 0;
+        offset = 0;
+    }
+
+    private void Move(TouchEventArgs e)
+    {
+        if (!dragging || e.Touches.FirstOrDefault() is not { } t)
+            return;
+        var now = DateTime.UtcNow;
+        var ms = Math.Max(1, (now - lastAt).TotalMilliseconds);
+        speed = (t.ClientY - lastY) / ms; // px per ms, for the flick
+        lastY = t.ClientY;
+        lastAt = now;
+        // past the ends it moves only a little, so the end is felt
+        var raw = t.ClientY - startY;
+        var min = -(Items.Count - 1 - Index) * Row;
+        var max = Index * Row;
+        offset = raw > max ? max + (raw - max) / 4 : raw < min ? min + (raw - min) / 4 : raw;
+    }
+
+    private async Task End(TouchEventArgs e)
+    {
+        if (!dragging)
+            return;
+        dragging = false;
+        var carry = Math.Abs(speed) > 0.3 ? speed * 160 : 0; // a flick carries on a few rows
+        var to = Clamp(Index - (int)Math.Round((offset + carry) / Row));
+        offset = 0;
+        await Pick(to);
+    }
+
+    private Task Turn(WheelEventArgs e) => e.DeltaY == 0 ? Task.CompletedTask : Pick(Clamp(Index + Math.Sign(e.DeltaY)));
+
+    private Task Key(KeyboardEventArgs e) => e.Key switch
+    {
+        "ArrowDown" => Pick(Clamp(Index + 1)),
+        "ArrowUp" => Pick(Clamp(Index - 1)),
+        _ => Task.CompletedTask,
+    };
+
+    private async Task Pick(int i)
+    {
+        offset = 0;
+        if (i == Index)
+            return;
+        Index = i;
+        await IndexChanged.InvokeAsync(i);
+    }
+}

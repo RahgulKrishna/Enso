@@ -180,15 +180,8 @@ else if (step == Step.Details)
                 case Panel.Time:
                     <span class="lab">What time?</span>
                     <RepeatChoice @bind-Repeating="repeating" @bind-Hours="repeatHours" @bind-Until="repeatUntil" Start="time" Target="target" Unit="@Unit">
-                        <label class="when">
-                            @* oninput as well as change: phone time pickers don't always send "change" before Add is tapped *@
-                            <input type="time" class="input time @(repeating ? "narrow" : "")" value="@time.ToString("HH:mm", CultureInfo.InvariantCulture)"
-                                   aria-label="@(repeating ? "From" : "Time")" @oninput="e => SetTime(e.Value as string)" @onchange="e => SetTime(e.Value as string)" />
-                            @if (!repeating)
-                            {
-                                <span class="part">@PartOfDay(time)</span>
-                            }
-                        </label>
+                        <TimeField @bind-Value="time" Label="@(repeating ? "From" : "Time")" ShowLabel="@(!repeating)"
+                                   Title="@(repeating ? "Start time" : "Reminder time")" />
                     </RepeatChoice>
                     break;
 
@@ -253,36 +246,10 @@ else if (step == Step.Details)
         </div>
     </div>
 }
-else
-{
-    <div class="added" role="status">
-        <span class="done-ring"><Icon Name="check" Size="40" Stroke="2" /></span>
-        <h1 class="added-title">@Name is added</h1>
-        @if (Quitting)
-        {
-            <p class="added-sub">
-                Counting from @SinceText(since).<br />
-                Today shows your days free.
-            </p>
-        }
-        else
-        {
-            <p class="added-sub">
-                @(char.ToUpperInvariant(CountText[0]) + CountText[1..]) a day, @DaysWord.<br />
-                @AddedReminder
-            </p>
-        }
-        <div class="foot added-foot">
-            <button type="button" class="btn btn-dark" @onclick="Done">Done</button>
-            <button type="button" class="btn btn-plain" @onclick="AddAnother">Add another</button>
-        </div>
-    </div>
-}
-
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
 
-    private enum Step { Name, Details, Added }
+    private enum Step { Name, Details }
 
     private enum Panel { Count, Days, Time, Remind }
 
@@ -310,21 +277,6 @@ else
         ("Every day", Habit.EveryDay), ("Weekdays", Habit.Weekdays), ("Weekends", Habit.Weekends),
     ];
 
-    /// <summary>"7:00 in the morning", "19:00 in the evening": the 24-hour time and the part of the day, so AM and PM can't be mixed up.</summary>
-    public static string PartOfDay(TimeOnly t)
-    {
-        var hour = t.Hour % 12 == 0 ? 12 : t.Hour % 12;
-        var twelve = t.Minute == 0 ? $"{hour}" : $"{hour}:{t.Minute:00}";
-        var part = t.Hour switch
-        {
-            >= 5 and < 12 => "in the morning",
-            12 when t.Minute == 0 => "noon",
-            >= 12 and < 17 => "in the afternoon",
-            >= 17 and < 21 => "in the evening",
-            _ => "at night",
-        };
-        return part == "noon" ? "Noon" : $"{twelve} {part}";
-    }
 
     /// <summary>Dots to tap for the count; more goes with +.</summary>
     private const int Dots = 10;
@@ -472,11 +424,6 @@ else
     /// <summary>When it rings: the habit's time, minus how early.</summary>
     private string RingClock => AlarmText.Clock(time.AddMinutes(-(Phone is null ? 0 : before)));
 
-    private string AddedReminder => !remind ? "No reminder."
-        : Repeat is { } r ? $"{(Phone is not null && alarm ? "Alarms" : "Reminders")} {RepeatChoice.Word(r, time)}. {NextPlain}".TrimEnd()
-        : Phone is null ? $"Reminder at {RingClock}."
-        : $"{(alarm ? "Alarm" : "Notification")} at {RingClock}. {NextPlain}";
-
     private string ReminderHelp
     {
         get
@@ -549,9 +496,12 @@ else
             phone.Changed -= OnPhoneChanged;
     }
 
+    /// <summary>Saved: leaving for Today now is not "Back".</summary>
+    private bool added;
+
     private void OnLeaving(LocationChangingContext context)
     {
-        if (step != Step.Details)
+        if (step != Step.Details || added)
             return;
         context.PreventNavigation();
         step = Step.Name;
@@ -600,7 +550,7 @@ else
         days = (idea?.Days ?? guess.Days).ToHashSet();
         customDays = false;
         time = guess.Time;
-        repeating = guess.Repeat is not null;
+        repeating = false; // always "Once" at first; Repeat is the user's choice (the guess only fills its hours and end)
         repeatHours = guess.Repeat?.Hours ?? 2;
         repeatUntil = guess.Repeat?.Until ?? new(21, 0);
         remind = true; // on by default; on the web it comes once reminders are turned on in Settings
@@ -650,12 +600,6 @@ else
             days.Add(day);
     }
 
-    /// <summary>Time inputs send "19:19", some phones "19:19:00". Seconds are dropped.</summary>
-    private void SetTime(string? value)
-    {
-        if (TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
-            time = new TimeOnly(at.Hour, at.Minute);
-    }
 
     private async Task RemindAsync(bool asAlarm)
     {
@@ -677,28 +621,24 @@ else
         {
             if (!sinceSet)
                 return;
-            step = Step.Added;
-            await Store.AddQuitAsync(Name, icon, since);
+            var quit = await Store.AddQuitAsync(Name, icon, since);
+            ShowOnToday(quit);
             return;
         }
         if (!AllSet)
             return;
         if (remind && Phone is { NotificationsAllowed: false } phone)
             await phone.AllowNotificationsAsync(); // a reminder needs notifications: ask once, it's added either way
-        step = Step.Added; // first, so the save's navigation isn't held back
-        await Store.AddAsync(Name, icon, note, days, target, Unit, remind ? time : null, Phone is null ? 0 : before, alarm,
-            remind ? Repeat : null);
+        var habit = await Store.AddAsync(Name, icon, note, days, target, Unit, remind ? time : null, Phone is null ? 0 : before,
+            alarm, remind ? Repeat : null);
+        ShowOnToday(habit);
     }
 
-    private void Done() => Nav.NavigateTo("", replace: true); // Back from Today must not come back here
-
-    private void AddAnother()
+    /// <summary>Added: straight to Today, where the pill at the top says so.</summary>
+    private void ShowOnToday(Habit habit)
     {
-        name = "";
-        guessedFor = null;
-        quitChoice = null;
-        picked = null;
-        allIcons = false;
-        step = Step.Name;
+        added = true;
+        Store.Note(habit.Icon, $"{habit.Name} added", habit.Id);
+        Nav.NavigateTo("", replace: true); // Back from Today must not come back here
     }
 }

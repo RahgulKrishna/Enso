@@ -1,0 +1,28 @@
+@* The black pill at the top centre of the screen, around the phone's camera: it grows out to say something short
+   ("Drink water added", "Updating 40%") and, when Wide, opens into a small card with buttons. *@
+
+<div class="island @(Wide ? "wide" : "") @(Closing ? "closing" : "")" role="status" aria-live="polite" @key="Wide">
+    @if (OnTap.HasDelegate)
+    {
+        <button type="button" class="island-in tap" @onclick="OnTap">@ChildContent</button>
+    }
+    else
+    {
+        <div class="island-in">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A card with a few lines and buttons, rather than one line.</summary>
+    [Parameter] public bool Wide { get; set; }
+
+    /// <summary>Shrinks back into the camera before it's removed.</summary>
+    [Parameter] public bool Closing { get; set; }
+
+    [Parameter] public EventCallback OnTap { get; set; }
+
+    /// <summary>How long the shrink takes; remove the island after it.</summary>
+    public static readonly TimeSpan CloseTime = TimeSpan.FromMilliseconds(280);
+}

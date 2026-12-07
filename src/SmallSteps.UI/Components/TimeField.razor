@@ -1,0 +1,74 @@
+@* A time to pick ("9:00 AM ›"). A tap opens a sheet with three wheels, hours, minutes and AM/PM, as on iPhone and in
+   Xiaomi's Clock app; Set keeps the new time, Cancel or a tap outside keeps the old one. *@
+
+<button type="button" class="time-field @Class" aria-label="@($"{Label}: {Text(Value)}")" @onclick="Open">
+    @if (ShowLabel)
+    {
+        <span class="tf-lab">@Label</span>
+    }
+    <span class="tf-val">@Text(Value)</span>
+    <Icon Name="chevron-right" Size="16" Class="tf-more" />
+</button>
+
+@if (open)
+{
+    <div class="tw-backdrop" @onclick="Cancel"></div>
+    <div class="tw-sheet" role="dialog" aria-label="@Title">
+        <span class="tw-grab"></span>
+        <div class="tw-head">
+            <button type="button" class="tw-cancel" @onclick="Cancel">Cancel</button>
+            <span class="tw-title">@Title</span>
+            <button type="button" class="tw-set" @onclick="SetAsync">Set</button>
+        </div>
+        <div class="tw-wheels">
+            <span class="tw-band"></span>
+            <Wheel Items="Hours" @bind-Index="hour" Label="Hour" />
+            <span class="tw-colon">:</span>
+            <Wheel Items="Minutes" @bind-Index="minute" Label="Minute" />
+            <Wheel Items="Halves" @bind-Index="half" Label="AM or PM" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public TimeOnly Value { get; set; }
+    [Parameter] public EventCallback<TimeOnly> ValueChanged { get; set; }
+
+    /// <summary>What the time is for ("Time", "From", "Until"); read out, and shown when <see cref="ShowLabel"/>.</summary>
+    [Parameter] public string Label { get; set; } = "Time";
+
+    [Parameter] public bool ShowLabel { get; set; } = true;
+
+    /// <summary>The sheet's title.</summary>
+    [Parameter] public string Title { get; set; } = "Reminder time";
+
+    [Parameter] public string? Class { get; set; }
+
+    private static readonly string[] Hours = Enumerable.Range(1, 12).Select(h => h.ToString(CultureInfo.InvariantCulture)).ToArray();
+    private static readonly string[] Minutes = Enumerable.Range(0, 60).Select(m => m.ToString("00", CultureInfo.InvariantCulture)).ToArray();
+    private static readonly string[] Halves = ["AM", "PM"];
+
+    private bool open;
+    private int hour, minute, half;
+
+    /// <summary>"9:00 AM", "12:30 PM".</summary>
+    public static string Text(TimeOnly t) =>
+        $"{(t.Hour % 12 == 0 ? 12 : t.Hour % 12)}:{t.Minute:00} {(t.Hour < 12 ? "AM" : "PM")}";
+
+    private void Open()
+    {
+        hour = (Value.Hour % 12 == 0 ? 12 : Value.Hour % 12) - 1;
+        minute = Value.Minute;
+        half = Value.Hour < 12 ? 0 : 1;
+        open = true;
+    }
+
+    private void Cancel() => open = false;
+
+    private async Task SetAsync()
+    {
+        open = false;
+        var h = (hour + 1) % 12 + (half == 1 ? 12 : 0);
+        await ValueChanged.InvokeAsync(new TimeOnly(h, minute));
+    }
+}

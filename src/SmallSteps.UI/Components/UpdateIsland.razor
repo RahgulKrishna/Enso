@@ -1,0 +1,78 @@
+@* A new version, in the pill at the top: a small card with What's new and Update; while it downloads, only a short
+   "Updating 40%" pill, so Ensō can be used meanwhile; then "Update ready" with Install. *@
+
+@if (Stage == UpdateStage.Downloading)
+{
+    <Island>
+        <Icon Name="download" Size="16" />
+        <span class="ui-line">Updating</span>
+        <span class="ui-pct">@Percent%</span>
+    </Island>
+}
+else
+{
+    <Island Wide="true" Closing="Closing">
+        <div class="ui-head">
+            <span class="ui-icon"><Icon Name="@(Stage is UpdateStage.Failed or UpdateStage.NoSpace ? "x" : "refresh-cw")" Size="16" /></span>
+            <span class="ui-texts">
+                <span class="ui-title">@Title</span>
+                <span class="ui-sub">@Sub</span>
+            </span>
+            @if (Stage == UpdateStage.Ready)
+            {
+                <button type="button" class="ui-close" aria-label="Later" @onclick="OnClose"><Icon Name="x" Size="16" /></button>
+            }
+        </div>
+        @if (notes && Release.Notes is { Count: > 0 } list)
+        {
+            <ul class="ui-notes">
+                @foreach (var note in list)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        }
+        <div class="ui-btns">
+            @if (Stage is UpdateStage.Failed or UpdateStage.NoSpace)
+            {
+                <button type="button" class="ui-btn" @onclick="OnClose">Later</button>
+            }
+            else if (Release.Notes is { Count: > 0 })
+            {
+                <button type="button" class="ui-btn" aria-expanded="@(notes ? "true" : "false")" @onclick="() => notes = !notes">@(notes ? "Hide" : "What's new")</button>
+            }
+            <button type="button" class="ui-btn main" @onclick="OnUpdate">@ButtonText</button>
+        </div>
+    </Island>
+}
+
+@code {
+    [Parameter, EditorRequired] public AppRelease Release { get; set; } = default!;
+    [Parameter] public UpdateStage Stage { get; set; }
+
+    /// <summary>Download progress, 0 to 100.</summary>
+    [Parameter] public int Percent { get; set; }
+
+    [Parameter] public bool Closing { get; set; }
+    [Parameter] public EventCallback OnUpdate { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool notes;
+
+    private string Title => Stage switch
+    {
+        UpdateStage.Downloaded => "Update ready",
+        UpdateStage.Failed => "The download stopped",
+        UpdateStage.NoSpace => "Not enough space",
+        _ => "New version",
+    };
+
+    private string Sub => Stage == UpdateStage.NoSpace ? "Free up about 100 MB, then try again." : $"Version {Release.Version}";
+
+    private string ButtonText => Stage switch
+    {
+        UpdateStage.Downloaded => "Install",
+        UpdateStage.Failed or UpdateStage.NoSpace => "Try again",
+        _ => "Update",
+    };
+}

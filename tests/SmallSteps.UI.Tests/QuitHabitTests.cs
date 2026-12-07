@@ -35,7 +35,7 @@ public class QuitHabitTests : AppTestContext
         var habit = Assert.Single(Store.Quitting);
         Assert.Equal(Today.AddDays(-1), habit.QuitSince);
         Assert.Equal(1, habit.DaysFree(Today));
-        Assert.Contains("Counting from yesterday.", cut.Find(".added-sub").TextContent);
+        Assert.Equal("No smoking added", Store.TakeNote()!.Text);
     }
 
     [Fact]

@@ -68,71 +68,79 @@ public class ReleaseNotesTests
     }
 }
 
-public class UpdateSheetTests : Bunit.BunitContext
+public class UpdateIslandTests : Bunit.BunitContext
 {
     private static readonly AppRelease Release = new(13, "1.1.13", "https://example.test/Enso.apk", 1, ["Heatmap", "Badges"]);
 
     [Fact]
-    public void It_shows_only_the_line_and_Update_until_swiped_up()
+    public void A_new_version_shows_at_the_top_with_whats_new_on_a_tap()
     {
         var updates = 0;
-        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+        var cut = Render<SmallSteps.UI.Components.UpdateIsland>(p => p
             .Add(x => x.Release, Release)
             .Add(x => x.OnUpdate, () => updates++));
 
-        Assert.Equal("A new version of Ensō is available", cut.Find(".us-title").TextContent);
-        Assert.Empty(cut.FindAll(".us-notes li"));
-        Assert.Equal("Swipe up for what's new", cut.Find(".us-hint").TextContent);
+        Assert.Equal("New version", cut.Find(".ui-title").TextContent);
+        Assert.Equal("Version 1.1.13", cut.Find(".ui-sub").TextContent);
+        Assert.Empty(cut.FindAll(".ui-notes li"));
 
-        cut.Find(".us-grab").Click(); // the same as swiping up
-        Assert.Equal(2, cut.FindAll(".us-notes li").Count);
-        Assert.Empty(cut.FindAll(".us-hint"));
-        Assert.Contains("1.1.13", cut.Find(".us-sub").TextContent);
+        cut.FindAll(".ui-btn").Single(b => b.TextContent == "What's new").Click();
+        Assert.Equal(2, cut.FindAll(".ui-notes li").Count);
 
-        cut.Find(".us-btn").Click();
+        cut.Find(".ui-btn.main").Click();
         Assert.Equal(1, updates);
+    }
+
+    [Fact]
+    public void While_downloading_it_is_a_small_pill_with_the_percent()
+    {
+        var cut = Render<SmallSteps.UI.Components.UpdateIsland>(p => p
+            .Add(x => x.Release, Release)
+            .Add(x => x.Stage, UpdateStage.Downloading)
+            .Add(x => x.Percent, 45));
+
+        Assert.Equal("Updating", cut.Find(".ui-line").TextContent);
+        Assert.Equal("45%", cut.Find(".ui-pct").TextContent);
+        Assert.Empty(cut.FindAll(".ui-btn"));
+        Assert.Empty(cut.FindAll(".island.wide"));
+    }
+
+    [Fact]
+    public void Then_it_says_update_ready_with_Install()
+    {
+        var cut = Render<SmallSteps.UI.Components.UpdateIsland>(p => p
+            .Add(x => x.Release, Release)
+            .Add(x => x.Stage, UpdateStage.Downloaded));
+
+        Assert.Equal("Update ready", cut.Find(".ui-title").TextContent);
+        Assert.Equal("Install", cut.Find(".ui-btn.main").TextContent);
     }
 
     [Fact]
     public void A_full_phone_is_told_to_free_up_space()
     {
-        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+        var closed = 0;
+        var cut = Render<SmallSteps.UI.Components.UpdateIsland>(p => p
             .Add(x => x.Release, Release)
-            .Add(x => x.Stage, UpdateStage.NoSpace));
+            .Add(x => x.Stage, UpdateStage.NoSpace)
+            .Add(x => x.OnClose, () => closed++));
 
-        Assert.Equal("Not enough space on your phone", cut.Find(".us-title").TextContent);
-        Assert.Contains("Free up about 100 MB", cut.Find(".us-sub").TextContent);
-        Assert.Equal("Try again", cut.Find(".us-btn").TextContent);
+        Assert.Equal("Not enough space", cut.Find(".ui-title").TextContent);
+        Assert.Contains("Free up about 100 MB", cut.Find(".ui-sub").TextContent);
+        Assert.Equal("Try again", cut.Find(".ui-btn.main").TextContent);
+        cut.FindAll(".ui-btn").Single(b => b.TextContent == "Later").Click();
+        Assert.Equal(1, closed);
     }
 
     [Fact]
-    public void While_downloading_the_enso_draws_the_progress_and_it_cant_be_closed()
+    public void Later_closes_it()
     {
         var closed = 0;
-        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
-            .Add(x => x.Release, Release)
-            .Add(x => x.Stage, UpdateStage.Downloading)
-            .Add(x => x.Percent, 45)
-            .Add(x => x.OnClose, () => closed++));
-
-        Assert.Equal("Updating Ensō", cut.Find(".us-title").TextContent);
-        Assert.Equal("45%", cut.Find(".us-sub").TextContent);
-        Assert.Contains("stroke-dasharray: 45 101", cut.Find(".eb-stroke").GetAttribute("style"));
-        Assert.Empty(cut.FindAll(".us-btn"));
-
-        cut.Find(".us-backdrop").Click();
-        Assert.Equal(0, closed);
-    }
-
-    [Fact]
-    public void Tapping_outside_closes_it()
-    {
-        var closed = 0;
-        var cut = Render<SmallSteps.UI.Components.UpdateSheet>(p => p
+        var cut = Render<SmallSteps.UI.Components.UpdateIsland>(p => p
             .Add(x => x.Release, Release)
             .Add(x => x.OnClose, () => closed++));
 
-        cut.Find(".us-backdrop").Click();
+        cut.Find(".ui-close").Click();
         Assert.Equal(1, closed);
     }
 }

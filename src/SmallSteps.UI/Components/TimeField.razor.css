@@ -1,0 +1,125 @@
+.time-field {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 14px 0 16px;
+    border-radius: 12px;
+    background: var(--choice-bg, var(--fill));
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.tf-lab {
+    flex: 1;
+    color: var(--sub);
+    font-size: 15px;
+}
+
+.tf-val {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.time-field ::deep .tf-more {
+    color: var(--sub);
+}
+
+.time-field:not(:has(.tf-lab)) {
+    justify-content: space-between;
+}
+
+.tw-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    background: rgba(0, 0, 0, .45);
+    animation: tw-fade .2s ease-out;
+}
+
+.tw-sheet {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    z-index: 951;
+    width: min(100vw, var(--app-width));
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 24px);
+    border-radius: 22px 22px 0 0;
+    background: var(--fill);
+    animation: tw-up .28s cubic-bezier(.2, .9, .3, 1);
+}
+
+.tw-grab {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--line);
+}
+
+.tw-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.tw-cancel, .tw-set {
+    all: unset;
+    padding: 8px 4px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.tw-cancel {
+    color: var(--sub);
+}
+
+.tw-set {
+    color: var(--go);
+    font-weight: 600;
+}
+
+.tw-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.tw-wheels {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tw-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 80px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--fill-2);
+    pointer-events: none;
+}
+
+.tw-colon {
+    position: relative;
+    font-size: 22px;
+    color: var(--text);
+}
+
+@keyframes tw-up {
+    from { transform: translate(-50%, 100%); }
+}
+
+@keyframes tw-fade {
+    from { opacity: 0; }
+}

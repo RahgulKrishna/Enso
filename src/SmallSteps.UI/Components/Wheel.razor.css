@@ -1,0 +1,34 @@
+.wheel {
+    position: relative;
+    flex: 1;
+    height: 200px;
+    overflow: hidden;
+    touch-action: none;
+    outline: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+}
+
+.item {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 80px;
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    color: var(--sub);
+    transition: transform .32s cubic-bezier(.2, .9, .3, 1), opacity .32s, color .2s;
+    cursor: pointer;
+    user-select: none;
+}
+
+.dragging .item {
+    transition: none;
+}
+
+.item.on {
+    color: var(--text);
+}

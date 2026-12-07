@@ -3,11 +3,13 @@
 @implements IDisposable
 @inject AppUpdates Updates
 @inject AppAbout About
+@inject HabitStore Store
 
-@* Offers a newer Ensō from GitHub Releases in the update sheet; Update downloads it and opens Android's installer. *@
-@if (release is not null && release.Code != closedCode)
+@* Offers a newer Ensō from GitHub Releases in the pill at the top; Update downloads it (the app stays usable) and
+   opens Android's installer. A short note ("Drink water added") takes the pill for its few seconds. *@
+@if (release is not null && release.Code != closedCode && !noteShowing)
 {
-    <UpdateSheet Release="release" Stage="stage" Percent="percent" OnUpdate="InstallAsync" OnClose="() => closedCode = release.Code" />
+    <UpdateIsland Release="release" Stage="stage" Percent="percent" Closing="closing" OnUpdate="InstallAsync" OnClose="CloseAsync" />
 }
 
 @code {
@@ -18,7 +20,33 @@
     private string? downloaded;
     private int closedCode; // closed for now: shown again when the app starts next time or a newer one comes out
 
-    protected override void OnInitialized() => About.Found += Offer;
+    private bool closing, noteShowing;
+
+    protected override void OnInitialized()
+    {
+        About.Found += Offer;
+        Store.Noted += NoteShown;
+    }
+
+    /// <summary>Later: it shrinks back into the camera, and comes again next time the app starts.</summary>
+    private async Task CloseAsync()
+    {
+        closing = true;
+        StateHasChanged();
+        await Task.Delay(Island.CloseTime);
+        closing = false;
+        closedCode = release?.Code ?? 0;
+    }
+
+    /// <summary>The note has the pill for a moment; then the update comes back.</summary>
+    private void NoteShown(HabitStore.IslandNote note) => InvokeAsync(async () =>
+    {
+        noteShowing = true;
+        StateHasChanged();
+        await Task.Delay(HabitStore.NoteShown + Island.CloseTime + TimeSpan.FromMilliseconds(100));
+        noteShowing = false;
+        StateHasChanged();
+    });
 
     /// <summary>Settings → About → Check for updates found a newer version: show it, even if closed before.</summary>
     private void Offer(AppRelease newer) => InvokeAsync(() =>
@@ -114,6 +142,7 @@
     public void Dispose()
     {
         About.Found -= Offer;
+        Store.Noted -= NoteShown;
         stop.Cancel();
         stop.Dispose();
     }

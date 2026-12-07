@@ -1,0 +1,75 @@
+@implements IDisposable
+@inject HabitStore Store
+@inject NavigationManager Nav
+
+@* Short notes in the pill at the top ("Drink water added"), for a few seconds. A tap opens the habit. *@
+@if (note is not null)
+{
+    <Island Closing="closing" OnTap="Open">
+        <Icon Name="@note.Icon" Size="16" />
+        <span class="note-text">@note.Text</span>
+        <span class="note-tick"><Icon Name="check" Size="16" Stroke="2.4" /></span>
+    </Island>
+}
+
+@code {
+    private HabitStore.IslandNote? note;
+    private bool closing;
+    private CancellationTokenSource? hide;
+
+    protected override void OnInitialized()
+    {
+        Store.Noted += OnNoted;
+        if (Store.TakeNote() is { } waiting)
+            Show(waiting); // left by the screen before (Add habit → Today)
+    }
+
+    private void OnNoted(HabitStore.IslandNote n) => InvokeAsync(() =>
+    {
+        Store.TakeNote();
+        Show(n);
+        StateHasChanged();
+    });
+
+    private void Show(HabitStore.IslandNote n)
+    {
+        note = n;
+        closing = false;
+        hide?.Cancel();
+        hide = new CancellationTokenSource();
+        _ = HideLaterAsync(n, hide.Token);
+    }
+
+    private async Task HideLaterAsync(HabitStore.IslandNote n, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(HabitStore.NoteShown, token);
+            await InvokeAsync(() => { closing = true; StateHasChanged(); });
+            await Task.Delay(Island.CloseTime, token);
+            await InvokeAsync(() =>
+            {
+                if (note == n)
+                    note = null;
+                StateHasChanged();
+            });
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private void Open()
+    {
+        if (note?.HabitId is { } id)
+            Nav.NavigateTo($"habit/{id}");
+        hide?.Cancel();
+        note = null;
+    }
+
+    public void Dispose()
+    {
+        Store.Noted -= OnNoted;
+        hide?.Cancel();
+    }
+}

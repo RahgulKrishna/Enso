@@ -346,6 +346,35 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         await SaveAsync();
     }
 
+    /// <summary>A short note for the pill at the top of the screen ("Drink water added").</summary>
+    public sealed record IslandNote(string Icon, string Text, string? HabitId, DateTimeOffset At);
+
+    /// <summary>How long a note is shown, and how long it waits for the next screen to show it.</summary>
+    public static readonly TimeSpan NoteShown = TimeSpan.FromSeconds(3);
+
+    private IslandNote? _note;
+
+    /// <summary>Raised when there's a note to show at the top.</summary>
+    public event Action<IslandNote>? Noted;
+
+    /// <summary>
+    /// Shows a short note at the top. It's kept for a moment, so the screen opened next (Today, after Add habit) can
+    /// still show it.
+    /// </summary>
+    public void Note(string icon, string text, string? habitId = null)
+    {
+        _note = new(icon, text, habitId, time.GetUtcNow());
+        Noted?.Invoke(_note);
+    }
+
+    /// <summary>The note waiting to be shown, if it's fresh; it's then gone.</summary>
+    public IslandNote? TakeNote()
+    {
+        var note = _note;
+        _note = null;
+        return note is not null && time.GetUtcNow() - note.At < NoteShown ? note : null;
+    }
+
     /// <summary>The last change to a day, kept for a few seconds so a mis-tap can be undone.</summary>
     public sealed record UndoStep(string HabitId, DateOnly Day, int Count, bool Rest, string Text);
 

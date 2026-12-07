@@ -135,8 +135,8 @@ public class ReminderTimeInputTests : AppTestContext
         var habit = await Store.AddAsync("Workout", "dumbbell", null, Habit.EveryDay, reminder: new TimeOnly(9, 0));
         var cut = Render<EditHabit>(p => p.Add(x => x.Id, habit.Id));
 
-        Assert.Equal("09:00", cut.Find("input.time").GetAttribute("value"));
-        cut.Find("input.time").Change("19:19");
+        Assert.Equal("Time: 9:00 AM", cut.Find("button.time-field").GetAttribute("aria-label"));
+        TimeWheels.Pick(cut, "Time", "19:19");
         cut.Find("form").Submit();
 
         Assert.Equal(new TimeOnly(19, 19), Store.Get(habit.Id)!.Reminder);
