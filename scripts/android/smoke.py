@@ -309,9 +309,9 @@ if found in ("Use without an account", "Continue with Google"):
         back()
         found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
         step("Back from Settings goes to Today", found == "Start your first habit", xml)
-        left = left_dp("Today", xml)
+        left = left_dp("Good ", xml)  # the greeting, the first line of Today
         step("Screen edge gap", left is not None and 14 <= left <= 26, xml,
-             f"'Today' starts {left} dp from the left edge (the design gutter is 20 dp).")
+             f"The greeting starts {left} dp from the left edge (the design gutter is 20 dp).")
 
         tap("Progress", xml)
         wait_for("Progress", seconds=10)

@@ -8,9 +8,8 @@
 
 <header class="today-head">
     <div>
-        <p class="greet">@Store.Greeting</p>
         <p class="eyebrow">@Selected.ToString("dddd, d MMMM", Culture)</p>
-        <h1 class="large-title">@(Selected == Store.Today ? "Today" : Selected.ToString("dddd", Culture))</h1>
+        <h1 class="greet">@Store.Greeting</h1>
     </div>
     <a class="round-btn" href="habit/new" aria-label="Add habit"><Icon Name="plus" Size="18" Stroke="2" /></a>
 </header>
@@ -38,7 +37,18 @@ else if (habits.Count == 0)
 else
 {
     <div class="count">
-        <span class="count-main" aria-live="polite">@CountText</span>
+        <svg class="ring" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="14" class="ring-track" />
+            @if (DonePart > 0)
+            {
+                <circle cx="18" cy="18" r="14" class="ring-fill" transform="rotate(-90 18 18)"
+                        stroke-dasharray="@($"{(DonePart * RingLength).ToString("0.##", CultureInfo.InvariantCulture)} {RingLength.ToString("0.##", CultureInfo.InvariantCulture)}")" />
+            }
+        </svg>
+        <div class="count-texts">
+            <span class="count-main" aria-live="polite">@CountText</span>
+            <span class="count-sub">@CountSub</span>
+        </div>
         @if (Selected != Store.Today)
         {
             <button type="button" class="link" @onclick="() => Selected = Store.Today">Back to today</button>
@@ -106,13 +116,41 @@ else
         Store.Changed += OnStoreChanged;
     }
 
+    private List<Habit> Counted => habits.Where(h => !h.IsRestOn(Selected)).ToList();
+
+    private int DoneCount => Counted.Count(h => Store.IsDone(h.Id, Selected));
+
     private string CountText
     {
         get
         {
-            var counted = habits.Where(h => !h.IsRestOn(Selected)).ToList();
-            var done = counted.Count(h => Store.IsDone(h.Id, Selected));
-            return done == counted.Count ? "All done" : $"{done} of {counted.Count} done";
+            var counted = Counted.Count;
+            var done = DoneCount;
+            return done == counted ? "All done" : $"{done} of {counted} done";
+        }
+    }
+
+    private static readonly double RingLength = 2 * Math.PI * 14;
+
+    /// <summary>How much of the day is done, 0 to 1, for the ring.</summary>
+    private double DonePart => Counted.Count == 0 ? 1 : (double)DoneCount / Counted.Count;
+
+    /// <summary>"3 left this evening", "Everything's done for today", "2 weren't done".</summary>
+    private string CountSub
+    {
+        get
+        {
+            var left = Counted.Count - DoneCount;
+            var today = Store.Today;
+            if (left == 0)
+                return Selected == today ? "Everything's done for today" : Selected < today ? "Every habit was done" : "Nothing left to do";
+            if (Selected > today)
+                return $"{left} planned";
+            if (Selected < today)
+                return left == 1 ? "1 wasn't done" : $"{left} weren't done";
+            var hour = Store.Hour;
+            var when = hour >= 17 ? "this evening" : hour >= 12 ? "this afternoon" : hour >= 5 ? "this morning" : "tonight";
+            return $"{left} left {when}";
         }
     }
 

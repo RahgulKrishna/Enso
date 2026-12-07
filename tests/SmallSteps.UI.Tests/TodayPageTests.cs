@@ -13,8 +13,24 @@ public class TodayPageTests : AppTestContext
         var cut = Render<Today>();
 
         Assert.Equal("Thursday, 3 December", cut.Find(".eyebrow").TextContent);
-        Assert.Equal("Today", cut.Find("h1").TextContent);
+        Assert.Equal("Good morning", cut.Find("h1").TextContent); // the greeting is the title; 9:41 on the test clock
         Assert.Equal("1 of 6 done", cut.Find(".count-main").TextContent);
+        Assert.Equal("5 left this morning", cut.Find(".count-sub").TextContent);
+        Assert.Contains("stroke-dasharray", cut.Find(".ring-fill").OuterHtml); // a sixth of the ring
+    }
+
+    [Fact]
+    public async Task The_title_greets_you_by_name_and_the_ring_follows_the_day()
+    {
+        await Store.SetNameAsync("Alex");
+        Clock.Advance(TimeSpan.FromHours(9)); // 18:41
+
+        var cut = Render<Today>();
+
+        Assert.Equal("Good evening, Alex", cut.Find("h1").TextContent);
+        Assert.Equal("5 left this evening", cut.Find(".count-sub").TextContent);
+        cut.FindAll("button.day").First().Click(); // the first day of this week, before today
+        Assert.DoesNotContain("this evening", cut.Find(".count-sub").TextContent);
     }
 
     [Fact]
