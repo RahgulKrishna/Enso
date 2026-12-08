@@ -97,6 +97,20 @@ html, body {
     -webkit-text-size-adjust: 100%;
 }
 
+/* A solid strip in the app's colour behind the status bar: the page scrolls under it, never under the clock and
+   signal icons. The pill (z-index 900) and sheets sit above it. */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--safe-top);
+    background: var(--bg);
+    z-index: 20;
+    pointer-events: none;
+}
+
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 h1:focus { outline: none; }
