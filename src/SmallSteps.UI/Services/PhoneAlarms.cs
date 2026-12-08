@@ -211,8 +211,12 @@ public static class AlarmText
     public static Habit TestHabit(bool alarm) =>
         new(TestId, "Test reminder", "bell", "Reminders work", Habit.EveryDay, DateOnly.MinValue, Alarm: alarm);
 
-    /// <summary>"18:55": 24-hour, so there's no AM/PM mix-up.</summary>
-    public static string Clock(TimeOnly time) => time.ToString("H:mm", CultureInfo.InvariantCulture);
+    /// <summary>"6:55 PM": 12-hour, the way most people read a clock.</summary>
+    public static string Clock(TimeOnly time) => time.ToString("h:mm tt", CultureInfo.InvariantCulture);
+
+    /// <summary>"9 AM" on the hour, else "9:30 AM": for lists of repeat times.</summary>
+    public static string ShortClock(TimeOnly time) =>
+        time.Minute == 0 ? time.ToString("h tt", CultureInfo.InvariantCulture) : Clock(time);
 
     /// <summary>The answers, in the notification's buttons and on the alarm screen.</summary>
     public const string Will = "I will";

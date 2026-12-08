@@ -63,7 +63,7 @@ else
         if (repeat is null)
             return $"Pick an end after {AlarmText.Clock(start)}.";
         var times = TimesOf(start, repeat);
-        var list = string.Join(", ", times.Select(t => t.Minute == 0 ? t.Hour.ToString(CultureInfo.InvariantCulture) : AlarmText.Clock(t)));
+        var list = string.Join(", ", times.Select(t => AlarmText.ShortClock(t)));
         var stop = target > 1 ? $"once you reach {target} {unit ?? "times"}" : "once it's done";
         return $"{times.Count} {(times.Count == 1 ? "reminder" : "reminders")}: {list}. They stop {stop}.";
     }

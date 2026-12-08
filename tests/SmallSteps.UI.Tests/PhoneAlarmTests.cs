@@ -136,7 +136,7 @@ public class AlarmTextTests
         Assert.Equal("in 5 min · 7:00", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 6, 55, 0)));
         Assert.Equal("7:00", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 7, 0, 0)));
         Assert.Equal("in 2 min · 12:42", AlarmText.When(new(12, 42), new DateTime(2026, 12, 3, 12, 40, 0)));
-        Assert.Equal("18:30", AlarmText.Clock(new(18, 30)));
+        Assert.Equal("6:30 PM", AlarmText.Clock(new(18, 30)));
     }
 
     [Fact]
@@ -320,10 +320,10 @@ public class EditHabitPhoneTests : AppTestContext
     [Fact]
     public void Permissions_show_the_next_reminder_a_problem_and_can_test()
     {
-        phone.State = new("Read · today 18:55", "Walk, shown · 6 Dec 12:42", "Saved reminders didn't have Cycle (6 Dec 12:45)", false);
+        phone.State = new("Read · today 6:55 PM", "Walk, shown · 6 Dec 12:42", "Saved reminders didn't have Cycle (6 Dec 12:45)", false);
         var cut = Render<PermissionsSettings>();
 
-        Assert.Contains("Read · today 18:55", cut.Find(".phone-next").TextContent);
+        Assert.Contains("Read · today 6:55 PM", cut.Find(".phone-next").TextContent);
         Assert.Contains("didn't have Cycle", cut.Find(".phone-problem").TextContent);
         Assert.Equal("Allow", cut.Find(".perm-exactalarms .pill").TextContent); // exact alarms are off
 
@@ -340,7 +340,7 @@ public class EditHabitPhoneTests : AppTestContext
 
         var cut = Render<EditHabit>(p => p.Add(x => x.Id, read.Id));
 
-        Assert.Contains("Done today, so next: tomorrow, 19:00.", cut.Find(".help").TextContent);
+        Assert.Contains("Done today, so next: tomorrow, 7:00 PM.", cut.Find(".help").TextContent);
     }
 
 
