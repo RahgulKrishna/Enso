@@ -1,0 +1,160 @@
+@page "/tour"
+@layout BareLayout
+@inject NavigationManager Nav
+
+@* The first-time walkthrough: a cover, then six short pages about why Ensō exists and how it works. Shown once after
+   Welcome; You → About → Show the tour opens it again. Its one colour is Wakaba, the young-leaf green of the first badge. *@
+
+<PageTitle>Welcome to Ensō</PageTitle>
+
+<div class="tour" @ontouchstart="TouchStart" @ontouchend="TouchEnd">
+    @if (Page > 0)
+    {
+        <button type="button" class="skip" @onclick="Done">Skip</button>
+    }
+
+    @if (Page == 0)
+    {
+        <div class="cover">
+            <div class="cover-mark">
+                <Logo Size="168" />
+                <svg class="leaf" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+                    <path d="M8 32 C 8 16, 18 8, 34 6 C 33 22, 24 32, 8 32 Z" />
+                    <path class="vein" d="M8 32 L 24 16" />
+                </svg>
+            </div>
+            <h1 class="cover-name">Ensō</h1>
+            <p class="cover-tag">Small steps, full circle.</p>
+        </div>
+    }
+    else
+    {
+        var slide = Slides[Page - 1];
+        <div class="slide" @key="Page">
+            <div class="art">
+                @switch (slide.Art)
+                {
+                    case "why":
+                        <div class="art-why" aria-hidden="true">
+                            <span class="later">Someday</span>
+                            <span class="now">Today</span>
+                        </div>
+                        break;
+                    case "meaning":
+                        <div class="art-logo"><Logo Size="132" /></div>
+                        break;
+                    case "promise":
+                        <div class="art-ask" aria-hidden="true">
+                            <p class="ask-title">Time to read</p>
+                            <p class="ask-q">Will you do it?</p>
+                            <div class="ask-chips">
+                                <span class="chip yes">I will</span>
+                                <span class="chip">Not today</span>
+                            </div>
+                            <span class="chip wide">Remind me later</span>
+                        </div>
+                        break;
+                    case "track":
+                        <div class="art-track" aria-hidden="true">
+                            <div class="t-row"><span class="t-ic"></span><span class="t-name">Read<small>20 min</small></span><span class="t-done">✓</span></div>
+                            <div class="t-row"><span class="t-ic"></span><span class="t-name">Walk<small>30 min</small></span><span class="t-open"></span></div>
+                            <div class="t-ring"><svg viewBox="0 0 44 44" width="40" height="40"><circle cx="22" cy="22" r="17" class="bg" /><circle cx="22" cy="22" r="17" class="fg" /></svg><span>1 of 2 done</span></div>
+                        </div>
+                        break;
+                    case "levels":
+                        <div class="art-levels">
+                            @foreach (var m in Milestones.All)
+                            {
+                                <div class="lv">
+                                    <Badge Milestone="m" Size="40" />
+                                    <span>@m.Name<small>@m.Days days</small></span>
+                                </div>
+                            }
+                        </div>
+                        break;
+                    case "start":
+                        <div class="art-logo small"><Logo Size="64" /></div>
+                        break;
+                }
+            </div>
+            <p class="eyebrow-g">@slide.Eyebrow</p>
+            <h1 class="title">@slide.Title</h1>
+            <p class="body">@slide.Body</p>
+        </div>
+    }
+
+    <div class="foot">
+        <div class="dots" role="tablist" aria-label="Pages">
+            @for (var i = 0; i <= Slides.Length; i++)
+            {
+                var n = i;
+                <button type="button" class="dot @(n == Page ? "on" : "")" aria-label="Page @(n + 1)" @onclick="() => Page = n"></button>
+            }
+        </div>
+        @if (Page == 0)
+        {
+            <button type="button" class="go" @onclick="Next">Begin</button>
+        }
+        else if (Page < Slides.Length)
+        {
+            <button type="button" class="go" @onclick="Next">Next</button>
+        }
+        else
+        {
+            <button type="button" class="go" @onclick="AddFirst">Add my first habit</button>
+            <button type="button" class="later-btn" @onclick="Done">Later</button>
+        }
+    </div>
+</div>
+
+@code {
+    private sealed record Slide(string Eyebrow, string Title, string Body, string Art);
+
+    private static readonly Slide[] Slides =
+    [
+        new("WHY ENSŌ", "The hardest part is starting.",
+            "We all have something we keep putting off. Ensō makes it small enough to start today, and keeps you coming back tomorrow.", "why"),
+        new("THE MEANING", "One stroke. Every day.",
+            "An ensō is a circle drawn in a single brushstroke. It doesn't need to be perfect, only finished. Show up once a day, and your circle closes.", "meaning"),
+        new("THE PROMISE", "It asks. You answer.",
+            "At the time you choose, Ensō rings, even on silent, and asks one question: Will you do it? Say I will, and make it a promise to yourself.", "promise"),
+        new("EVERY DAY", "Tap the circle. Watch it grow.",
+            "One tap marks it done. Each one fills today's ring and adds to your streak. Progress shows your whole week at a glance.", "track"),
+        new("BADGES", "Earn your badge.",
+            "Every streak earns a badge. Start as a Seed at 7 days, grow into a River at 75, and reach Year at 365. The longer you keep going, the stronger your badge.", "levels"),
+        new("YOUR FIRST STEP", "Start with one.",
+            "Pick the habit you keep putting off. Make it small enough to do today. Five minutes counts.", "start"),
+    ];
+
+    private int Page { get; set; }
+
+    private double _touchX;
+
+    private void Next()
+    {
+        if (Page < Slides.Length)
+            Page++;
+    }
+
+    private void Back()
+    {
+        if (Page > 0)
+            Page--;
+    }
+
+    private void Done() => Nav.NavigateTo("", replace: true);
+
+    private void AddFirst() => Nav.NavigateTo("habit/new", replace: true);
+
+    private void TouchStart(TouchEventArgs e) => _touchX = e.ChangedTouches.FirstOrDefault()?.ClientX ?? 0;
+
+    // A swipe left goes on, a swipe right goes back.
+    private void TouchEnd(TouchEventArgs e)
+    {
+        var dx = (e.ChangedTouches.FirstOrDefault()?.ClientX ?? _touchX) - _touchX;
+        if (dx < -50)
+            Next();
+        else if (dx > 50)
+            Back();
+    }
+}

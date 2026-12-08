@@ -1,0 +1,349 @@
+/* The walkthrough's one colour: Wakaba, the young-leaf green of the Seed badge. Darker on white so text stays readable. */
+.tour {
+    --leaf: #5f8420;
+    --on-leaf: #ffffff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px);
+    touch-action: pan-y;
+}
+
+:root[data-theme="dark"] .tour {
+    --leaf: #8db33a;
+    --on-leaf: #0b0b0b;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .tour {
+        --leaf: #8db33a;
+        --on-leaf: #0b0b0b;
+    }
+}
+
+.skip {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    border: 0;
+    background: none;
+    color: var(--sub);
+    font-size: 15px;
+    padding: 6px 2px;
+}
+
+/* ----- Cover ----- */
+.cover {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.cover-mark {
+    position: relative;
+    margin-bottom: 30px;
+    color: var(--text);
+}
+
+.leaf {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+}
+
+.leaf path { fill: var(--leaf); }
+
+.leaf .vein {
+    fill: none;
+    stroke: var(--bg);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.cover-name {
+    margin: 0 0 6px;
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+}
+
+.cover-tag {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--leaf);
+}
+
+/* ----- Pages ----- */
+.slide {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* the picture and words sit in the middle of the screen, not up at the top */
+    padding-top: 36px;
+    animation: slide-in .32s ease-out;
+}
+
+@keyframes slide-in {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: none; }
+}
+
+.art {
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 26px;
+}
+
+.eyebrow-g {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: var(--leaf);
+}
+
+.title {
+    margin: 0 0 12px;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.6px;
+}
+
+.body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--sub);
+}
+
+/* Someday → Today */
+.art-why {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.art-why .later {
+    font-size: 34px;
+    font-weight: 600;
+    color: var(--faint);
+    text-decoration: line-through;
+    text-decoration-thickness: 3px;
+}
+
+.art-why .now {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    color: var(--leaf);
+}
+
+.art-logo { color: var(--text); }
+.art-logo.small { color: var(--leaf); }
+
+/* The reminder's question */
+.art-ask {
+    width: 260px;
+    background: var(--fill);
+    border-radius: 22px;
+    padding: 18px;
+}
+
+.ask-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.ask-q {
+    margin: 2px 0 14px;
+    font-size: 14px;
+    color: var(--sub);
+}
+
+.ask-chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.chip {
+    flex: 1;
+    display: block;
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--fill-2);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.chip.yes {
+    background: var(--leaf);
+    color: var(--on-leaf);
+    font-weight: 600;
+}
+
+/* Today's rows and ring */
+.art-track {
+    width: 270px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.t-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--fill);
+    border-radius: 16px;
+    padding: 12px 14px;
+}
+
+.t-ic {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--fill-2);
+}
+
+.t-name {
+    display: flex;
+    flex-direction: column;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.t-name small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sub);
+}
+
+.t-done, .t-open {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+
+.t-done {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--leaf);
+    color: var(--on-leaf);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.t-open { border: 2px solid var(--faint); }
+
+.t-ring {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.t-ring circle {
+    fill: none;
+    stroke-width: 5;
+}
+
+.t-ring .bg { stroke: var(--fill-2); }
+
+.t-ring .fg {
+    stroke: var(--leaf);
+    stroke-linecap: round;
+    stroke-dasharray: 53.4 106.8;
+    transform: rotate(-90deg);
+    transform-origin: 22px 22px;
+}
+
+/* The eight badges */
+.art-levels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+    width: 100%;
+    max-width: 320px;
+}
+
+.lv {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lv span {
+    display: flex;
+    flex-direction: column;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lv small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sub);
+}
+
+/* ----- Footer ----- */
+.foot {
+    padding-top: 24px;
+}
+
+.dots {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--fill-2);
+    transition: width .2s, background .2s;
+}
+
+.dot.on {
+    width: 22px;
+    background: var(--leaf);
+}
+
+.go {
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--leaf);
+    color: var(--on-leaf);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.later-btn {
+    width: 100%;
+    margin-top: 8px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--sub);
+    font-size: 15px;
+}

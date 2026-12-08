@@ -64,7 +64,8 @@
             leaving = true;
             if (!Store.Onboarded)
                 await Store.CompleteOnboardingAsync();
-            Nav.NavigateTo("", replace: true); // Today offers Add a habit and sample habits
+            // a new account sees the tour first; an account with habits goes straight to Today
+            Nav.NavigateTo(Store.Active.Count == 0 ? "tour" : "", replace: true);
             return;
         }
         StateHasChanged();
@@ -73,14 +74,14 @@
     private async Task StartAsync()
     {
         await Store.CompleteOnboardingAsync(name);
-        Nav.NavigateTo("");
+        Nav.NavigateTo("tour");
     }
 
     private async Task SampleAsync()
     {
         await Store.CompleteOnboardingAsync(name);
         await Store.LoadSampleAsync();
-        Nav.NavigateTo("");
+        Nav.NavigateTo("tour");
     }
 
     public void Dispose() => Sync.Changed -= OnSyncChanged;

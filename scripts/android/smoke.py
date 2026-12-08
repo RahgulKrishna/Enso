@@ -266,8 +266,15 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
         time.sleep(1)
         tap("Get started")
+        # a new user sees the tour first: the cover's Begin, then Skip goes to Today
+        found, xml = wait_for("Begin", "Something went wrong", seconds=30)
+        step("Get started opens the tour", found == "Begin", xml)
+        if found == "Begin":
+            tap("Begin", xml)
+            found, xml = wait_for("Skip", seconds=10)
+            tap("Skip", xml)
         found, xml = wait_for("Start your first habit", "New habit", "Something went wrong", seconds=30)
-        step("Get started opens Today", found == "Start your first habit", xml)
+        step("Skipping the tour opens Today", found == "Start your first habit", xml)
 
 
         # the app opened again later should skip the welcome
