@@ -87,7 +87,7 @@ public class WidgetBookTests : AppTestContext
         Assert.Equal(0.5, p.Week[2].Part!.Value, 3);   // Wednesday: 1 of 2
         Assert.Null(p.Week[4].Part);                    // Friday: still to come
         Assert.Null(p.Week[0].Part);                    // Monday: nothing was due
-        Assert.Equal(30, p.WeekPercent);                // (1 + 0.25) of (2 + 2), rounded
+        Assert.Equal(31, p.WeekPercent);                // (1 + 0.25) of (2 + 2) = 31.25%
     }
 
     [Fact]
