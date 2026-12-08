@@ -1,4 +1,4 @@
-@* The black pill at the top centre of the screen, around the phone's camera: it grows out to say something short
+@* The black pill at the top centre, just below the status bar: it grows out to say something short
    ("Drink water added", "Updating 40%") and, when Wide, opens into a small card with buttons. *@
 
 <div class="island @(Wide ? "wide" : "") @(Closing ? "closing" : "")" role="status" aria-live="polite" @key="Wide">
@@ -18,7 +18,7 @@
     /// <summary>A card with a few lines and buttons, rather than one line.</summary>
     [Parameter] public bool Wide { get; set; }
 
-    /// <summary>Shrinks back into the camera before it's removed.</summary>
+    /// <summary>Shrinks away before it's removed.</summary>
     [Parameter] public bool Closing { get; set; }
 
     [Parameter] public EventCallback OnTap { get; set; }

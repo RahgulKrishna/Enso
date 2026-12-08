@@ -1,7 +1,7 @@
 .island {
     position: fixed;
-    /* around the camera: centred in the status bar when there is one, else just below the top */
-    top: max(8px, calc((var(--safe-top) - 38px) / 2));
+    /* just below the status bar, so it never covers the clock or the icons */
+    top: calc(var(--safe-top) + 8px);
     left: 50%;
     z-index: 900;
     max-width: calc(min(100vw, var(--app-width)) - 2 * var(--gutter));

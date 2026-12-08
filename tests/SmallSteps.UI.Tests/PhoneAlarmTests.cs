@@ -133,9 +133,9 @@ public class AlarmTextTests
     [Fact]
     public void When_says_how_long_until_the_habit()
     {
-        Assert.Equal("in 5 min · 7:00", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 6, 55, 0)));
-        Assert.Equal("7:00", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 7, 0, 0)));
-        Assert.Equal("in 2 min · 12:42", AlarmText.When(new(12, 42), new DateTime(2026, 12, 3, 12, 40, 0)));
+        Assert.Equal("in 5 min · 7:00 AM", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 6, 55, 0)));
+        Assert.Equal("7:00 AM", AlarmText.When(new(7, 0), new DateTime(2026, 12, 3, 7, 0, 0)));
+        Assert.Equal("in 2 min · 12:42 PM", AlarmText.When(new(12, 42), new DateTime(2026, 12, 3, 12, 40, 0)));
         Assert.Equal("6:30 PM", AlarmText.Clock(new(18, 30)));
     }
 
