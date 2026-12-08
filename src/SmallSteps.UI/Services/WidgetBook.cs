@@ -17,6 +17,15 @@ public sealed class WidgetBook
 
     public const int MaxRows = 6;
 
+    /// <summary>The first day of the week, as the app's setting (for the progress widget's bars).</summary>
+    public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>The days of this week before <see cref="Day"/>, as they ended: for the progress widget's bars.</summary>
+    public List<WidgetDay> Past { get; set; } = [];
+
+    /// <summary>The longest run of days in a row among the habits, when the app last saved this.</summary>
+    public int Streak { get; set; }
+
     public static WidgetBook From(HabitStore store)
     {
         var today = store.Today;
@@ -36,7 +45,60 @@ public sealed class WidgetBook
                 CreatedOn = Text(h.CreatedOn),
                 QuitSince = h.QuitSince is { } since ? Text(since) : null,
             }).ToList(),
+            WeekStart = store.WeekStart,
+            Past = store.WeekOf(today).EachDay().Where(d => d < today).Select(d =>
+            {
+                var due = store.ScheduledOn(d).Where(h => !h.IsRestOn(d)).ToList();
+                return new WidgetDay { Day = Text(d), Scheduled = due.Count, Credit = due.Sum(h => store.ProgressOn(h.Id, d)) };
+            }).ToList(),
+            Streak = store.Active.Where(h => !h.IsQuit).Select(store.CurrentStreak).DefaultIfEmpty(0).Max(),
         };
+    }
+
+    /// <summary>
+    /// The progress widget for <paramref name="today"/>: today's ring, and a bar for each day of this week (empty after
+    /// today). Works on a new day before the app opens: the day the counts are for becomes one of the past bars.
+    /// </summary>
+    public WidgetProgress ProgressOn(DateOnly today)
+    {
+        var rows = On(today).Where(r => r.FreeDays is null).ToList();
+        var done = rows.Count(r => r.Done);
+        var credit = rows.Sum(r => Math.Min(1.0, (double)r.Count / r.Target));
+        var start = today.AddDays(-(((int)today.DayOfWeek - (int)WeekStart + 7) % 7));
+        var saved = Parse(Day);
+        var bars = new List<WidgetBar>();
+        double weekCredit = 0;
+        var weekDue = 0;
+        for (var d = start; d < start.AddDays(7); d = d.AddDays(1))
+        {
+            double? part = null;
+            if (d == today)
+            {
+                part = rows.Count == 0 ? null : credit / rows.Count;
+                weekCredit += credit;
+                weekDue += rows.Count;
+            }
+            else if (d < today)
+            {
+                var (c, n) = d == saved ? SavedDay(d) : Past.FirstOrDefault(p => p.Day == Text(d)) is { } p ? (p.Credit, p.Scheduled) : (0, 0);
+                if (n > 0)
+                {
+                    part = c / n;
+                    weekCredit += c;
+                    weekDue += n;
+                }
+            }
+            bars.Add(new WidgetBar(d, d.DayOfWeek.ToString()[..1], part, d == today));
+        }
+        return new WidgetProgress(done, rows.Count, rows.Count == 0 ? 0 : credit / rows.Count, bars,
+            Completion.Percent(weekCredit, weekDue), Streak);
+    }
+
+    /// <summary>The day the counts were saved for, when it's now in the past (the app hasn't opened since).</summary>
+    private (double Credit, int Scheduled) SavedDay(DateOnly day)
+    {
+        var due = Habits.Where(h => h.QuitSince is null && h.Days.Contains(day.DayOfWeek) && Parse(h.CreatedOn) <= day).ToList();
+        return (due.Sum(h => Math.Min(1.0, (double)h.Count / Math.Max(1, h.Target))), due.Count);
     }
 
     /// <summary>The rows for <paramref name="today"/>: the habits due, in the app's order, then the ones to quit.</summary>
@@ -117,4 +179,25 @@ public sealed class WidgetHabit
 public sealed record WidgetRow(string Id, string Name, string Icon, string? Hint, int Count, int Target, int? FreeDays)
 {
     public bool Done => Count >= Target;
+}
+
+/// <summary>One finished day of the week: how much was done (with part credit) of how many due.</summary>
+public sealed class WidgetDay
+{
+    public string Day { get; set; } = "";
+    public double Credit { get; set; }
+    public int Scheduled { get; set; }
+}
+
+/// <summary>A bar of the week: <paramref name="Part"/> done (0 to 1), null when nothing was due or it's still to come.</summary>
+public sealed record WidgetBar(DateOnly Day, string Letter, double? Part, bool IsToday);
+
+/// <summary>What the progress widget shows: today's ring, the week's bars and percent, and the streak.</summary>
+public sealed record WidgetProgress(int Done, int Due, double Part, IReadOnlyList<WidgetBar> Week, int? WeekPercent, int Streak)
+{
+    /// <summary>"2/5", or "–" with nothing due today.</summary>
+    public string RingText => Due == 0 ? "–" : $"{Done}/{Due}";
+
+    /// <summary>"6 day streak", "1 day streak", or "Start a streak".</summary>
+    public string StreakText => Streak == 0 ? "Start a streak" : $"{Streak} day streak";
 }

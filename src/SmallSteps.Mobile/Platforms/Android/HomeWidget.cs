@@ -29,15 +29,15 @@ public sealed class HomeWidget : AppWidgetProvider
     public const string ActionTap = "com.rahgulkrishna.enso.WIDGET_TAP";
     private const string Prefs = "enso.widget";
     private const string BookKey = "book";
-    private static readonly object Lock = new();
+    internal static readonly object Lock = new();
 
-    private static readonly Color White = Color.ParseColor("#F2F2F2");
+    internal static readonly Color White = Color.ParseColor("#F2F2F2");
     private static readonly Color Ink = Color.ParseColor("#0A0A0A");
-    private static readonly Color Gray = Color.ParseColor("#8E8E93");
+    internal static readonly Color Gray = Color.ParseColor("#8E8E93");
     private static readonly Color Faint = Color.ParseColor("#4A4A4E");
     private static readonly Color Tile = Color.ParseColor("#1C1C1E");
 
-    private static Context Ctx => Android.App.Application.Context;
+    internal static Context Ctx => Android.App.Application.Context;
 
     public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds) => Draw();
 
@@ -77,7 +77,7 @@ public sealed class HomeWidget : AppWidgetProvider
         Draw();
     }
 
-    private static WidgetBook Load()
+    internal static WidgetBook Load()
     {
         var json = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetString(BookKey, null);
         if (string.IsNullOrEmpty(json))
@@ -98,6 +98,7 @@ public sealed class HomeWidget : AppWidgetProvider
 
     private static void Draw()
     {
+        ProgressWidgets.Draw(); // the ring and the week follow the same taps
         try
         {
             var manager = AppWidgetManager.GetInstance(Ctx);
@@ -161,7 +162,7 @@ public sealed class HomeWidget : AppWidgetProvider
         return views;
     }
 
-    private static PendingIntent OpenApp()
+    internal static PendingIntent OpenApp()
     {
         var intent = Ctx.PackageManager!.GetLaunchIntentForPackage(Ctx.PackageName!)!;
         intent.AddFlags(ActivityFlags.NewTask);
@@ -180,9 +181,9 @@ public sealed class HomeWidget : AppWidgetProvider
 
     // ---------- drawing: the same shapes the app shows, as small pictures ----------
 
-    private static float Dp => Ctx.Resources!.DisplayMetrics!.Density;
+    internal static float Dp => Ctx.Resources!.DisplayMetrics!.Density;
 
-    private static Bitmap NewBitmap(float wDp, float hDp, out Canvas canvas)
+    internal static Bitmap NewBitmap(float wDp, float hDp, out Canvas canvas)
     {
         var bitmap = Bitmap.CreateBitmap((int)Math.Ceiling(wDp * Dp), (int)Math.Ceiling(hDp * Dp), Bitmap.Config.Argb8888!)!;
         canvas = new Canvas(bitmap);
@@ -200,7 +201,7 @@ public sealed class HomeWidget : AppWidgetProvider
     }
 
     /// <summary>An icon alone (the + of Add habit).</summary>
-    private static Bitmap Mark(string icon, float sizeDp, Color color, float stroke)
+    internal static Bitmap Mark(string icon, float sizeDp, Color color, float stroke)
     {
         var bitmap = NewBitmap(sizeDp, sizeDp, out var canvas);
         DrawIcon(canvas, icon, sizeDp / 2 * Dp, sizeDp / 2 * Dp, sizeDp * Dp, stroke, color);
@@ -244,7 +245,7 @@ public sealed class HomeWidget : AppWidgetProvider
         return bitmap;
     }
 
-    private static Paint Line(Color color, float width)
+    internal static Paint Line(Color color, float width)
     {
         var paint = new Paint(PaintFlags.AntiAlias) { Color = color, StrokeWidth = width };
         paint.SetStyle(Paint.Style.Stroke);

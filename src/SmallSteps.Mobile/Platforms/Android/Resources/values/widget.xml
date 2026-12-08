@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="enso_widget_description">Today\'s habits. Tap a circle to check in.</string>
+    <string name="enso_progress_small_description">Today\'s progress and your streak.</string>
+    <string name="enso_progress_wide_description">Today\'s progress and this week, day by day.</string>
 </resources>

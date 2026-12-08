@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2 × 2; redrawn every half hour so a new day starts from zero -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="none"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/enso_progress_small"
+    android:previewLayout="@layout/enso_progress_small"
+    android:description="@string/enso_progress_small_description"
+    android:widgetCategory="home_screen" />

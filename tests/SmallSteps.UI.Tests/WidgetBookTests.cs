@@ -68,4 +68,50 @@ public class WidgetBookTests : AppTestContext
         Assert.False(book.Tap(weekend.Id, Today));
         Assert.Equal("Nothing today", WidgetBook.CountText(book.On(Today)));
     }
+
+    [Fact]
+    public async Task The_progress_widget_shows_todays_ring_and_a_bar_for_each_day_of_the_week()
+    {
+        await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        var water = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, 4, "glasses");
+        await Store.TapAsync(water.Id, Today); // today: 1 of 4 glasses
+        var book = WidgetBook.From(Store);
+        book.Past.Add(new WidgetDay { Day = "2026-12-02", Credit = 1, Scheduled = 2 }); // Wednesday: 1 of 2
+
+        var p = book.ProgressOn(Today);
+
+        Assert.Equal("0/2", p.RingText);
+        Assert.Equal(0.125, p.Part, 3); // a quarter of one of the two
+        Assert.Equal(["M", "T", "W", "T", "F", "S", "S"], p.Week.Select(b => b.Letter));
+        Assert.True(p.Week[3].IsToday); // Thursday
+        Assert.Equal(0.5, p.Week[2].Part!.Value, 3);   // Wednesday: 1 of 2
+        Assert.Null(p.Week[4].Part);                    // Friday: still to come
+        Assert.Null(p.Week[0].Part);                    // Monday: nothing was due
+        Assert.Equal(30, p.WeekPercent);                // (1 + 0.25) of (2 + 2), rounded
+    }
+
+    [Fact]
+    public async Task On_a_new_day_before_the_app_opens_yesterday_becomes_a_bar()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        await Store.TapAsync(read.Id, Today);
+        var book = WidgetBook.From(Store);
+
+        var p = book.ProgressOn(Today.AddDays(1)); // Friday
+
+        Assert.Equal(1, p.Week[3].Part!.Value, 3); // Thursday, done
+        Assert.Equal("0/1", p.RingText);
+        Assert.Equal(50, p.WeekPercent);
+    }
+
+    [Fact]
+    public async Task The_streak_is_the_longest_run_among_the_habits()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        Assert.Equal("Start a streak", WidgetBook.From(Store).ProgressOn(Today).StreakText);
+
+        await Store.TapAsync(read.Id, Today);
+
+        Assert.Equal("1 day streak", WidgetBook.From(Store).ProgressOn(Today).StreakText);
+    }
 }
