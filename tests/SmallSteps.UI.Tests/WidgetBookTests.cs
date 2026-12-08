@@ -76,7 +76,7 @@ public class WidgetBookTests : AppTestContext
         var water = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, 4, "glasses");
         await Store.TapAsync(water.Id, Today); // today: 1 of 4 glasses
         var book = WidgetBook.From(Store);
-        book.Past.Add(new WidgetDay { Day = "2026-12-02", Credit = 1, Scheduled = 2 }); // Wednesday: 1 of 2
+        book.Past = [new WidgetDay { Day = "2026-12-02", Credit = 1, Scheduled = 2 }]; // Wednesday: 1 of 2
 
         var p = book.ProgressOn(Today);
 
