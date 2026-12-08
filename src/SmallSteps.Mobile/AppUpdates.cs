@@ -123,7 +123,22 @@ public sealed class AppUpdates(HttpClient http)
             ? throw new IOException("The downloaded update can't be opened: " + problem)
             : OpenAsync(path);
 
-    /// <summary>The first time, Android asks to allow installs from Ensō.</summary>
-    private static Task OpenAsync(string path) =>
-        Launcher.Default.OpenAsync(new OpenFileRequest("Update Ensō", new ReadOnlyFile(path, "application/vnd.android.package-archive")));
+    /// <summary>
+    /// Installs through Android's own PackageInstaller (as app stores do): the APK's bytes are written into an install
+    /// session, so no other app has to open the file. Handing a content:// link to the phone's installer is what
+    /// failed on Xiaomi with "There was a problem parsing the package". If a session can't be made, the old way is tried.
+    /// The first time, Android asks to allow installs from Ensō.
+    /// </summary>
+    private static async Task OpenAsync(string path)
+    {
+        try
+        {
+            await UpdateInstaller.InstallAsync(path);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            UpdateInstaller.Remember("session failed: " + e.Message);
+            await Launcher.Default.OpenAsync(new OpenFileRequest("Update Ensō", new ReadOnlyFile(path, "application/vnd.android.package-archive")));
+        }
+    }
 }

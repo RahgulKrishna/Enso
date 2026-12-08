@@ -13,6 +13,16 @@ export function setTheme(theme) {
     if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
     else root.removeAttribute('data-theme');
     localStorage.setItem('ss-theme', theme);
+    paintBars(theme);
+}
+
+// The browser's status bar (and an installed web app's top bar) takes the theme-color: match the app's own
+// Light/Dark choice, not only the phone's, so the bar is white over a light page and black over a dark one.
+export function paintBars(theme) {
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+        const dark = theme === 'dark' || (theme !== 'light' && meta.media.includes('dark'));
+        meta.content = dark ? '#000000' : '#ffffff';
+    });
 }
 
 export function download(fileName, text, mime) {
