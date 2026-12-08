@@ -1,5 +1,6 @@
 .add {
-    min-height: calc(100dvh - 60px);
+    /* exactly the screen between the status bar and the gesture bar (less the page's own padding): it fits, no scroll */
+    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px);
     display: flex;
     flex-direction: column;
 }
@@ -215,7 +216,6 @@
 
 .panel {
     --choice-bg: var(--bg);
-    --choice-on: var(--fill);
     background: var(--fill);
     border-radius: 18px;
     padding: 16px 16px 14px;
@@ -332,10 +332,6 @@
     background: var(--bg);
 }
 
-.panel .seg button.on {
-    background: var(--fill);
-}
-
 /* ---------- bottom button ---------- */
 
 .foot {
@@ -347,45 +343,6 @@
 }
 
 /* ---------- added ---------- */
-
-.added {
-    min-height: calc(100dvh - 60px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-}
-
-.done-ring {
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    border: 2px solid var(--text);
-    display: grid;
-    place-items: center;
-    margin: auto 0 24px;
-    animation: pop .35s cubic-bezier(.2, 1.4, .4, 1) both;
-}
-
-.added-title {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 0 0 8px;
-}
-
-.added-sub {
-    font-size: 15px;
-    line-height: 1.6;
-    color: var(--sub);
-    margin: 0;
-}
-
-.added-foot {
-    width: 100%;
-    display: grid;
-    gap: 4px;
-}
 
 @keyframes pop {
     from { transform: scale(.6); opacity: 0; }
@@ -559,8 +516,10 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* the chosen one is a filled pill, black on light and white on dark, as the chips: clear in both themes */
 .seg button.on {
-    color: var(--text);
+    background: var(--text);
+    color: var(--bg);
 }
 
 .seg.four {

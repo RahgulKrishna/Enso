@@ -28,7 +28,14 @@ public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
 
     public async Task SaveAsync(string key, string value) => await (await Module).InvokeVoidAsync("save", key, value);
 
-    public async Task SetThemeAsync(string theme) => await (await Module).InvokeVoidAsync("setTheme", theme);
+    /// <summary>The theme was set ("light", "dark" or "system"): the phone app colours its status bar icons to match.</summary>
+    public static event Action<string>? ThemeSet;
+
+    public async Task SetThemeAsync(string theme)
+    {
+        ThemeSet?.Invoke(theme);
+        await (await Module).InvokeVoidAsync("setTheme", theme);
+    }
 
     public async Task DownloadAsync(string fileName, string text, string mime) =>
         await (await Module).InvokeVoidAsync("download", fileName, text, mime);

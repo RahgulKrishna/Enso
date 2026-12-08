@@ -212,9 +212,8 @@
 }
 
 .seg button.on {
-    background: var(--bg);
-    color: var(--text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
+    background: var(--text);
+    color: var(--bg);
 }
 
 .count {

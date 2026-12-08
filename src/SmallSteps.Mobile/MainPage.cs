@@ -9,7 +9,10 @@ public sealed class MainPage : ContentPage
 
     public MainPage()
     {
-        BackgroundColor = Color.FromArgb("#0A0A0A");
+        BackgroundColor = Colors.Transparent; // the page's own colour shows under the status bar and gesture bar
+#if ANDROID
+        SafeAreaEdges = SafeAreaEdges.None; // the page reaches under the bars; it keeps clear of them with --safe-top/--safe-bottom
+#endif
         _view = new BlazorWebView { HostPage = "wwwroot/index.html" };
         _view.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(Components.Routes) });
         Content = _view;
@@ -22,6 +25,9 @@ public sealed class MainPage : ContentPage
             {
                 web.VerticalScrollBarEnabled = false;
                 web.HorizontalScrollBarEnabled = false;
+                web.OverScrollMode = Android.Views.OverScrollMode.Never; // no stretch when a page is pulled past its end
+                web.SetBackgroundColor(Android.Graphics.Color.Transparent);
+                SystemBars.Watch(web);
             }
         };
 #endif

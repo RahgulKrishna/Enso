@@ -1,5 +1,5 @@
 .welcome {
-    min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
     display: flex;
     flex-direction: column;
     padding-bottom: 24px;

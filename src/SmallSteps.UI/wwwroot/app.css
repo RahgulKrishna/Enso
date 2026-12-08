@@ -78,7 +78,15 @@ input, textarea, [contenteditable] {
 /* ===== Base ===== */
 *, *::before, *::after { box-sizing: border-box; }
 
+/* The phone's status bar and gesture bar: the app draws under both, so they take its colour. The Android app sets
+   these to the real sizes (its web view doesn't always report env()); the website uses env(). */
+:root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 html, body {
+    overscroll-behavior: none; /* no stretch or bounce at the ends: the page stays put, as in other apps */
     margin: 0;
     background: var(--bg);
     color: var(--text);
@@ -100,11 +108,11 @@ h1:focus { outline: none; }
 }
 
 .screen {
-    padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) calc(env(safe-area-inset-bottom) + 24px);
+    padding: calc(var(--safe-top) + 12px) var(--gutter) calc(var(--safe-bottom) + 24px);
 }
 
 .screen.with-tabs {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+    padding-bottom: calc(var(--safe-bottom) + 96px);
 }
 
 /* ===== Type ===== */
@@ -302,7 +310,7 @@ h1:focus { outline: none; }
     display: none;
     position: fixed;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom) + 96px);
+    bottom: calc(var(--safe-bottom) + 96px);
     transform: translateX(-50%);
     width: calc(100% - 2 * var(--gutter));
     max-width: calc(var(--app-width) - 2 * var(--gutter));
@@ -346,7 +354,7 @@ h1:focus { outline: none; }
 .update {
     position: fixed;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom) + 96px);
+    bottom: calc(var(--safe-bottom) + 96px);
     transform: translateX(-50%);
     z-index: 900;
     width: calc(100% - 2 * var(--gutter));

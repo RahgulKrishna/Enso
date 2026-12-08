@@ -1,0 +1,40 @@
+.policy {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--sub);
+    padding: 0 2px 24px;
+}
+
+.policy p,
+.policy ul {
+    margin: 0 0 12px;
+}
+
+.policy ul {
+    padding-left: 20px;
+}
+
+.policy li {
+    margin-bottom: 6px;
+}
+
+.policy h2 {
+    margin: 22px 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.policy strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.policy a {
+    color: var(--text);
+}
+
+.updated {
+    font-size: 13px;
+    color: var(--faint);
+}

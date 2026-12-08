@@ -108,4 +108,16 @@ public class SettingsPagesTests : AppTestContext
         Assert.Empty(cut.FindAll(".check-update"));
         Assert.Contains("Nothing is shared with anyone else.", cut.Find(".privacy").TextContent);
     }
+
+    [Fact]
+    public void About_links_to_the_privacy_policy_which_covers_sign_in_and_permissions()
+    {
+        Assert.Equal("privacy", Render<AboutSettings>().Find(".privacy-policy").GetAttribute("href"));
+
+        var policy = Render<PrivacyPolicy>();
+        Assert.Equal("Privacy policy", policy.Find("h1").TextContent);
+        Assert.Contains("No ads, no analytics, no tracking.", policy.Markup);
+        Assert.Contains("Google Firebase", policy.Markup);
+        Assert.Equal(5, policy.FindAll(".policy li").Count);
+    }
 }

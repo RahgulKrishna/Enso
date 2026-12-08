@@ -20,8 +20,8 @@
 }
 
 .seg button.on {
-    color: var(--text);
-    background: var(--choice-on, var(--bg));
+    background: var(--text);
+    color: var(--bg);
 }
 
 .sub-lab {

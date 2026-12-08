@@ -13,6 +13,7 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        SystemBars.EdgeToEdge(this);
         if (savedInstanceState is null) // not when Android rebuilds the screen: it was handled then
             AndroidPhoneAlarms.Instance.FromOldNotification(Intent);
     }
@@ -22,6 +23,13 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnNewIntent(intent);
         AndroidPhoneAlarms.Instance.FromOldNotification(intent);
+    }
+
+    /// <summary>The phone switched dark mode: the status bar icons follow when Ensō's theme is "system".</summary>
+    public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        SystemBars.Apply();
     }
 
     protected override void OnResume()

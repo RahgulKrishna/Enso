@@ -7,7 +7,7 @@
     max-width: var(--app-width);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    padding: 8px 0 calc(8px + var(--safe-bottom));
     background: color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter: saturate(180%) blur(16px);
     -webkit-backdrop-filter: saturate(180%) blur(16px);
