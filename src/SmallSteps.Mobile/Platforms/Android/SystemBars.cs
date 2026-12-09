@@ -84,8 +84,9 @@ internal static class SystemBars
         var density = web.Resources?.DisplayMetrics?.Density ?? 1;
         var top = Math.Round(insets.Top / density);
         var bottom = Math.Round(insets.Bottom / density);
-        var script = "document.documentElement.style.setProperty('--safe-top','" + top + "px');" +
-                     "document.documentElement.style.setProperty('--safe-bottom','" + bottom + "px');";
+        // a layout pass can come while a page is still loading and has no <html> yet: then skip, the next pass sends it
+        var script = "(function(d){if(!d)return;d.style.setProperty('--safe-top','" + top + "px');" +
+                     "d.style.setProperty('--safe-bottom','" + bottom + "px');})(document.documentElement);";
         // sent again after a page load (the URL changes the web view's own state), else only when the sizes change
         var key = script + "|" + web.Progress;
         if (key == _sent)
