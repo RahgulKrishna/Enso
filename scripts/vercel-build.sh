@@ -16,3 +16,12 @@ fi
 
 dotnet --version
 dotnet publish src/SmallSteps.Web -c Release -o out
+
+# A copy of the latest Android app on this site, for phones whose network stalls on GitHub's download server.
+# https://enso-gray.vercel.app/Enso.apk . Never fails the website build: without it, GitHub's link still works.
+if curl -fsSL --retry 3 -o out/wwwroot/Enso.apk https://github.com/RahgulKrishna/Enso/releases/latest/download/Enso.apk    && [ "$(head -c 2 out/wwwroot/Enso.apk)" = "PK" ]; then
+  echo "Enso.apk copied: $(wc -c < out/wwwroot/Enso.apk) bytes"
+else
+  rm -f out/wwwroot/Enso.apk
+  echo "Enso.apk not copied (GitHub unreachable); the site works without it"
+fi
