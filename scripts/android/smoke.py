@@ -232,8 +232,17 @@ adb("logcat", "-c")
 
 started = time.time()
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+# someone new sees the tour first: Begin, then Skip goes to Welcome
+found, xml = wait_for("Begin", "Use without an account", "Something went wrong", "taking too long", seconds=120)
+step("The tour opens first", found == "Begin", xml,
+     f"Opened in {time.time() - started:.0f} s." if found else "Neither the tour nor the welcome screen appeared.")
+if found == "Begin":
+    time.sleep(2)
+    tap("Begin", xml)
+    seen, xml = wait_for("Skip", seconds=10)
+    tap("Skip", xml)
 found, xml = wait_for("Use without an account", "Continue with Google", "Something went wrong",
-                      "taking too long", seconds=120)
+                      "taking too long", seconds=60)
 step("First screen", found in ("Use without an account", "Continue with Google"), xml,
      f"Opened in {time.time() - started:.0f} s." if found else "The welcome screen never appeared.")
 
@@ -266,15 +275,8 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
         time.sleep(1)
         tap("Get started")
-        # a new user sees the tour first: the cover's Begin, then Skip goes to Today
-        found, xml = wait_for("Begin", "Something went wrong", seconds=30)
-        step("Get started opens the tour", found == "Begin", xml)
-        if found == "Begin":
-            tap("Begin", xml)
-            found, xml = wait_for("Skip", seconds=10)
-            tap("Skip", xml)
         found, xml = wait_for("Start your first habit", "New habit", "Something went wrong", seconds=30)
-        step("Skipping the tour opens Today", found == "Start your first habit", xml)
+        step("Get started opens Today", found == "Start your first habit", xml)
 
 
         # the app opened again later should skip the welcome

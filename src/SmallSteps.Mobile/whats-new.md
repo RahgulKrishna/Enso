@@ -1,6 +1,7 @@
 The "What's new" of the next release: short points, one line each (the update sheet shows up to 4).
 Only the lines starting with "- " are shown. Rewrite them for every new ApplicationVersion.
 
-- A short tour for new users: why Ensō, how the reminder asks "Will you do it?", and the eight badges. Open it any time from You → About → Show the tour
-- Reminder times read the usual way: 6:30 PM instead of 18:30, everywhere
-- The top pill shows just below the status bar, so it never covers the clock
+- The tour now opens the first time you start Ensō, before sign-in
+- New tour pages: what an ensō means, and the alarm screen as it really looks
+- Opening the app no longer flashes Today before the sign-in screen
+- The sign-in screen fits without scrolling

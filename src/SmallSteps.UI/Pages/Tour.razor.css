@@ -147,12 +147,175 @@
     color: var(--leaf);
 }
 
-.art-logo { color: var(--text); }
-.art-logo.small { color: var(--leaf); }
+.art-logo { color: var(--leaf); }
+
+/* What an ensō is: the brush circle, its kanji written top to bottom, and a red seal, as on a scroll */
+.art-zen {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 22px;
+}
+
+.zen-circle { color: var(--text); }
+
+.zen-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.zen-kanji {
+    writing-mode: vertical-rl;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
+    font-size: 30px;
+    letter-spacing: 6px;
+    color: var(--text);
+}
+
+.seal {
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    background: #c8402a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 18px;
+}
+
+.zen-gloss {
+    grid-column: 1 / -1;
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: var(--sub);
+}
+
+/* The phone's alarm screen, as it really looks: always dark, Fuji purple */
+.art-alarm {
+    width: 250px;
+    background: #000;
+    color: #f5f5f7;
+    border: 1px solid #2c2c2e;
+    border-radius: 28px;
+    padding: 18px 16px 16px;
+    text-align: center;
+}
+
+.al-now {
+    margin: 0;
+    font-size: 36px;
+    font-weight: 300;
+    letter-spacing: -0.5px;
+}
+
+.al-when {
+    margin: 0 0 12px;
+    font-size: 11px;
+    color: #8e8e93;
+}
+
+.al-tile {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto;
+    border-radius: 20px;
+    background: #25213f;
+    box-shadow: 0 0 0 4px #000, 0 0 0 6px #8b81c3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.al-tile svg {
+    fill: none;
+    stroke: #c3bce6;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.al-title {
+    margin: 14px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.al-detail {
+    margin: 2px 0 12px;
+    font-size: 11px;
+    color: #8e8e93;
+}
+
+.al-later {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: #8e8e93;
+    margin-bottom: 12px;
+}
+
+.al-later .zz { color: #8b81c3; }
+
+.al-chip {
+    white-space: nowrap;
+    background: #1c1c1e;
+    color: #d1d1d6;
+    border-radius: 10px;
+    padding: 4px 7px;
+}
+
+.al-slider {
+    position: relative;
+    height: 44px;
+    border-radius: 22px;
+    background: #1c1c1e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    font-size: 12px;
+}
+
+.al-slider .no { color: #8e8e93; }
+.al-slider .yes { color: #a59aca; font-weight: 600; }
+
+.al-slider .knob {
+    position: absolute;
+    left: 50%;
+    width: 36px;
+    height: 36px;
+    margin-left: -18px;
+    border-radius: 50%;
+    background: #f5f5f7;
+}
 
 /* The reminder's question */
+.ask-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--sub);
+    margin-bottom: 8px;
+}
+
+.ask-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2.5px solid var(--leaf);
+}
+
 .art-ask {
-    width: 260px;
+    width: 280px;
     background: var(--fill);
     border-radius: 22px;
     padding: 18px;
@@ -172,18 +335,18 @@
 
 .ask-chips {
     display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 6px;
 }
 
 .chip {
     flex: 1;
     display: block;
-    padding: 10px;
+    padding: 9px 4px;
+    white-space: nowrap;
     border-radius: 14px;
     background: var(--fill-2);
     text-align: center;
-    font-size: 14px;
+    font-size: 12.5px;
     font-weight: 500;
 }
 

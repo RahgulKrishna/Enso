@@ -1,16 +1,19 @@
 @page "/tour"
 @layout BareLayout
 @inject NavigationManager Nav
+@inject HabitStore Store
+@inject IBrowser Browser
 
-@* The first-time walkthrough: a cover, then six short pages about why Ensō exists and how it works. Shown once after
-   Welcome; You → About → Show the tour opens it again. Its one colour is Wakaba, the young-leaf green of the first badge. *@
+@* The walkthrough: a cover, then seven short pages about why Ensō exists and how it works. Someone new sees it once on
+   this device, before Welcome; You → About → Show the tour opens it again. Its one colour is Wakaba, the young-leaf
+   green of the first badge. The alarm page copies the phone's real alarm screen, which keeps its own Fuji purple. *@
 
 <PageTitle>Welcome to Ensō</PageTitle>
 
 <div class="tour" @ontouchstart="TouchStart" @ontouchend="TouchEnd">
     @if (Page > 0)
     {
-        <button type="button" class="skip" @onclick="Done">Skip</button>
+        <button type="button" class="skip" @onclick="SkipAsync">Skip</button>
     }
 
     @if (Page == 0)
@@ -41,17 +44,38 @@
                         </div>
                         break;
                     case "meaning":
-                        <div class="art-logo"><Logo Size="132" /></div>
+                        <div class="art-zen" aria-hidden="true">
+                            <div class="zen-circle"><Logo Size="150" /></div>
+                            <div class="zen-side">
+                                <span class="zen-kanji">円相</span>
+                                <span class="seal">円</span>
+                            </div>
+                            <p class="zen-gloss">en · circle &nbsp;&nbsp; sō · form</p>
+                        </div>
                         break;
                     case "promise":
                         <div class="art-ask" aria-hidden="true">
+                            <div class="ask-head"><span class="ask-dot"></span>Ensō · now</div>
                             <p class="ask-title">Time to read</p>
                             <p class="ask-q">Will you do it?</p>
                             <div class="ask-chips">
                                 <span class="chip yes">I will</span>
                                 <span class="chip">Not today</span>
+                                <span class="chip">Remind me later</span>
                             </div>
-                            <span class="chip wide">Remind me later</span>
+                        </div>
+                        break;
+                    case "alarm":
+                        <div class="art-alarm" aria-hidden="true">
+                            <p class="al-now">7:00 AM</p>
+                            <p class="al-when">Right on time</p>
+                            <div class="al-tile">
+                                <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /></svg>
+                            </div>
+                            <p class="al-title">Time to read</p>
+                            <p class="al-detail">20 min · 12-day streak</p>
+                            <div class="al-later"><span class="zz">zᶻ</span> Remind me in <span class="al-chip">5 min</span><span class="al-chip">10 min</span><span class="al-chip">15 min</span></div>
+                            <div class="al-slider"><span class="no">‹ Not today</span><span class="knob"></span><span class="yes">I will ›</span></div>
                         </div>
                         break;
                     case "track":
@@ -73,7 +97,7 @@
                         </div>
                         break;
                     case "start":
-                        <div class="art-logo small"><Logo Size="64" /></div>
+                        <div class="art-logo"><Logo Size="64" /></div>
                         break;
                 }
             </div>
@@ -99,25 +123,34 @@
         {
             <button type="button" class="go" @onclick="Next">Next</button>
         }
+        else if (FirstRun)
+        {
+            <button type="button" class="go" @onclick="SkipAsync">Get started</button>
+        }
         else
         {
-            <button type="button" class="go" @onclick="AddFirst">Add my first habit</button>
-            <button type="button" class="later-btn" @onclick="Done">Later</button>
+            <button type="button" class="go" @onclick="AddFirstAsync">Add my first habit</button>
+            <button type="button" class="later-btn" @onclick="SkipAsync">Later</button>
         }
     </div>
 </div>
 
 @code {
+    /// <summary>Saved on the device once the tour has been seen, so it shows only the first time.</summary>
+    public const string SeenKey = "ss-tour-seen";
+
     private sealed record Slide(string Eyebrow, string Title, string Body, string Art);
 
     private static readonly Slide[] Slides =
     [
         new("WHY ENSŌ", "The hardest part is starting.",
             "We all have something we keep putting off. Ensō makes it small enough to start today, and keeps you coming back tomorrow.", "why"),
-        new("THE MEANING", "One stroke. Every day.",
-            "An ensō is a circle drawn in a single brushstroke. It doesn't need to be perfect, only finished. Show up once a day, and your circle closes.", "meaning"),
-        new("THE PROMISE", "It asks. You answer.",
-            "At the time you choose, Ensō rings, even on silent, and asks one question: Will you do it? Say I will, and make it a promise to yourself.", "promise"),
+        new("WHAT IS AN ENSŌ", "One stroke. Every day.",
+            "In Zen, an ensō is a circle drawn in a single breath, with one stroke of the brush. It isn't meant to be perfect, only whole. Every day you show up is one more stroke.", "meaning"),
+        new("THE PROMISE", "A promise that keeps asking.",
+            "At the time you choose, Ensō asks one question: Will you do it? Say I will, and it holds you to your word until it's done.", "promise"),
+        new("THE ALARM", "When it's time, it rings.",
+            "A full-screen alarm, even on silent. Slide to I will, choose Not today, or get reminded in 5, 10 or 15 minutes. No more \"I forgot.\"", "alarm"),
         new("EVERY DAY", "Tap the circle. Watch it grow.",
             "One tap marks it done. Each one fills today's ring and adds to your streak. Progress shows your whole week at a glance.", "track"),
         new("BADGES", "Earn your badge.",
@@ -127,6 +160,9 @@
     ];
 
     private int Page { get; set; }
+
+    /// <summary>Someone new (not yet past Welcome): the tour ends at Welcome instead of Add habit.</summary>
+    private bool FirstRun => !Store.Onboarded && Store.Active.Count == 0;
 
     private double _touchX;
 
@@ -142,9 +178,17 @@
             Page--;
     }
 
-    private void Done() => Nav.NavigateTo("", replace: true);
+    private async Task SkipAsync()
+    {
+        await Browser.SaveAsync(SeenKey, "1");
+        Nav.NavigateTo(FirstRun ? "welcome" : "", replace: true);
+    }
 
-    private void AddFirst() => Nav.NavigateTo("habit/new", replace: true);
+    private async Task AddFirstAsync()
+    {
+        await Browser.SaveAsync(SeenKey, "1");
+        Nav.NavigateTo("habit/new", replace: true);
+    }
 
     private void TouchStart(TouchEventArgs e) => _touchX = e.ChangedTouches.FirstOrDefault()?.ClientX ?? 0;
 

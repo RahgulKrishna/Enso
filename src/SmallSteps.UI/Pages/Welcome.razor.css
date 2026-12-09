@@ -1,5 +1,6 @@
 .welcome {
-    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+    /* the screen's own top and bottom padding (36px) is outside this box: count it, so the page fits without scrolling */
+    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px);
     display: flex;
     flex-direction: column;
     padding-bottom: 24px;

@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @inject HabitStore Store
 @inject CloudSync Sync
+@inject IBrowser Browser
+@inject NavigationManager Nav
 
 <div class="app">
     <main class="screen with-tabs">
@@ -9,7 +11,10 @@
             @Body
         }
     </main>
-    <TabBar />
+    @if (_ready)
+    {
+        <TabBar />
+    }
     <UndoBar AboveTabs="true" />
     <MilestoneCelebration />
     <IslandNotes />
@@ -21,6 +26,15 @@
     protected override async Task OnInitializedAsync()
     {
         await Store.EnsureLoadedAsync();
+        // Someone new: the tour first (once on this device), then Welcome. Nothing else draws meanwhile, so Today
+        // doesn't flash before the sign-in screen.
+        if (!Store.Onboarded && Store.Active.Count == 0)
+        {
+            var toured = await Browser.LoadAsync(SmallSteps.UI.Pages.Tour.SeenKey) is not null;
+            Nav.NavigateTo(toured ? "welcome" : "tour", replace: true);
+            _ = Sync.EnsureStartedAsync();
+            return;
+        }
         _ready = true;
         _ = Sync.EnsureStartedAsync(); // loads Google sign-in in the background
     }
