@@ -33,7 +33,7 @@ public class TourTests : AppTestContext
         }
 
         Assert.Equal(["The hardest part is starting.", "One stroke. Every day.", "A promise that keeps asking.",
-            "When it's time, it rings.", "Tap the circle. Watch it grow.", "Earn your badge.", "Start with one."], titles);
+            "When it's time, Ensō reminds you.", "Tap the circle. Watch it grow.", "Earn your badge.", "Start with one."], titles);
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() == "Next");
     }
 
