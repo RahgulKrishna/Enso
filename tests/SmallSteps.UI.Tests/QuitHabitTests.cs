@@ -30,12 +30,14 @@ public class QuitHabitTests : AppTestContext
         cut.FindAll(".chip").Single(b => b.TextContent.Trim() == "Yesterday").Click();
         Assert.Equal("That's 1 day already. Today shows the count, going up on its own.", cut.Find(".help").TextContent);
         cut.Find(".next-step").Click();
+        Assert.Equal("Quit a habit", cut.Find(".nav-title").TextContent);
+        Assert.Equal("Start quitting", cut.Find(".add-btn").TextContent);
         cut.Find(".add-btn").Click();
 
         var habit = Assert.Single(Store.Quitting);
         Assert.Equal(Today.AddDays(-1), habit.QuitSince);
         Assert.Equal(1, habit.DaysFree(Today));
-        Assert.Equal("No smoking added", Store.TakeNote()!.Text);
+        Assert.Equal("No smoking · day 2 of 365", Store.TakeNote()!.Text);
     }
 
     [Fact]
@@ -58,9 +60,9 @@ public class QuitHabitTests : AppTestContext
         var cut = Render<Today>();
 
         Assert.Equal("0 of 1 done", cut.Find(".count-main").TextContent);
-        Assert.Equal("Quitting", cut.Find(".quit-lab").TextContent);
+        Assert.Equal("Quitting", cut.Find(".quit-lab").TextContent.Trim());
         Assert.Equal("12", cut.Find(".free-n").TextContent);
-        Assert.Contains("Since 21 Nov", cut.FindAll(".hint").Last().TextContent);
+        Assert.Equal("Day 13 of 365 · 352 left", cut.FindAll(".hint").Last().TextContent);
     }
 
     [Fact]
@@ -94,7 +96,10 @@ public class QuitHabitTests : AppTestContext
         Assert.Equal(30, now.BestFree(Today));
         Assert.Equal(2, now.Starts);
         Assert.Equal("0", cut.Find(".quit-n").TextContent);
-        Assert.Contains("best 30 days · 2 starts", cut.Find(".quit-sub").TextContent);
+        Assert.Contains(Today, now.Slips!);
+        Assert.Contains("best run 30 days · 1 slip", cut.Find(".year-sub").TextContent);
+        Assert.Contains("day 31 of 365", cut.Find(".year-k").TextContent); // a slip keeps the year going
+        Assert.Single(cut.FindAll(".year-slip"));
     }
 
     [Fact]
@@ -124,5 +129,33 @@ public class QuitHabitTests : AppTestContext
     {
         Assert.Equal("Quit smoking", HabitGuess.QuitPhrase("Smoking"));
         Assert.Equal("No smoking", HabitGuess.QuitPhrase("No smoking"));
+    }
+
+    [Fact]
+    public async Task The_page_shows_goals_and_what_is_saved_once_a_cost_is_set()
+    {
+        var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-10));
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+
+        Assert.Equal(["1", "3", "7"], cut.FindAll(".goal.on").Select(g => g.TextContent));
+        cut.Find(".saved-btn").Click();
+        cut.Find("#cost").Change("12");
+        cut.Find(".cost-row button").Click();
+
+        Assert.Equal(12, Store.Get(h.Id)!.CostPerDay);
+        Assert.Equal(120, Store.Get(h.Id)!.Saved(Today));
+        Assert.Contains("120", cut.Find(".saved-v").TextContent);
+    }
+
+    [Fact]
+    public async Task Breathe_opens_a_one_minute_sheet_that_closes()
+    {
+        var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-2));
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+
+        cut.Find(".breathe-btn").Click();
+        Assert.Equal("60 s", cut.Find(".b-left").TextContent);
+        cut.Find(".b-close").Click();
+        Assert.Empty(cut.FindAll(".breathe"));
     }
 }

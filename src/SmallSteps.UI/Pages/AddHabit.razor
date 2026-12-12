@@ -76,7 +76,7 @@ else if (step == Step.Details && Quitting)
     <div class="add">
         <nav class="nav">
             <button type="button" class="nav-link back" @onclick="() => step = Step.Name"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
-            <h1 class="nav-title">New habit</h1>
+            <h1 class="nav-title">Quit a habit</h1>
             <span class="nav-space step-count"></span>
         </nav>
 
@@ -108,7 +108,7 @@ else if (step == Step.Details && Quitting)
         }
 
         <div class="foot center">
-            <button type="button" class="add-btn" disabled="@(!sinceSet)" @onclick="AddAsync">Add habit</button>
+            <button type="button" class="add-btn" disabled="@(!sinceSet)" @onclick="AddAsync">Start quitting</button>
         </div>
     </div>
 }
@@ -648,7 +648,7 @@ else if (step == Step.Details)
     private void ShowOnToday(Habit habit)
     {
         added = true;
-        Store.Note(habit.Icon, $"{habit.Name} added", habit.Id);
+        Store.Note(habit.Icon, habit.IsQuit ? $"{habit.Name} · day {habit.QuitCycle(Store.Today).Day} of 365" : $"{habit.Name} added", habit.Id);
         Nav.NavigateTo("", replace: true); // Back from Today must not come back here
     }
 }

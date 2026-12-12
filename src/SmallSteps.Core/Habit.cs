@@ -12,6 +12,9 @@ namespace SmallSteps.Core;
 /// <param name="QuitSince">A habit to quit ("No smoking"): the day the current run without it began. Null for a habit to build.</param>
 /// <param name="BestRun">A habit to quit: the longest run before the current one, in days.</param>
 /// <param name="Starts">A habit to quit: how many times a run began (1, then one more after each slip).</param>
+/// <param name="Slips">A habit to quit: the days it slipped (each one began a new run).</param>
+/// <param name="QuitFrom">A habit to quit: the first day without it, when the year's cycle began. Kept through slips.</param>
+/// <param name="CostPerDay">A habit to quit: what it cost a day, in the phone's currency (0 = not set).</param>
 public sealed record Habit(
     string Id,
     string Name,
@@ -30,7 +33,10 @@ public sealed record Habit(
     ReminderRepeat? Repeat = null,
     DateOnly? QuitSince = null,
     int BestRun = 0,
-    int Starts = 1)
+    int Starts = 1,
+    IReadOnlySet<DateOnly>? Slips = null,
+    double CostPerDay = 0,
+    DateOnly? QuitFrom = null)
 {
     /// <summary>A habit to quit: it has no check-ins, its days free count up on their own.</summary>
     public bool IsQuit => QuitSince is not null;
@@ -40,6 +46,45 @@ public sealed record Habit(
 
     /// <summary>The longest run, the current one included.</summary>
     public int BestFree(DateOnly today) => Math.Max(BestRun, DaysFree(today));
+
+    /// <summary>A habit to quit: the first day without it (the start of the first run).</summary>
+    public DateOnly? QuitStart => QuitSince is not { } since ? null
+        : QuitFrom is { } from ? from
+        : Slips is { Count: > 0 } || Starts > 1 ? (CreatedOn < since ? CreatedOn : since) : since;
+
+    /// <summary>The year it measures against: cycle 1 is the first 365 days from <see cref="QuitStart"/>, then cycle 2…</summary>
+    public const int CycleDays = 365;
+
+    /// <summary>A habit to quit: which year-long cycle today is in, today's day in it (1–365) and the days left.</summary>
+    public (int Cycle, int Day, int Left) QuitCycle(DateOnly today)
+    {
+        if (QuitStart is not { } start)
+            return (0, 0, 0);
+        var elapsed = Math.Max(0, today.DayNumber - start.DayNumber);
+        var day = elapsed % CycleDays + 1;
+        return (elapsed / CycleDays + 1, day, CycleDays - day);
+    }
+
+    /// <summary>Days without it in the current cycle (slips and days before the start don't count).</summary>
+    public int FreeInCycle(DateOnly today)
+    {
+        if (QuitStart is not { } start)
+            return 0;
+        var cycleStart = start.AddDays((QuitCycle(today).Cycle - 1) * CycleDays);
+        return Math.Max(0, today.DayNumber - cycleStart.DayNumber - (Slips?.Count(d => d >= cycleStart && d < today) ?? 0));
+    }
+
+    /// <summary>A habit to quit: was <paramref name="day"/> a day without it? (Slip days and days before the start weren't.)</summary>
+    public bool WasFreeOn(DateOnly day, DateOnly today) =>
+        QuitStart is { } start && day >= start && day < today && Slips?.Contains(day) != true;
+
+    /// <summary>A habit to quit: all days without it, over every run.</summary>
+    public int TotalFree(DateOnly today) => QuitStart is { } start
+        ? Math.Max(0, today.DayNumber - start.DayNumber - (Slips?.Count(d => d >= start && d < today) ?? 0))
+        : 0;
+
+    /// <summary>A habit to quit: what not doing it has saved so far (0 when no cost is set).</summary>
+    public double Saved(DateOnly today) => CostPerDay > 0 ? CostPerDay * TotalFree(today) : 0;
 
     /// <summary>
     /// The times of day the reminder comes: <see cref="Reminder"/>, then every <see cref="ReminderRepeat.Hours"/>

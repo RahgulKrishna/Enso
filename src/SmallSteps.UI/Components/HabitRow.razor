@@ -25,8 +25,13 @@
         {
             @* a habit to quit has nothing to tap: its days free count up on their own *@
             <a class="free" href="@($"habit/{Habit.Id}")" aria-label="@($"{Habit.Name}, {FreeDays} {(FreeDays == 1 ? "day" : "days")} free")">
-                <span class="free-n">@FreeDays</span>
-                <span class="free-l">@(FreeDays == 1 ? "day" : "days")</span>
+                <span class="free-ring">
+                    <svg viewBox="0 0 44 44" aria-hidden="true">
+                        <circle class="track" cx="22" cy="22" r="19" />
+                        <circle class="fill" cx="22" cy="22" r="19" stroke-dasharray="@FreeDash" />
+                    </svg>
+                    <span class="free-n">@FreeDays</span>
+                </span>
             </a>
         }
         else
@@ -73,6 +78,17 @@
     [Parameter] public EventCallback OnToggle { get; set; }
     /// <summary>A habit to quit: days without it so far.</summary>
     [Parameter] public int FreeDays { get; set; }
+
+    /// <summary>A habit to quit: the ring fills from the last goal towards the next.</summary>
+    private string FreeDash
+    {
+        get
+        {
+            const double c = 2 * Math.PI * 19;
+            var part = QuitMilestones.Progress(FreeDays) * c;
+            return string.Create(CultureInfo.InvariantCulture, $"{part:0.##} {c:0.##}");
+        }
+    }
 
     private string Dash
     {

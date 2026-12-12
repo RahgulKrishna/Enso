@@ -98,7 +98,7 @@
     background: transparent;
 }
 
-.dots i.today {
+.dots i.today, .legend i.today {
     background: transparent;
     border: 1.5px solid var(--text);
 }
@@ -710,7 +710,7 @@
 }
 
 .quit-n {
-    font-size: 64px;
+    font-size: 56px;
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.03em;
@@ -731,5 +731,193 @@
 
 .btn.slip {
     width: 100%;
+    margin-top: 12px;
     background: var(--fill);
 }
+
+.quit-ring {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.quit-ring svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.quit-ring circle {
+    fill: none;
+    stroke-width: 8;
+}
+
+.quit-ring .track { stroke: var(--fill); }
+
+.quit-ring .fill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dasharray .4s ease;
+}
+
+.quit-ring .quit-n,
+.quit-ring .quit-l {
+    position: relative;
+}
+
+.quit .quit-sub {
+    margin-top: 14px;
+}
+
+/* goals for a habit to quit: reached ones in green */
+.goals {
+    display: flex;
+    gap: 6px;
+}
+
+.goal {
+    flex: 1;
+    text-align: center;
+    padding: 7px 0;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--sub);
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.goal.on {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.saved {
+    margin-top: 16px;
+}
+
+.saved-btn {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--fill);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.saved-k {
+    font-size: 15px;
+    color: var(--sub);
+}
+
+.saved-v {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.saved-add {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--accent);
+}
+
+.cost-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.cost-row input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--fill);
+    color: var(--text);
+}
+
+.dots i.slip, .legend i.slip {
+    background: var(--danger);
+}
+
+.btn.breathe-btn {
+    width: 100%;
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.quit + .section,
+.goals + .saved {
+    margin-top: 8px;
+}
+
+/* a habit to quit: its year, with slips marked */
+.year {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--fill);
+}
+
+.year-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.year-k { font-weight: 600; }
+
+.year-left { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.year-bar {
+    position: relative;
+    height: 10px;
+    margin-top: 10px;
+    border-radius: 5px;
+    background: var(--fill-2);
+    overflow: hidden;
+}
+
+.year-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 5px;
+    background: var(--accent);
+}
+
+.year-slip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--danger);
+}
+
+.year-sub {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--sub);
+}
+
+.quit + .goals { margin-top: 6px; }

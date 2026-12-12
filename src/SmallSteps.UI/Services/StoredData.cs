@@ -20,6 +20,10 @@ public sealed class StoredData
     public string Theme { get; set; } = "system";
     public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
 
+    /// <summary>Currency for money saved on habits to quit ("INR", "USD"…); null = from the phone's region.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Currency { get; set; }
+
     /// <summary>When this data last changed, in Unix milliseconds. The newer copy wins when devices sync.</summary>
     public long UpdatedAt { get; set; }
 
@@ -80,6 +84,18 @@ public sealed class StoredHabit
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Starts { get; set; }
 
+    /// <summary>A habit to quit: the days it slipped ("yyyy-MM-dd"), or null when none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Slips { get; set; }
+
+    /// <summary>A habit to quit: the first day without it ("yyyy-MM-dd"), kept through slips.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? QuitFrom { get; set; }
+
+    /// <summary>A habit to quit: what it cost a day (0 = not set).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double CostPerDay { get; set; }
+
     /// <summary>Rest days ("yyyy-MM-dd"), or null when none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Rests { get; set; }
@@ -93,7 +109,10 @@ public sealed class StoredHabit
         RepeatHours > 0 && TimeOnly.TryParseExact(RepeatUntil, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var until)
             ? ReminderRepeat.Clean(new(RepeatHours, until), at) : null,
         DateOnly.TryParseExact(QuitSince, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var since) ? since : null,
-        Math.Max(0, BestRun), Math.Max(1, Starts));
+        Math.Max(0, BestRun), Math.Max(1, Starts),
+        Slips is { Count: > 0 } ? Slips.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null,
+        double.IsFinite(CostPerDay) && CostPerDay > 0 ? CostPerDay : 0,
+        DateOnly.TryParseExact(QuitFrom, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from) ? from : null);
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -116,6 +135,9 @@ public sealed class StoredHabit
         QuitSince = h.QuitSince?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         BestRun = h.BestRun,
         Starts = h.IsQuit ? h.Starts : 0,
+        Slips = h.Slips is { Count: > 0 } ? h.Slips.Order().Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList() : null,
+        CostPerDay = h.CostPerDay,
+        QuitFrom = h.QuitStart?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
     };
 }
 
@@ -157,6 +179,7 @@ public static class StoredDataMerge
             SoundsOn = remote.SoundsOn,
             Theme = remote.Theme,
             WeekStart = remote.WeekStart,
+            Currency = remote.Currency ?? local.Currency,
             UpdatedAt = Math.Max(local.UpdatedAt, remote.UpdatedAt),
             LinkedUid = local.LinkedUid,
             Habits = habits,

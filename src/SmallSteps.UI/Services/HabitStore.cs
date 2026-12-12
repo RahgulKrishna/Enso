@@ -136,6 +136,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         SoundsOn = data.SoundsOn;
         Theme = data.Theme;
         WeekStart = data.WeekStart;
+        Currency = Currencies.Find(data.Currency)?.Code;
         UpdatedAt = data.UpdatedAt;
         LinkedUid = data.LinkedUid;
         _habits.AddRange(data.Habits.Select(h => h.ToHabit()));
@@ -166,6 +167,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         SoundsOn = SoundsOn,
         Theme = Theme,
         WeekStart = WeekStart,
+        Currency = Currency,
         UpdatedAt = UpdatedAt,
         LinkedUid = LinkedUid,
         Habits = _habits.Select(StoredHabit.From).ToList(),
@@ -545,7 +547,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     {
         var order = _habits.Count == 0 ? 0 : _habits.Max(h => h.Order) + 1;
         var habit = new Habit(Guid.NewGuid().ToString("N")[..12], name.Trim(), icon, null, Habit.EveryDay, Today,
-            Order: order, QuitSince: since > Today ? Today : since);
+            Order: order, QuitSince: since > Today ? Today : since, QuitFrom: since > Today ? Today : since);
         _habits.Add(habit);
         await SaveAsync();
         return habit;
@@ -558,7 +560,18 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         if (i < 0 || !_habits[i].IsQuit)
             return Task.CompletedTask;
         var h = _habits[i];
-        _habits[i] = h with { BestRun = h.BestFree(Today), Starts = h.Starts + 1, QuitSince = Today };
+        var slips = new HashSet<DateOnly>(h.Slips ?? (IEnumerable<DateOnly>)[]) { Today };
+        _habits[i] = h with { BestRun = h.BestFree(Today), Starts = h.Starts + 1, QuitSince = Today, Slips = slips, QuitFrom = h.QuitStart };
+        return SaveAsync();
+    }
+
+    /// <summary>A habit to quit: what it cost a day, so the page can show what's saved (0 clears it).</summary>
+    public Task SetCostAsync(string id, double perDay)
+    {
+        var i = _habits.FindIndex(h => h.Id == id);
+        if (i < 0 || !_habits[i].IsQuit)
+            return Task.CompletedTask;
+        _habits[i] = _habits[i] with { CostPerDay = double.IsFinite(perDay) && perDay > 0 ? Math.Round(perDay, 2) : 0 };
         return SaveAsync();
     }
 
@@ -659,6 +672,18 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Theme = theme;
         await browser.SetThemeAsync(theme);
         await SaveAsync();
+    }
+
+    /// <summary>The chosen currency code, or null to follow the phone's region.</summary>
+    public string? Currency { get; private set; }
+
+    /// <summary>The currency money is shown in: the chosen one, else the phone's.</summary>
+    public Currency Money => Currencies.Find(Currency) ?? Currencies.FromRegion();
+
+    public Task SetCurrencyAsync(string code)
+    {
+        Currency = Currencies.Find(code)?.Code;
+        return SaveAsync();
     }
 
     public Task SetWeekStartAsync(DayOfWeek day)

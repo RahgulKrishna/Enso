@@ -130,9 +130,32 @@
     color: var(--sub);
 }
 
+/* habits to quit: their own card, apart from the day's check-ins */
+.quit-card {
+    margin-top: 22px;
+    padding: 12px 14px 2px;
+    border-radius: 18px;
+    background: var(--fill);
+}
+
 .quit-lab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 13px;
-    font-weight: 500;
-    color: var(--sub);
-    margin: 22px 0 4px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0;
+}
+
+.quit-card ::deep .row {
+    background: transparent;
+}
+
+.quit-card ::deep .row:last-child {
+    border-bottom: none;
+}
+
+.quit-card ::deep .tile {
+    background: var(--bg);
 }

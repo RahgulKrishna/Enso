@@ -1,0 +1,31 @@
+@page "/settings/currency"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+
+<PageTitle>Currency · Ensō</PageTitle>
+
+<SettingsPage Title="Currency">
+    <div class="group" role="radiogroup" aria-label="Currency">
+        @foreach (var c in Currencies.All)
+        {
+            var on = Store.Money.Code == c.Code;
+            <button type="button" role="radio" class="it" aria-checked="@(on ? "true" : "false")" @onclick="() => Store.SetCurrencyAsync(c.Code)">
+                <span class="it-left"><span class="cur">@c.Symbol.Trim()</span>@c.Name</span>
+                @if (on)
+                {
+                    <Icon Name="check" Size="18" Stroke="2.5" />
+                }
+            </button>
+        }
+    </div>
+    <p class="note">Used for what you save on habits you quit.</p>
+</SettingsPage>
+
+@code {
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

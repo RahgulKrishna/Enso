@@ -92,6 +92,10 @@
             <span class="it-left"><span class="ic"><Icon Name="calendar" Size="17" /></span>Week starts on</span>
             <span class="it-right"><span class="val">@Store.WeekStart</span><span class="chev">›</span></span>
         </button>
+        <button type="button" class="it currency-link" @onclick='() => Go("settings/currency")'>
+            <span class="it-left"><span class="ic"><Icon Name="coins" Size="17" /></span>Currency</span>
+            <span class="it-right"><span class="val">@Store.Money.Symbol.Trim() @Store.Money.Code</span><span class="chev">›</span></span>
+        </button>
     </div>
 
     <p class="gt">Habits</p>

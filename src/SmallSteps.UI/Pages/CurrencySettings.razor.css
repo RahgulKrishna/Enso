@@ -1,0 +1,6 @@
+.cur {
+    display: inline-block;
+    min-width: 40px;
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+}

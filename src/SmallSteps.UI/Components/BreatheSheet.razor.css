@@ -1,0 +1,80 @@
+.breathe {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+}
+
+.b-circle {
+    width: 220px;
+    height: 220px;
+    display: grid;
+    place-items: center;
+}
+
+/* in for 4 s (grows), out for 6 s (settles) */
+.b-mark {
+    color: var(--accent);
+    line-height: 0;
+    animation: breath 10s ease-in-out infinite;
+}
+
+@keyframes breath {
+    0% { transform: scale(.7); }
+    40% { transform: scale(1.25); }
+    100% { transform: scale(.7); }
+}
+
+.b-say {
+    position: relative;
+    height: 30px;
+    margin: 36px 0 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    width: 100%;
+}
+
+.b-say span {
+    position: absolute;
+    inset: 0;
+    animation: 10s linear infinite;
+}
+
+.b-say .in { animation-name: say-in; }
+.b-say .out { animation-name: say-out; }
+
+@keyframes say-in {
+    0%, 38% { opacity: 1; }
+    42%, 100% { opacity: 0; }
+}
+
+@keyframes say-out {
+    0%, 38% { opacity: 0; }
+    42%, 96% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.b-say.done { height: auto; }
+
+.b-left {
+    margin: 10px 0 0;
+    color: var(--sub);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.b-close {
+    margin-top: 40px;
+    min-width: 160px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .b-mark { animation: none; }
+}

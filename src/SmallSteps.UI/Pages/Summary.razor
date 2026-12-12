@@ -61,7 +61,7 @@ else
             {
                 <a class="q-row" href="@($"habit/{h.Id}")">
                     <span class="q-name">@h.Name</span>
-                    <span class="q-best">best @h.BestFree(Store.Today)</span>
+                    <span class="q-best">day @h.QuitCycle(Store.Today).Day of 365</span>
                     <span class="q-n">@h.DaysFree(Store.Today)</span>
                 </a>
             }

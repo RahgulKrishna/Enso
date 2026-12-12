@@ -1,0 +1,57 @@
+@* One minute of slow breathing for a craving: the ensō grows as you breathe in (4 s) and settles as you breathe out
+   (6 s), six times. Cravings usually fade within a few minutes; this gets you through the first one. *@
+@implements IDisposable
+
+<div class="breathe" role="dialog" aria-modal="true" aria-label="Breathe for one minute">
+    @if (left > 0)
+    {
+        <div class="b-circle" aria-hidden="true"><span class="b-mark"><Logo Size="140" /></span></div>
+        <p class="b-say" aria-live="polite"><span class="in">Breathe in</span><span class="out">Breathe out</span></p>
+        <p class="b-left">@left s</p>
+        <button type="button" class="btn btn-plain b-close" @onclick="CloseAsync">Stop</button>
+    }
+    else
+    {
+        <div class="b-done"><LeafMark Size="120" /></div>
+        <p class="b-say done">One minute done.</p>
+        <p class="b-left">The craving passes. You're still free.</p>
+        <button type="button" class="btn btn-go b-close" @onclick="CloseAsync">Done</button>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private int left = 60;
+    private readonly CancellationTokenSource cts = new();
+
+    protected override void OnInitialized() => _ = TickAsync();
+
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (left > 0 && await timer.WaitForNextTickAsync(cts.Token))
+            {
+                left--;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private Task CloseAsync()
+    {
+        cts.Cancel();
+        return OnClose.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}
