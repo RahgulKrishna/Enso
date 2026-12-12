@@ -187,7 +187,7 @@ public class ReorderTests : AppTestContext
     {
         var cut = Render<Today>();
 
-        cut.Find(".list-foot .link").Click();
+        cut.Find(".list-foot .link:not(.pick-start)").Click();
 
         Assert.Equal(cut.FindAll(".row").Count, cut.FindAll("button.grip").Count);
         Assert.Empty(cut.FindAll("button.tick"));
