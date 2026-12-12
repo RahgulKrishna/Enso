@@ -11,7 +11,7 @@
 }
 
 .slice {
-    fill: var(--text);
+    fill: var(--c-pie);
     stroke: var(--bg);
     stroke-width: .025;
 }
@@ -38,7 +38,7 @@
     width: 10px;
     height: 10px;
     border-radius: 3px;
-    background: var(--text);
+    background: var(--c-pie);
     flex: none;
 }
 

@@ -11,10 +11,8 @@
         <p class="eyebrow accent">@Selected.ToString("dddd, d MMMM", Culture)</p>
         <h1 class="greet">@if (string.IsNullOrWhiteSpace(Store.Name)) { @Store.GreetingPart } else { @Store.GreetingPart<text>, </text><span class="accent">@Store.Name</span> }</h1>
     </div>
+    <a class="round-btn" href="habit/new" aria-label="Add habit"><Icon Name="plus" Size="18" Stroke="2" /></a>
 </header>
-
-@* New habit: a green + above the tab bar; scrolled far down the list it opens into "+ New habit" *@
-<a class="new-fab" href="habit/new" aria-label="New habit"><Icon Name="plus" Size="22" Stroke="2.4" /><span class="new-label" aria-hidden="true">New habit</span></a>
 
 <WeekStrip Today="Store.Today" @bind-Selected="Selected" HasAllDone="AllDone" WeekStart="Store.WeekStart" />
 
@@ -92,8 +90,6 @@ else
         }
     </div>
 }
-
-<div class="fab-room" aria-hidden="true"></div>
 
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");

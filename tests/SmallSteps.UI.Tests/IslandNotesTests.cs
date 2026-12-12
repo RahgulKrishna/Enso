@@ -54,12 +54,13 @@ public class IslandNotesTests : AppTestContext
 
         await Store.TapAsync(read.Id, Store.Today);
         var note = Store.TakeNote()!;
-        Assert.Equal("📖 Read · locked in", note.Text);
+        Assert.Equal("Read · locked in", note.Text);
+        Assert.Equal("book-open", note.Icon); // the habit's own icon, not an emoji
         Assert.True(note.Tick);
 
         await Store.TapAsync(read.Id, Store.Today); // tapped again: back to not done, no tick
         note = Store.TakeNote()!;
-        Assert.Equal("↩️ Read · not done yet", note.Text);
+        Assert.Equal("Read · not done yet", note.Text);
         Assert.False(note.Tick);
     }
 
@@ -72,7 +73,7 @@ public class IslandNotesTests : AppTestContext
         await Store.TapAsync(read.Id, Store.Today);
         await Store.TapAsync(walk.Id, Store.Today);
 
-        Assert.Equal("🎉 All 2 done. Day complete.", Store.TakeNote()!.Text);
+        Assert.Equal("All 2 done. Day complete.", Store.TakeNote()!.Text);
     }
 
     [Fact]
@@ -84,16 +85,16 @@ public class IslandNotesTests : AppTestContext
         Clock.Advance(TimeSpan.FromDays(1)); // the next day
 
         await Store.TapAsync(water.Id, Store.Today);
-        Assert.Equal("💧 Drink water · 1 of 8, keep going", Store.TakeNote()!.Text);
+        Assert.Equal("Drink water · 1 of 8, keep going", Store.TakeNote()!.Text);
 
         await Store.TapAsync(read.Id, Store.Today);
-        Assert.Equal("📖 Read · locked in. 2 days in a row", Store.TakeNote()!.Text);
+        Assert.Equal("Read · locked in. 2 days in a row", Store.TakeNote()!.Text);
     }
 
     [Fact]
     public void A_note_without_a_tick_shows_none()
     {
-        Store.Note("", "↩️ Read · not done yet", "h1", tick: false);
+        Store.Note("", "Read · not done yet", "h1", tick: false);
 
         var cut = Render<IslandNotes>();
 

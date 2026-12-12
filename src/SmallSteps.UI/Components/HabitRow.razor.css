@@ -97,9 +97,9 @@
 }
 
 .done .circle {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
 }
 
 /* ---- counted habits: a ring that fills with each tap ---- */
@@ -148,12 +148,12 @@
 }
 
 .done .ring {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--text);
+    color: var(--bg);
 }
 
 .done .ring .track, .done .ring .fill {
-    stroke: var(--accent);
+    stroke: var(--text);
 }
 
 .partial .tile {

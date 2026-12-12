@@ -16,6 +16,16 @@
     overflow: hidden;
 }
 
+/* A short note: liquid glass. The page shows through, blurred and a little brighter, with a light edge on top. */
+.island:not(.wide) {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-edge);
+    color: var(--glass-text);
+    box-shadow: var(--glass-shade), inset 0 1px 0 var(--glass-shine), inset 0 -1px 1px rgba(0, 0, 0, .04);
+    backdrop-filter: blur(24px) saturate(190%) brightness(1.05);
+    -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.05);
+}
+
 .island.wide {
     width: calc(min(100vw, var(--app-width)) - 2 * var(--gutter));
     max-width: 360px;

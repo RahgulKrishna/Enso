@@ -1,4 +1,4 @@
-- A touch of green: your name, today's date, ticks, progress and the active tab
-- New habit is a green + at the bottom; scroll down and it says New habit
-- Ticking a habit shows a short line at the top in place of the undo bar
-- Progress: the heatmap follows 7D, 30D, 3M or 1Y; the name box opens the keyboard
+- The pill at the top is now glass, in light and dark, with the habit's own icon
+- + is back at the top of Today
+- Ticks are back in their original colour
+- Charts get their own colours: trend, share of check-ins, habits and weekdays

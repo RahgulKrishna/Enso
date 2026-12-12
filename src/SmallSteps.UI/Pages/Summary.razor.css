@@ -183,7 +183,7 @@
 .track span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--c-bars);
     border-radius: 5px;
 }
 
@@ -226,7 +226,7 @@
     width: 100%;
     max-width: 22px;
     border-radius: 5px;
-    background: var(--accent);
+    background: var(--c-week);
 }
 
 .wk .low b {

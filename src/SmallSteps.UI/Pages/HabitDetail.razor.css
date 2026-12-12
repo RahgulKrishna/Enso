@@ -261,7 +261,6 @@
 
 .tt-ring ::deep .tt-check {
     position: absolute;
-    color: var(--accent);
 }
 
 .dots i.part, .legend i.part {
@@ -401,7 +400,7 @@
     width: 100%;
     max-width: 22px;
     border-radius: 5px;
-    background: var(--text);
+    background: var(--c-week);
 }
 
 .wk .low b {
@@ -439,7 +438,7 @@
 .track span {
     display: block;
     height: 100%;
-    background: var(--text);
+    background: var(--c-bars);
     border-radius: 5px;
 }
 
@@ -576,11 +575,6 @@
 .chip.on {
     background: var(--text);
     color: var(--bg);
-}
-
-.chip.on.done-chip {
-    background: var(--accent);
-    color: var(--on-accent);
 }
 
 .stepper {

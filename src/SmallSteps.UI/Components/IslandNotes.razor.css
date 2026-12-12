@@ -7,5 +7,5 @@
 
 .note-tick {
     display: inline-flex;
-    color: #8db33a;
+    color: var(--accent);
 }

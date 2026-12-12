@@ -19,19 +19,19 @@ svg {
 
 .line {
     fill: none;
-    stroke: var(--accent);
+    stroke: var(--c-line);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
 }
 
 .area {
-    fill: var(--accent);
+    fill: var(--c-line);
     opacity: .07;
 }
 
 .dot {
-    fill: var(--accent);
+    fill: var(--c-line);
     stroke: var(--bg);
     stroke-width: 2;
 }

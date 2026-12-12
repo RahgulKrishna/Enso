@@ -374,50 +374,32 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     }
 
     /// <summary>
-    /// After a check-in, one line in the pill at the top saying what happened ("📖 Read 10 pages · locked in").
-    /// It replaces the undo bar: a mis-tap is fixed by tapping the habit again.
+    /// After a check-in, one line in the pill at the top saying what happened ("Read 10 pages · locked in"), with the
+    /// habit's own icon. It replaces the undo bar: a mis-tap is fixed by tapping the habit again.
     /// </summary>
     private void Announce(string habitId, DateOnly day, bool? rested = null)
     {
         if (Get(habitId) is not { } habit)
             return;
-        var e = EmojiFor(habit);
+        var icon = habit.Icon;
         var tick = true;
         string text;
         if (rested == true)
-            text = $"😌 {habit.Name} · rest day. Your streak is safe.";
+            text = $"{habit.Name} · rest day. Your streak is safe.";
         else if (rested == false)
-            (text, tick) = ($"↩️ {habit.Name} · rest day cancelled", false);
+            (text, tick) = ($"{habit.Name} · rest day cancelled", false);
         else if (CountOn(habitId, day) is var n && n <= 0)
-            (text, tick) = ($"↩️ {habit.Name} · not done yet", false);
+            (text, tick, icon) = ($"{habit.Name} · not done yet", false, "rotate-ccw");
         else if (n < habit.Target)
-            text = $"{e} {habit.Name} · {n} of {habit.Target}, keep going";
+            (text, tick) = ($"{habit.Name} · {n} of {habit.Target}, keep going", false);
         else if (day == Today && ScheduledOn(day).Where(h => !h.IsRestOn(day)).ToList() is { Count: > 1 } due && due.All(h => IsDone(h.Id, day)))
-            text = $"🎉 All {due.Count} done. Day complete.";
+            (text, icon) = ($"All {due.Count} done. Day complete.", "sparkles");
         else if (day == Today && CurrentStreak(habit) is var streak && streak >= 2)
-            text = $"{e} {habit.Name} · locked in. {streak} days in a row";
+            text = $"{habit.Name} · locked in. {streak} days in a row";
         else
-            text = $"{e} {habit.Name} · locked in";
-        Note("", text, habitId, tick);
+            text = $"{habit.Name} · locked in";
+        Note(icon, text, habitId, tick);
     }
-
-    /// <summary>An emoji for a habit's icon, at the start of its line in the pill.</summary>
-    public static string EmojiFor(Habit habit) => Emoji.GetValueOrDefault(habit.Icon ?? "", "✅");
-
-    private static readonly Dictionary<string, string> Emoji = new()
-    {
-        ["footprints"] = "🚶", ["bike"] = "🚴", ["dumbbell"] = "💪", ["waves"] = "🏊", ["person-standing"] = "🧘",
-        ["mountain"] = "⛰️", ["activity"] = "🏃", ["heart-pulse"] = "❤️", ["timer"] = "⏱️", ["trophy"] = "🏆",
-        ["droplet"] = "💧", ["glass-water"] = "💧", ["coffee"] = "☕", ["apple"] = "🍎", ["salad"] = "🥗",
-        ["carrot"] = "🥕", ["utensils"] = "🍽️", ["pill"] = "💊", ["wine"] = "🍷", ["cigarette-off"] = "🚭",
-        ["leaf"] = "🌿", ["flower"] = "🌸", ["sprout"] = "🌱", ["moon"] = "🌙", ["bed"] = "🛏️",
-        ["alarm-clock"] = "⏰", ["sun"] = "☀️", ["smile"] = "😊", ["heart"] = "❤️", ["sparkles"] = "✨",
-        ["book-open"] = "📖", ["pen-line"] = "✍️", ["graduation-cap"] = "🎓", ["languages"] = "🗣️", ["lightbulb"] = "💡",
-        ["code"] = "💻", ["laptop"] = "💻", ["briefcase"] = "💼", ["target"] = "🎯", ["list-checks"] = "📝",
-        ["music"] = "🎵", ["headphones"] = "🎧", ["mic"] = "🎤", ["palette"] = "🎨", ["camera"] = "📷",
-        ["users"] = "👥", ["phone"] = "📞", ["paw-print"] = "🐾", ["home"] = "🏠", ["wallet"] = "👛",
-        ["coins"] = "💰", ["smartphone"] = "📱", ["smartphone-off"] = "📵", ["flame"] = "🔥", ["star"] = "⭐",
-    };
 
     /// <summary>The last change to a day, kept for a few seconds so a mis-tap can be undone.</summary>
     public sealed record UndoStep(string HabitId, DateOnly Day, int Count, bool Rest, string Text);
