@@ -549,8 +549,15 @@ if found in ("Use without an account", "Continue with Google"):
         time.sleep(2)
         back()
         found, xml = wait_for("Reminder logs", "Something went wrong", seconds=15)
+        time.sleep(2)  # the "erased" pill and the page settle first, or the tap lands on nothing
+        found, xml = wait_for("Reminder logs", "Something went wrong", seconds=10)
         tap("Reminder logs", xml)
         found, xml = wait_for("No reminders today", seconds=20)
+        if found is None:  # the tap missed while the screen moved: once more
+            found, xml = wait_for("Reminder logs", seconds=10)
+            if found:
+                tap("Reminder logs", xml)
+            found, xml = wait_for("No reminders today", seconds=20)
         step("Erase all data also clears the reminder logs", found == "No reminders today", xml, f"Erased: {erased}.")
 
 errors = app_errors()
