@@ -89,6 +89,15 @@ def find(label: str, xml: str) -> tuple[int, int, int, int] | None:
     return None
 
 
+def hide_keyboard() -> None:
+    """Closes the on-screen keyboard if it's up (the name box opens it by itself), so it can't cover a button."""
+    adb("shell", "input", "keyevent", "111")  # Escape
+    time.sleep(1)
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        adb("shell", "input", "keyevent", "4")  # Back only closes the keyboard while it's up
+        time.sleep(1)
+
+
 def tap(label: str, xml: str | None = None) -> bool:
     """Taps the element whose text starts with the label, scrolling it into view first
     (the web view lists elements below the screen too; a tap there would hit the tab bar)."""
@@ -272,8 +281,7 @@ if found in ("Use without an account", "Continue with Google"):
         tap_class("android.widget.EditText", xml)
         time.sleep(1)
         adb("shell", "input", "text", "Tester")
-        adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
-        time.sleep(1)
+        hide_keyboard()
         tap("Get started")
         found, xml = wait_for("Start your first habit", "New habit", "Something went wrong", seconds=30)
         step("Get started opens Today", found == "Start your first habit", xml)
