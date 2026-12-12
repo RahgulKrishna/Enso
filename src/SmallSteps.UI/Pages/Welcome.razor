@@ -26,7 +26,7 @@
             </svg>
             @(Busy ? "Signing in…" : "Continue with Google")
         </button>
-        <button type="button" class="btn btn-plain" @onclick="() => local = true">Use without an account</button>
+        <button type="button" class="btn btn-plain" @onclick="UseLocal">Use without an account</button>
         @if (Sync.Error is { } error)
         {
             <p class="err" role="alert">@error</p>
@@ -37,7 +37,7 @@
     {
         <label class="name-field">
             <span>What should we call you?</span>
-            <input @bind="name" maxlength="24" placeholder="Your first name" autocomplete="given-name" />
+            <input @ref="nameInput" @bind="name" maxlength="24" placeholder="Your first name" autocomplete="given-name" />
         </label>
         <button type="button" class="btn btn-dark" @onclick="StartAsync">Get started</button>
         <button type="button" class="btn btn-plain" @onclick="SampleAsync">Explore with sample habits</button>
@@ -49,6 +49,23 @@
     private string? name;
     private bool local;
     private bool leaving;
+    private bool focusName;
+    private ElementReference nameInput;
+
+    // "Use without an account" opens the name box with the cursor in it, so the phone's keyboard comes up at once.
+    private void UseLocal()
+    {
+        local = true;
+        focusName = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusName)
+            return;
+        focusName = false;
+        try { await nameInput.FocusAsync(); } catch (Exception) { /* focusing is a nicety */ }
+    }
 
     private bool Busy => Sync.State == SyncState.Connecting;
 

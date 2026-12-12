@@ -12,6 +12,9 @@
     --go-fill: #1f883d;   /* its buttons, with white text */
     --up: #1d7f45;
     --down: #b42318;
+    /* Wakaba, the young-leaf green: the one accent (dates, your name, ticks, streaks, progress). Darker on white so it stays readable. */
+    --accent: #5f8420;
+    --on-accent: #ffffff;
 
     --app-width: 480px;
     --gutter: 20px;
@@ -53,6 +56,8 @@ input, textarea, [contenteditable] {
     --go-fill: #238636;
     --up: #32d74b;
     --down: #ff6961;
+    --accent: #8db33a;
+    --on-accent: #0b0b0b;
     color-scheme: dark;
 }
 
@@ -72,6 +77,8 @@ input, textarea, [contenteditable] {
     --go-fill: #238636;
         --up: #32d74b;
         --down: #ff6961;
+        --accent: #8db33a;
+        --on-accent: #0b0b0b;
     }
 }
 
@@ -136,6 +143,9 @@ h1:focus { outline: none; }
     color: var(--sub);
     margin: 0;
 }
+
+/* The accent green on a word or number: a date line, your name, a streak. */
+.accent, .eyebrow.accent { color: var(--accent); }
 
 .large-title {
     font-size: 34px;

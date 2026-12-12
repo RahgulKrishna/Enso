@@ -30,8 +30,8 @@
 }
 
 .seg button.on {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--accent);
+    color: var(--on-accent);
     box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
 }
 
@@ -183,7 +183,7 @@
 .track span {
     display: block;
     height: 100%;
-    background: var(--text);
+    background: var(--accent);
     border-radius: 5px;
 }
 
@@ -226,7 +226,7 @@
     width: 100%;
     max-width: 22px;
     border-radius: 5px;
-    background: var(--text);
+    background: var(--accent);
 }
 
 .wk .low b {

@@ -258,7 +258,7 @@ public class HeatmapTests : AppTestContext
     {
         var h = await Store.AddAsync("Read", "book", null, Habit.EveryDay);
 
-        Assert.Contains("Last 6 months", Render<Summary>().Markup);
+        Assert.Contains("Last 30 days", Render<Summary>().Markup); // the heatmap follows the period (30D by default)
         Assert.Single(Render<HabitDetail>(p => p.Add(x => x.Id, h.Id)).FindAll(".heat"));
     }
 

@@ -23,7 +23,7 @@ else
         }
     </div>
 
-    <p class="eyebrow range"><Icon Name="calendar" Size="14" Stroke="2" />@RangeText(report.Range)</p>
+    <p class="eyebrow accent range"><Icon Name="calendar" Size="14" Stroke="2" />@RangeText(report.Range)</p>
 
     <div class="headline">
         <DonutChart Percent="report.Total.Percent" />
@@ -43,7 +43,7 @@ else
     <div class="stats">
         <div><div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
         <div><div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
-        <div><div class="v">@report.BestStreak</div><div class="k">Best streak</div></div>
+        <div><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
     </div>
 
     @if (Store.Quitting is { Count: > 0 } quitting)
@@ -62,8 +62,8 @@ else
         </div>
     }
 
-    <div class="section"><span>Last 6 months</span><span>All habits</span></div>
-    <Heatmap Habits="Building" />
+    <div class="section"><span>@Heatmap.TitleFor(period)</span><span>All habits</span></div>
+    <Heatmap Habits="Building" Weeks="Heatmap.WeeksFor(period)" />
 
     <div class="section"><span>Trend</span><span>Completion</span></div>
     <LineChart Points="trend" Weekly="weekly" />

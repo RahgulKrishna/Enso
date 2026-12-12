@@ -37,6 +37,8 @@
     font-weight: 600;
     overflow: hidden;
     margin-bottom: 12px;
+    /* a thin green ring around your photo */
+    box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 5px var(--accent);
 }
 
 .avatar img {

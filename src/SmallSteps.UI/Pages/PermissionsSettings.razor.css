@@ -20,7 +20,7 @@
     background: var(--fill-2);
 }
 
-.bars span.on { background: var(--text); }
+.bars span.on { background: var(--accent); }
 
 .sum-text {
     margin: 0;

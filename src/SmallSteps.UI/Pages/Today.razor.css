@@ -6,16 +6,53 @@
     padding-top: 8px;
 }
 
-.round-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--fill);
-    color: var(--text);
-    display: grid;
-    place-items: center;
-    margin-bottom: 4px;
+/* New habit: a green + above the tab bar. Scrolled far down the list, the words "New habit" slide out of it, and
+   tuck back in on the way up. The scroll position drives the motion, so it follows the finger smoothly. */
+.new-fab {
+    position: fixed;
+    z-index: 11;
+    bottom: calc(var(--safe-bottom) + 80px);
+    right: max(var(--gutter), calc((100vw - var(--app-width)) / 2 + var(--gutter)));
+    height: 56px;
+    min-width: 56px;
+    padding: 0 17px;
+    border-radius: 28px;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease;
 }
+
+.new-fab:active { transform: scale(.94); }
+
+.new-label {
+    max-width: 0;
+    opacity: 0;
+    margin-left: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+@supports (animation-timeline: scroll()) {
+    .new-label {
+        animation: open-label linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 160px 230px;
+    }
+}
+
+@keyframes open-label {
+    to { max-width: 110px; opacity: 1; margin-left: 8px; }
+}
+
+/* room at the end of the page, so the button never covers the last habit */
+.fab-room { height: 64px; }
 
 .count {
     display: flex;
@@ -39,7 +76,7 @@
 
 .ring-fill {
     fill: none;
-    stroke: var(--text);
+    stroke: var(--accent);
     stroke-width: 4;
     stroke-linecap: round;
     transition: stroke-dasharray .4s ease;

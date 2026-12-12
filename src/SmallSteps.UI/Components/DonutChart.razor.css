@@ -23,7 +23,7 @@ circle {
 }
 
 .fill {
-    stroke: var(--text);
+    stroke: var(--accent);
     stroke-linecap: round;
     transition: stroke-dasharray .4s ease;
 }

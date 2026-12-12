@@ -38,7 +38,7 @@
 
         <span class="tile lg"><Icon Name="@habit.Icon" Size="30" Stroke="1.6" /></span>
         <h1 class="title">@habit.Name</h1>
-        <p class="eyebrow">@SubTitle</p>
+        <p class="eyebrow accent">@SubTitle</p>
 
         @if (habit.IsQuit)
         {
@@ -106,7 +106,7 @@
         }
 
         <div class="stats">
-            <div><div class="v">@current</div><div class="k">Streak</div></div>
+            <div><div class="v accent">@current</div><div class="k">Streak</div></div>
             <div><div class="v">@best</div><div class="k">Best streak</div></div>
             <div><div class="v">@(last30.Percent is { } p ? $"{p}%" : "–")</div><div class="k">Last 30 days</div></div>
         </div>
@@ -152,7 +152,7 @@
                     }
                     else
                     {
-                        <button type="button" class="chip @(edDone ? "on" : "")" aria-pressed="@(edDone ? "true" : "false")"
+                        <button type="button" class="chip done-chip @(edDone ? "on" : "")" aria-pressed="@(edDone ? "true" : "false")"
                                 @onclick="() => Store.SetCountAsync(habit.Id, ed, edDone ? 0 : 1)">@(edDone ? "Done" : "Mark done")</button>
                     }
                     @if (edRest)
@@ -218,7 +218,7 @@
                         @onclick="() => SelectPeriod(per)">@Periods.Label(per)</button>
             }
         </div>
-        <p class="eyebrow range"><Icon Name="calendar" Size="14" Stroke="2" />@RangeText(report.Range)</p>
+        <p class="eyebrow accent range"><Icon Name="calendar" Size="14" Stroke="2" />@RangeText(report.Range)</p>
 
         <div class="headline">
             <DonutChart Percent="report.Total.Percent" />
@@ -243,11 +243,11 @@
                 <div><div class="v">@report.Total.Done</div><div class="k">Check-ins</div></div>
                 <div><div class="v">@(report.Total.Scheduled - report.Total.Done)</div><div class="k">Missed</div></div>
             }
-            <div><div class="v">@report.BestStreak</div><div class="k">Best streak</div></div>
+            <div><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
         </div>
 
-        <div class="section"><span>Last 6 months</span><span>Check-ins</span></div>
-        <Heatmap Habits="heatHabits" />
+        <div class="section"><span>@Heatmap.TitleFor(period)</span><span>Check-ins</span></div>
+        <Heatmap Habits="heatHabits" Weeks="Heatmap.WeeksFor(period)" />
 
         <div class="section"><span>Trend</span><span>Completion</span></div>
         <LineChart Points="trend" Weekly="weekly" Caption="@(weekly ? null : "7-day average")" />

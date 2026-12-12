@@ -86,7 +86,7 @@
 }
 
 .dots i.on, .legend i.on {
-    background: var(--text);
+    background: var(--accent);
 }
 
 .dots i.skip, .legend i.skip {
@@ -261,10 +261,11 @@
 
 .tt-ring ::deep .tt-check {
     position: absolute;
+    color: var(--accent);
 }
 
 .dots i.part, .legend i.part {
-    background: conic-gradient(var(--text) calc(var(--p) * 360deg), var(--fill-2) 0);
+    background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--fill-2) 0);
 }
 
 .handle {
@@ -327,8 +328,8 @@
 }
 
 .seg button.on {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--accent);
+    color: var(--on-accent);
     box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
 }
 
@@ -575,6 +576,11 @@
 .chip.on {
     background: var(--text);
     color: var(--bg);
+}
+
+.chip.on.done-chip {
+    background: var(--accent);
+    color: var(--on-accent);
 }
 
 .stepper {

@@ -2,7 +2,7 @@
 @inject HabitStore Store
 
 <div class="heat-wrap">
-    <div class="heat" role="img" aria-label="@AriaText" style="grid-template-columns: 16px repeat(@Weeks, minmax(0, 1fr))">
+    <div class="heat" role="img" aria-label="@AriaText" style="grid-template-columns: 16px repeat(@Weeks, @(Weeks >= 13 ? "minmax(0, 1fr)" : "22px"))">
         <span></span>
         @for (var r = 0; r < 7; r++)
         {
@@ -32,6 +32,24 @@
 
     /// <summary>How many weeks to show, ending with this week. 26 (half a year) fits a phone.</summary>
     [Parameter] public int Weeks { get; set; } = 26;
+
+    /// <summary>The weeks that cover a period: the heatmap follows the 7D / 30D / 3M / 1Y choice.</summary>
+    public static int WeeksFor(Period period) => period switch
+    {
+        Period.Days7 => 1,
+        Period.Days30 => 5,
+        Period.Months3 => 13,
+        _ => 53,
+    };
+
+    /// <summary>The heading over the heatmap for a period.</summary>
+    public static string TitleFor(Period period) => period switch
+    {
+        Period.Days7 => "This week",
+        Period.Days30 => "Last 30 days",
+        Period.Months3 => "Last 3 months",
+        _ => "Last year",
+    };
 
     private DateOnly first;
     private Dictionary<DateOnly, Tally> days = [];

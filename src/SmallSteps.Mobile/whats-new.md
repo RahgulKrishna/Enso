@@ -1,3 +1,4 @@
-- Clearer tour wording: Ensō reminds you when it's time
-- The tour opens the first time you start Ensō, before sign-in
-- Opening the app no longer flashes Today before the sign-in screen
+- A touch of green: your name, today's date, ticks, progress and the active tab
+- New habit is a green + at the bottom; scroll down and it says New habit
+- Ticking a habit shows a short line at the top in place of the undo bar
+- Progress: the heatmap follows 7D, 30D, 3M or 1Y; the name box opens the keyboard

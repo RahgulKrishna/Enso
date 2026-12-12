@@ -29,10 +29,10 @@
 }
 
 .heat i.l0, .heat-key i.l0 { background: var(--fill-2); }
-.heat i.l1, .heat-key i.l1 { background: color-mix(in srgb, var(--text) 28%, var(--fill-2)); }
-.heat i.l2, .heat-key i.l2 { background: color-mix(in srgb, var(--text) 52%, var(--fill-2)); }
-.heat i.l3, .heat-key i.l3 { background: color-mix(in srgb, var(--text) 76%, var(--fill-2)); }
-.heat i.l4, .heat-key i.l4 { background: var(--text); }
+.heat i.l1, .heat-key i.l1 { background: color-mix(in srgb, var(--accent) 30%, var(--fill-2)); }
+.heat i.l2, .heat-key i.l2 { background: color-mix(in srgb, var(--accent) 55%, var(--fill-2)); }
+.heat i.l3, .heat-key i.l3 { background: color-mix(in srgb, var(--accent) 78%, var(--fill-2)); }
+.heat i.l4, .heat-key i.l4 { background: var(--accent); }
 
 .heat i.f {
     background: transparent;

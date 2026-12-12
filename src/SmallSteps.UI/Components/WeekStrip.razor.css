@@ -41,8 +41,8 @@
 }
 
 .on .n {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--accent);
+    color: var(--on-accent);
     font-weight: 600;
 }
 
@@ -54,7 +54,7 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: var(--text);
+    background: var(--accent);
     margin-top: 4px;
 }
 

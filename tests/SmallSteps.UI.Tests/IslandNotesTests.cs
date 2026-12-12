@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using SmallSteps.Core;
 using SmallSteps.UI.Components;
 
 namespace SmallSteps.UI.Tests;
@@ -43,5 +44,59 @@ public class IslandNotesTests : AppTestContext
         cut.WaitForAssertion(() => Assert.Equal("Read added", cut.Find(".note-text").TextContent));
         cut.Find(".island-in").Click();
         Assert.EndsWith("/habit/h2", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task A_check_in_says_so_in_the_pill_instead_of_an_undo_bar()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+
+        await Store.TapAsync(read.Id, Store.Today);
+        var note = Store.TakeNote()!;
+        Assert.Equal("📖 Read · locked in", note.Text);
+        Assert.True(note.Tick);
+
+        await Store.TapAsync(read.Id, Store.Today); // tapped again: back to not done, no tick
+        note = Store.TakeNote()!;
+        Assert.Equal("↩️ Read · not done yet", note.Text);
+        Assert.False(note.Tick);
+    }
+
+    [Fact]
+    public async Task The_last_habit_of_the_day_says_the_day_is_complete()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        var walk = await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+
+        await Store.TapAsync(read.Id, Store.Today);
+        await Store.TapAsync(walk.Id, Store.Today);
+
+        Assert.Equal("🎉 All 2 done. Day complete.", Store.TakeNote()!.Text);
+    }
+
+    [Fact]
+    public async Task A_counted_habit_says_how_far_it_is_and_a_streak_is_named()
+    {
+        var water = await Store.AddAsync("Drink water", "droplet", null, Habit.EveryDay, target: 8, unit: "glasses");
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        await Store.TapAsync(read.Id, Store.Today);
+        Clock.Advance(TimeSpan.FromDays(1)); // the next day
+
+        await Store.TapAsync(water.Id, Store.Today);
+        Assert.Equal("💧 Drink water · 1 of 8, keep going", Store.TakeNote()!.Text);
+
+        await Store.TapAsync(read.Id, Store.Today);
+        Assert.Equal("📖 Read · locked in. 2 days in a row", Store.TakeNote()!.Text);
+    }
+
+    [Fact]
+    public void A_note_without_a_tick_shows_none()
+    {
+        Store.Note("", "↩️ Read · not done yet", "h1", tick: false);
+
+        var cut = Render<IslandNotes>();
+
+        Assert.Empty(cut.FindAll(".note-tick"));
     }
 }
