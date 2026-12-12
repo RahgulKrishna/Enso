@@ -73,6 +73,16 @@ internal sealed class Back : AndroidX.Activity.OnBackPressedCallback
             return;
         }
 
+        // a page may take Back first (picking several habits closes before the app leaves)
+        web.EvaluateJavascript("(window.ensoBack && window.ensoBack()) ? 'taken' : 'free'", new BackAnswer(answer =>
+        {
+            if (answer?.Contains("taken") != true)
+                Step(web);
+        }));
+    }
+
+    private static void Step(Android.Webkit.WebView web)
+    {
         var path = (Android.Net.Uri.Parse(web.Url ?? "")?.Path ?? "/").TrimEnd('/').ToLowerInvariant();
         if (path.Length == 0)
             Platform.CurrentActivity?.MoveTaskToBack(true);
@@ -80,6 +90,11 @@ internal sealed class Back : AndroidX.Activity.OnBackPressedCallback
             web.EvaluateJavascript("Blazor.navigateTo('/')", null);
         else
             web.GoBack();
+    }
+
+    private sealed class BackAnswer(Action<string?> done) : Java.Lang.Object, Android.Webkit.IValueCallback
+    {
+        public void OnReceiveValue(Java.Lang.Object? value) => done(value?.ToString());
     }
 }
 #endif

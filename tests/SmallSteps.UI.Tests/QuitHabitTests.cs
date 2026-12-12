@@ -134,19 +134,24 @@ public class QuitHabitTests : AppTestContext
     }
 
     [Fact]
-    public async Task The_page_shows_goals_and_what_is_saved_once_a_cost_is_set()
+    public async Task The_page_shows_what_is_saved_once_a_cost_is_set()
     {
         var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-10));
         var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
 
-        Assert.Equal(["1", "3", "7"], cut.FindAll(".goal.on").Select(g => g.TextContent));
+        Assert.Empty(cut.FindAll(".goal")); // the row of goal chips is gone; "Next goal" says enough
         cut.Find(".saved-btn").Click();
+        Assert.Equal(Store.Money.Symbol.Trim(), cut.Find(".cost-sym").TextContent);
         cut.Find("#cost").Change("12");
-        cut.Find(".cost-row button").Click();
+        cut.Find(".cost-save").Click();
 
         Assert.Equal(12, Store.Get(h.Id)!.CostPerDay);
         Assert.Equal(120, Store.Get(h.Id)!.Saved(Today));
         Assert.Contains("120", cut.Find(".saved-v").TextContent);
+
+        cut.Find(".saved-btn").Click();
+        cut.Find(".cost-actions .btn-plain").Click(); // Cancel keeps the cost
+        Assert.Equal(12, Store.Get(h.Id)!.CostPerDay);
     }
 
     [Fact]

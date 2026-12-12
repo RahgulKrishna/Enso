@@ -1,4 +1,3 @@
-- New widgets: Ensō overview (consistency, this week, top habits, badge) and Staying free
-- Habits to quit turn blue, from Quit a habit to Start quitting, and count to 31 December with slips taken off
-- Long-press a habit to pick several, then archive or delete them together
-- Livelier breathing minute; widget previews show what you'll get
+- Picking several habits? Back now closes the picking instead of leaving the app
+- Habits to quit: a calmer page, without the row of goal days
+- Setting what a habit cost you a day is clearer: the amount large, Save and Cancel under it

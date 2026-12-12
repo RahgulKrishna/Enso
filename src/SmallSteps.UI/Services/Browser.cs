@@ -15,6 +15,12 @@ public interface IBrowser
 
     /// <summary>Turns on drag-to-reorder for the rows inside <paramref name="list"/>; calls OnReorder(id, index) on <paramref name="target"/>.</summary>
     Task EnableReorderAsync(Microsoft.AspNetCore.Components.ElementReference list, object target);
+
+    /// <summary>
+    /// The phone's Back button calls OnBack() on <paramref name="target"/> instead of its usual step (null: back to
+    /// normal). Used while something on the page should close first, such as picking several habits.
+    /// </summary>
+    Task SetBackAsync(object? target) => Task.CompletedTask;
 }
 
 public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
@@ -44,6 +50,8 @@ public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
 
     public async Task EnableReorderAsync(Microsoft.AspNetCore.Components.ElementReference list, object target) =>
         await (await Module).InvokeVoidAsync("enableReorder", list, target);
+
+    public async Task SetBackAsync(object? target) => await (await Module).InvokeVoidAsync("setBack", target);
 
     public async ValueTask DisposeAsync()
     {

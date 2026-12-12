@@ -280,12 +280,30 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if ((picking || reordering) != backTaken)
+        {
+            // while picking or reordering, the phone's Back ends that instead of leaving the app
+            backTaken = picking || reordering;
+            selfRef ??= DotNetObjectReference.Create(this);
+            try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
+            catch (Exception) { /* Cancel still closes it */ }
+        }
         if (!reordering)
             return;
         selfRef ??= DotNetObjectReference.Create(this);
         try { await Browser.EnableReorderAsync(listRef, selfRef); }
         catch (Exception) { /* drag is optional; arrow keys and taps still work */ }
     }
+
+    private bool backTaken;
+
+    [JSInvokable]
+    public Task OnBack() => InvokeAsync(() =>
+    {
+        StopPicking();
+        reordering = false;
+        StateHasChanged();
+    });
 
     [JSInvokable]
     public Task OnReorder(string habitId, int newIndex)
@@ -299,6 +317,8 @@ else
     public void Dispose()
     {
         Store.Changed -= OnStoreChanged;
+        if (backTaken)
+            _ = Browser.SetBackAsync(null);
         selfRef?.Dispose();
     }
 }

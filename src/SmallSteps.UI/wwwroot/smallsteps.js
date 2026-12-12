@@ -163,3 +163,9 @@ export function enableReorder(list, dotnet) {
         list.__dotnet.invokeMethodAsync('OnReorder', row.dataset.id, to);
     });
 }
+
+// The phone's Back button asks window.ensoBack() first (MainPage.cs): true means the page took it, such as closing
+// the picking of several habits, so the app neither leaves nor goes back a page.
+export function setBack(dotnet) {
+    window.ensoBack = dotnet ? () => { dotnet.invokeMethodAsync('OnBack'); return true; } : null;
+}

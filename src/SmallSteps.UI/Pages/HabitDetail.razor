@@ -59,13 +59,6 @@
                 <span class="quit-sub">Next goal: @next @(next == 1 ? "day" : "days") · @(next - free) to go</span>
             </div>
 
-            <div class="goals" aria-label="Goals, in days">
-                @foreach (var step in QuitMilestones.Steps)
-                {
-                    <span class="goal @(bestRun >= step ? "on" : "")">@step</span>
-                }
-            </div>
-
             @* this calendar year: free days out of the days it has till 31 December; slips taken off, marked red *@
             <div class="year">
                 <div class="year-top"><span class="year-k">@Store.Today.Year</span><span class="year-left">@year.Left @(year.Left == 1 ? "day" : "days") left</span></div>
@@ -89,10 +82,19 @@
             <div class="saved">
                 @if (editingCost)
                 {
-                    <label class="saved-k" for="cost">What did it cost you a day?</label>
-                    <div class="cost-row">
-                        <input id="cost" type="number" inputmode="decimal" min="0" step="any" placeholder="@CurrencyPlaceholder" @bind="costText" />
-                        <button type="button" class="btn btn-go" @onclick="SaveCostAsync">Save</button>
+                    @* a card of its own: the amount large with the currency before it, the buttons under it *@
+                    <div class="cost-card">
+                        <label class="cost-k" for="cost">What did it cost you a day?</label>
+                        <div class="cost-field">
+                            <span class="cost-sym">@Store.Money.Symbol.Trim()</span>
+                            <input id="cost" type="number" inputmode="decimal" min="0" step="any" placeholder="0" @bind="costText" />
+                            <span class="cost-per">a day</span>
+                        </div>
+                        <p class="cost-hint">Every day free adds this to what you've saved.</p>
+                        <div class="cost-actions">
+                            <button type="button" class="btn btn-plain" @onclick="() => editingCost = false">Cancel</button>
+                            <button type="button" class="btn btn-go cost-save" @onclick="SaveCostAsync">Save</button>
+                        </div>
                     </div>
                 }
                 else if (habit.CostPerDay > 0)
@@ -381,7 +383,6 @@
     }
 
 
-    private string CurrencyPlaceholder => $"{Store.Money.Symbol.Trim()} a day";
 
     private void EditCost()
     {

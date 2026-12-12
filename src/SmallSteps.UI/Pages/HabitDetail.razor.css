@@ -776,28 +776,6 @@
 }
 
 /* goals for a habit to quit: reached ones in green */
-.goals {
-    display: flex;
-    gap: 6px;
-}
-
-.goal {
-    flex: 1;
-    text-align: center;
-    padding: 7px 0;
-    border-radius: 999px;
-    background: var(--fill);
-    color: var(--sub);
-    font-size: 13px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-}
-
-.goal.on {
-    background: var(--accent);
-    color: var(--on-accent);
-}
-
 .saved {
     margin-top: 16px;
 }
@@ -834,22 +812,78 @@
     color: var(--accent);
 }
 
-.cost-row {
-    display: flex;
-    gap: 10px;
-    margin-top: 8px;
+/* what it cost a day: its own card, the amount large */
+.cost-card {
+    padding: 16px;
+    border-radius: var(--radius);
+    background: var(--fill);
 }
 
-.cost-row input {
+.cost-k {
+    display: block;
+    font-size: 15px;
+    color: var(--sub);
+}
+
+.cost-field {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+}
+
+.cost-sym {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.cost-field input {
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 16px;
-    padding: 12px 14px;
-    border-radius: var(--radius);
-    border: 1px solid var(--line);
-    background: var(--fill);
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
     color: var(--text);
+    -moz-appearance: textfield;
+}
+
+.cost-field input::-webkit-outer-spin-button,
+.cost-field input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.cost-field input::placeholder {
+    color: var(--faint);
+}
+
+.cost-per {
+    font-size: 15px;
+    color: var(--sub);
+}
+
+.cost-hint {
+    margin: 8px 0 14px;
+    font-size: 13px;
+    color: var(--sub);
+}
+
+.cost-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.cost-actions .btn {
+    flex: 1;
+    margin: 0;
 }
 
 .dots i.slip, .legend i.slip {
@@ -866,9 +900,6 @@
 }
 
 .quit + .section,
-.goals + .saved {
-    margin-top: 8px;
-}
 
 /* a habit to quit: its year, with slips marked */
 .year {
@@ -949,4 +980,4 @@
     color: var(--sub);
 }
 
-.quit + .goals { margin-top: 6px; }
+
