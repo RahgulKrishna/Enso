@@ -225,6 +225,9 @@ def app_errors() -> str:
         if re.search(r"CONSOLE|chromium.*(Uncaught|Error)|Exception|DOTNET|mono-rt|monodroid|FATAL|AndroidRuntime|"
                      r"blazor|Blazor|SmallSteps", line)
         and "ExceptionHandler" not in line
+        # uiautomator starts a VM for every screen read: those lines say nothing about the app
+        and not re.search(r"AndroidRuntime\(\s*\d+\): (>>>>>> START|Using default boot image|Leaving lock profiling|"
+                          r"Calling main entry com\.android\.commands|Shutting down VM)", line)
     ]
     return "\n".join(keep[-120:])
 
@@ -558,7 +561,8 @@ if found in ("Use without an account", "Continue with Google"):
             if found:
                 tap("Reminder logs", xml)
             found, xml = wait_for("No reminders today", seconds=20)
-        step("Erase all data also clears the reminder logs", found == "No reminders today", xml, f"Erased: {erased}.")
+        step("Erase all data also clears the reminder logs", found == "No reminders today", xml,
+             f"Erased: {erased}." + ("" if found else "\nApp log:\n" + app_errors()[-2500:]))
 
 errors = app_errors()
 js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]
