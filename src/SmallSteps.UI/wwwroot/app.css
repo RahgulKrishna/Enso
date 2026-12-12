@@ -13,7 +13,7 @@
     --up: #1d7f45;
     --down: #b42318;
     /* Wakaba, the young-leaf green: the one accent (dates, your name, ticks, streaks, progress). Darker on white so it stays readable. */
-    --accent: #5f8420;
+    --accent: #1a7f37;    /* GitHub green on light: Wakaba was too pale on white */
     --on-accent: #ffffff;
 
     --app-width: 480px;
