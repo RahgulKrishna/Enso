@@ -17,6 +17,8 @@
 }
 else
 {
+    @if (Building.Count > 0)
+    {
     <div class="seg" role="tablist" aria-label="Period">
         @foreach (var p in Enum.GetValues<Period>())
         {
@@ -48,6 +50,8 @@ else
         <div><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
     </div>
 
+    }
+
     @if (Store.Quitting is { Count: > 0 } quitting)
     {
         @* habits to quit don't count in completion: they show their days free *@
@@ -64,6 +68,14 @@ else
         </div>
     }
 
+    @if (Building.Count == 0)
+    {
+        @* only habits to quit: no completion to show, so no empty charts *@
+        <p class="quit-only">Completion, streaks and charts show up here once you add a habit to build.</p>
+        <a class="btn btn-go quit-add" href="habit/new">Add a habit</a>
+    }
+    else
+    {
     <div class="section"><span>@Heatmap.TitleFor(period)</span><span>All habits</span></div>
     <Heatmap Habits="Building" Days="Heatmap.DaysFor(period)" />
 
@@ -136,6 +148,7 @@ else
         <b>@allTime.Total.Done.ToString("N0") check-ins all time</b>
         Since @StartText · @allTime.Range.Days.ToString("N0") @(allTime.Range.Days == 1 ? "day" : "days") · @allTime.PerfectDays perfect @(allTime.PerfectDays == 1 ? "day" : "days")
     </div>
+    }
 }
 
 @code {

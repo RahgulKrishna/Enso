@@ -328,3 +328,16 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+/* only habits to quit */
+.quit-only {
+    margin: 24px 0 0;
+    color: var(--sub);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.quit-add {
+    margin-top: 16px;
+    align-self: flex-start;
+}

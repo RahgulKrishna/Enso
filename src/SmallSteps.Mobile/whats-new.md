@@ -1,4 +1,4 @@
-- Heatmap: swipe through the year, today in focus; 1Y shows month calendars
-- New screens for a fresh start on Today and Progress, and a name to begin
-- The pill shows your habit in green; bars on Progress are green
-- Tour: the ensō with its leaf, and the alarm as it looks on your phone
+- Done habits turn green: the tick and the habit's icon
+- Habits to quit: no "Nothing scheduled" beside them, and Progress shows only their days free
+- Messages at the top now show on a habit's own page too
+- Tour reminder: clearer rings, more room around "Not today"

@@ -64,6 +64,22 @@ public class QuitHabitTests : AppTestContext
     }
 
     [Fact]
+    public async Task Only_habits_to_quit_show_no_empty_day_or_empty_charts()
+    {
+        await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-3));
+
+        var today = Render<Today>();
+        Assert.DoesNotContain("Nothing scheduled", today.Markup);
+        Assert.Equal("3", today.Find(".free-n").TextContent);
+
+        var progress = Render<Summary>();
+        Assert.Equal("3", progress.Find(".q-n").TextContent);
+        Assert.NotNull(progress.Find(".quit-only"));
+        Assert.Empty(progress.FindAll(".seg"));
+        Assert.DoesNotContain("Trend", progress.Markup);
+    }
+
+    [Fact]
     public async Task Starting_again_counts_from_today_and_keeps_the_best_run()
     {
         var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-30));

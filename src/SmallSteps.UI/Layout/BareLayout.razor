@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @inject HabitStore Store
 @inject CloudSync Sync
+@inject IBrowser Browser
+@inject NavigationManager Nav
 
 <div class="app">
     <main class="screen">
@@ -10,14 +12,27 @@
         }
     </main>
     <MilestoneCelebration />
+    <IslandNotes />
 </div>
 
 @code {
     private bool _ready;
 
+    /// <summary>Pages someone new may open before Welcome is done.</summary>
+    private static readonly string[] OpenBeforeWelcome = ["tour", "welcome", "privacy"];
+
     protected override async Task OnInitializedAsync()
     {
         await Store.EnsureLoadedAsync();
+        // Someone new who opens a link straight to a page (Settings, a habit): the tour or Welcome first, as on Today.
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
+        if (!Store.Onboarded && Store.Active.Count == 0 && !OpenBeforeWelcome.Contains(path.Split('/')[0]))
+        {
+            var toured = await Browser.LoadAsync(SmallSteps.UI.Pages.Tour.SeenKey) is not null;
+            Nav.NavigateTo(toured ? "welcome" : "tour", replace: true);
+            _ = Sync.EnsureStartedAsync();
+            return;
+        }
         _ready = true;
         _ = Sync.EnsureStartedAsync(); // loads Google sign-in in the background
     }

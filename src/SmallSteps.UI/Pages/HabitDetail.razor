@@ -96,7 +96,7 @@
             else if (!done && Store.CanRest(habit.Id, Store.Today))
             {
                 <button type="button" class="rest-link" @onclick="() => Store.SetRestAsync(habit.Id, Store.Today, true)">
-                    Take a rest day <span class="sub">· keeps your streak · once a week</span>
+                    Take a rest day <span class="sub">· keeps your streak ·&nbsp;once&nbsp;a&nbsp;week</span>
                 </button>
             }
             else if (!done)

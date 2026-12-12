@@ -87,9 +87,9 @@
     transform: scale(.88);
 }
 
+/* done: the tile keeps its look, its icon and the tick turn green */
 .done .tile {
-    background: var(--text);
-    color: var(--bg);
+    color: var(--accent);
 }
 
 .done .name {
@@ -97,9 +97,8 @@
 }
 
 .done .circle {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg);
+    border: 2px solid var(--accent);
+    color: var(--accent);
 }
 
 /* ---- counted habits: a ring that fills with each tap ---- */
@@ -148,12 +147,11 @@
 }
 
 .done .ring {
-    background: var(--text);
-    color: var(--bg);
+    color: var(--accent);
 }
 
 .done .ring .track, .done .ring .fill {
-    stroke: var(--text);
+    stroke: var(--accent);
 }
 
 .partial .tile {

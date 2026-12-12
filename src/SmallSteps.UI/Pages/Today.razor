@@ -27,7 +27,7 @@
         <a class="btn btn-go" href="habit/new">Add your first habit</a>
     </section>
 }
-else if (habits.Count == 0)
+else if (habits.Count == 0 && (Selected != Store.Today || Store.Quitting.Count == 0))
 {
     <section class="empty">
         <h2>Nothing scheduled</h2>
