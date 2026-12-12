@@ -37,7 +37,7 @@ public class QuitHabitTests : AppTestContext
         var habit = Assert.Single(Store.Quitting);
         Assert.Equal(Today.AddDays(-1), habit.QuitSince);
         Assert.Equal(1, habit.DaysFree(Today));
-        Assert.Equal("No smoking · day 2 of 365", Store.TakeNote()!.Text);
+        Assert.Equal("No smoking · 30 days to win this year", Store.TakeNote()!.Text);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class QuitHabitTests : AppTestContext
         Assert.Equal("0 of 1 done", cut.Find(".count-main").TextContent);
         Assert.Equal("Quitting", cut.Find(".quit-lab").TextContent.Trim());
         Assert.Equal("12", cut.Find(".free-n").TextContent);
-        Assert.Equal("Day 13 of 365 · 352 left", cut.FindAll(".hint").Last().TextContent);
+        Assert.Equal("12/41 · 28 left", cut.FindAll(".hint").Last().TextContent);
     }
 
     [Fact]
@@ -97,8 +97,10 @@ public class QuitHabitTests : AppTestContext
         Assert.Equal(2, now.Starts);
         Assert.Equal("0", cut.Find(".quit-n").TextContent);
         Assert.Contains(Today, now.Slips!);
-        Assert.Contains("best run 30 days · 1 slip", cut.Find(".year-sub").TextContent);
-        Assert.Contains("day 31 of 365", cut.Find(".year-k").TextContent); // a slip keeps the year going
+        Assert.Contains("best run 30 days", cut.Find(".year-sub").TextContent);
+        Assert.Equal("/59 days free", cut.Find(".year-of").TextContent); // a slip keeps the year going: 3 Nov – 31 Dec
+        Assert.Equal("30", cut.Find(".year-n").TextContent);
+        Assert.Equal("−1", cut.Find(".year-minus").TextContent);
         Assert.Single(cut.FindAll(".year-slip"));
     }
 

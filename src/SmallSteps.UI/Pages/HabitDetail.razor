@@ -7,6 +7,7 @@
 @if (habit is not null)
 {
     <PageTitle>@habit.Name · Ensō</PageTitle>
+    <div class="@(habit.IsQuit ? "quit-scope" : "")" style="display:contents">
 
     <section class="top">
         <nav class="nav">
@@ -44,8 +45,7 @@
         {
             var free = habit.DaysFree(Store.Today);
             var bestRun = habit.BestFree(Store.Today);
-            var slips = habit.Slips?.Count ?? Math.Max(0, habit.Starts - 1);
-            var (cycle, cycleDay, left) = habit.QuitCycle(Store.Today);
+            var year = habit.QuitYearOn(Store.Today)!;
             var next = QuitMilestones.Next(free);
             <div class="quit">
                 <span class="quit-ring">
@@ -66,17 +66,24 @@
                 }
             </div>
 
-            @* the year it measures against: cycle 1 is the first 365 days; slips show as red marks *@
+            @* this calendar year: free days out of the days it has till 31 December; slips taken off, marked red *@
             <div class="year">
-                <div class="year-top"><span class="year-k">@(cycle > 1 ? $"Year {cycle}" : "Your year") · day @cycleDay of 365</span><span class="year-left">@left days left</span></div>
-                <div class="year-bar" role="img" aria-label="@($"Day {cycleDay} of 365, {left} days left")">
-                    <span class="year-fill" style="width:@((cycleDay * 100.0 / 365).ToString("0.##", CultureInfo.InvariantCulture))%"></span>
-                    @foreach (var slip in SlipsInCycle(habit))
+                <div class="year-top"><span class="year-k">@Store.Today.Year</span><span class="year-left">@year.Left @(year.Left == 1 ? "day" : "days") left</span></div>
+                <div class="year-score">
+                    <span class="year-n">@year.Free</span><span class="year-of">/@year.Total days free</span>
+                    @if (year.Slips > 0)
                     {
-                        <i class="year-slip" style="left:@(slip.ToString("0.##", CultureInfo.InvariantCulture))%"></i>
+                        <span class="year-minus" title="Slips">−@year.Slips</span>
                     }
                 </div>
-                <p class="year-sub">Since @habit.QuitStart!.Value.ToString("d MMM yyyy", Culture) · best run @bestRun @(bestRun == 1 ? "day" : "days")@(slips > 0 ? $" · {slips} {(slips == 1 ? "slip" : "slips")}" : " · no slips")</p>
+                <div class="year-bar" role="img" aria-label="@($"{year.Free} of {year.Total} days free this year, {year.Slips} slips, {year.Left} days left")">
+                    <span class="year-fill" style="width:@((year.Elapsed * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></span>
+                    @foreach (var slip in year.SlipDays)
+                    {
+                        <i class="year-slip" style="left:@((year.At(slip) * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></i>
+                    }
+                </div>
+                <p class="year-sub">Since @habit.QuitStart!.Value.ToString("d MMM yyyy", Culture) · best run @bestRun @(bestRun == 1 ? "day" : "days")</p>
             </div>
 
             <div class="saved">
@@ -347,6 +354,7 @@
         }
     </section>
     }
+    </div>
 }
 
 @code {
@@ -372,15 +380,6 @@
         return string.Create(CultureInfo.InvariantCulture, $"{part:0.##} {c:0.##}");
     }
 
-    /// <summary>Where each slip of the current year sits on its bar, in percent.</summary>
-    private IEnumerable<double> SlipsInCycle(Habit h)
-    {
-        if (h.QuitStart is not { } start || h.Slips is null)
-            yield break;
-        var cycleStart = start.AddDays((h.QuitCycle(Store.Today).Cycle - 1) * Habit.CycleDays);
-        foreach (var d in h.Slips.Where(d => d >= cycleStart && d <= Store.Today).Order())
-            yield return (d.DayNumber - cycleStart.DayNumber + 0.5) * 100.0 / Habit.CycleDays;
-    }
 
     private string CurrencyPlaceholder => $"{Store.Money.Symbol.Trim()} a day";
 

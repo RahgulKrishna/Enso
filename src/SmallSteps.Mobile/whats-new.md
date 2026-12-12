@@ -1,4 +1,4 @@
-- Done habits fill green: the tick and the habit's icon
-- Habits to quit get their own card, a year to beat (day 26 of 365) and goals at 1, 3, 7, 14, 30, 90 and 365 days
-- See what you've saved: add what it cost a day, pick ₹, $ or more in Settings › Currency
-- Craving? Breathe for one minute with the ensō
+- New widgets: Ensō overview (consistency, this week, top habits, badge) and Staying free
+- Habits to quit turn blue and count to 31 December: days free of this year's days, slips taken off
+- Craving? The breathing minute now moves with you: glow, ripples and a ring for the minute
+- Widget previews show what you'll get

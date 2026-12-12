@@ -64,6 +64,18 @@ public static class Summaries
         return report with { Period = period, DeltaPoints = delta, HasPrevious = hasPrevious };
     }
 
+    /// <summary>One week, for the recap shown when the next one starts; compared with the week before it.</summary>
+    public static SummaryReport Week(
+        DateRange week, IReadOnlyList<Habit> habits, DateOnly today, CheckIns isDone,
+        DayOfWeek weekStart = DayOfWeek.Monday, Progress? progress = null)
+    {
+        var report = Build(week, habits, today, isDone, progress, weekStart, withMonths: false);
+        var previous = Total(new DateRange(week.Start.AddDays(-7), week.End.AddDays(-7)), habits, today, isDone, progress);
+        var hasPrevious = previous.Scheduled > 0;
+        int? delta = hasPrevious && report.Total.Percent is { } now && previous.Percent is { } before ? now - before : null;
+        return report with { DeltaPoints = delta, HasPrevious = hasPrevious };
+    }
+
     /// <summary>Everything since the first habit was created.</summary>
     public static SummaryReport AllTime(
         IReadOnlyList<Habit> habits, DateOnly today, CheckIns isDone, DayOfWeek weekStart = DayOfWeek.Monday,

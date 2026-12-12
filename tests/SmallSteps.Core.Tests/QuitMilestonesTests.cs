@@ -37,26 +37,27 @@ public class QuitMilestonesTests
         Assert.Equal(190, h.Saved(today));
     }
 
-    [Theory]
-    [InlineData(0, 1, 1, 364)]
-    [InlineData(100, 1, 101, 264)]
-    [InlineData(364, 1, 365, 0)]
-    [InlineData(400, 2, 36, 329)]
-    public void The_year_cycle_counts_from_the_first_day(int ago, int cycle, int day, int left)
+    [Fact]
+    public void The_year_counts_from_the_day_they_stopped_to_31_December()
     {
         var today = new DateOnly(2026, 12, 12);
-        var h = new Habit("q", "Smoking", "cigarette-off", null, Habit.EveryDay, today.AddDays(-ago),
-            QuitSince: today.AddDays(-ago), QuitFrom: today.AddDays(-ago));
-        Assert.Equal((cycle, day, left), h.QuitCycle(today));
+        var y = QuitYear.For(new DateOnly(2026, 9, 12), [new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 5)], today);
+
+        Assert.Equal(111, y.Total);          // 12 Sep – 31 Dec
+        Assert.Equal(91 - 2, y.Free);        // 91 days so far, 2 slips off
+        Assert.Equal(2, y.Slips);
+        Assert.Equal(19, y.Left);
     }
 
     [Fact]
-    public void A_slip_keeps_the_year_going()
+    public void A_new_year_starts_on_1_January_with_every_day()
     {
-        var today = new DateOnly(2026, 12, 12);
-        var h = new Habit("q", "Smoking", "cigarette-off", null, Habit.EveryDay, today.AddDays(-30),
-            QuitSince: today.AddDays(-3), Starts: 2, Slips: new HashSet<DateOnly> { today.AddDays(-3) }, QuitFrom: today.AddDays(-50));
-        Assert.Equal((1, 51, 314), h.QuitCycle(today));
-        Assert.Equal(49, h.FreeInCycle(today));
+        var y = QuitYear.For(new DateOnly(2026, 9, 12), [new DateOnly(2026, 10, 1)], new DateOnly(2027, 1, 11));
+
+        Assert.Equal(new DateOnly(2027, 1, 1), y.Start);
+        Assert.Equal(365, y.Total);
+        Assert.Equal(10, y.Free);
+        Assert.Equal(0, y.Slips);             // last year's slips stay there
+        Assert.Equal(354, y.Left);
     }
 }

@@ -52,27 +52,9 @@ public sealed record Habit(
         : QuitFrom is { } from ? from
         : Slips is { Count: > 0 } || Starts > 1 ? (CreatedOn < since ? CreatedOn : since) : since;
 
-    /// <summary>The year it measures against: cycle 1 is the first 365 days from <see cref="QuitStart"/>, then cycle 2…</summary>
-    public const int CycleDays = 365;
-
-    /// <summary>A habit to quit: which year-long cycle today is in, today's day in it (1–365) and the days left.</summary>
-    public (int Cycle, int Day, int Left) QuitCycle(DateOnly today)
-    {
-        if (QuitStart is not { } start)
-            return (0, 0, 0);
-        var elapsed = Math.Max(0, today.DayNumber - start.DayNumber);
-        var day = elapsed % CycleDays + 1;
-        return (elapsed / CycleDays + 1, day, CycleDays - day);
-    }
-
-    /// <summary>Days without it in the current cycle (slips and days before the start don't count).</summary>
-    public int FreeInCycle(DateOnly today)
-    {
-        if (QuitStart is not { } start)
-            return 0;
-        var cycleStart = start.AddDays((QuitCycle(today).Cycle - 1) * CycleDays);
-        return Math.Max(0, today.DayNumber - cycleStart.DayNumber - (Slips?.Count(d => d >= cycleStart && d < today) ?? 0));
-    }
+    /// <summary>A habit to quit, this calendar year: its free days out of the days it has, slips and days left.</summary>
+    public QuitYear? QuitYearOn(DateOnly today) =>
+        QuitStart is { } start ? QuitYear.For(start, Slips, today) : null;
 
     /// <summary>A habit to quit: was <paramref name="day"/> a day without it? (Slip days and days before the start weren't.)</summary>
     public bool WasFreeOn(DateOnly day, DateOnly today) =>

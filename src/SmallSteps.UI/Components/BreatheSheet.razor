@@ -5,7 +5,14 @@
 <div class="breathe" role="dialog" aria-modal="true" aria-label="Breathe for one minute">
     @if (left > 0)
     {
-        <div class="b-circle" aria-hidden="true"><span class="b-mark"><Logo Size="140" /></span></div>
+        <div class="b-circle" aria-hidden="true">
+            @* the minute going round; a glow and ripples that breathe with the ensō; a dot that travels with each breath *@
+            <svg class="b-minute" viewBox="0 0 280 280"><circle class="b-track" cx="140" cy="140" r="134" /><circle class="b-run" cx="140" cy="140" r="134" /></svg>
+            <span class="b-glow"></span>
+            <span class="b-ripple"></span><span class="b-ripple r2"></span><span class="b-ripple r3"></span>
+            <span class="b-orbit"><i></i></span>
+            <span class="b-mark"><Logo Size="140" /></span>
+        </div>
         <p class="b-say" aria-live="polite"><span class="in">Breathe in</span><span class="out">Breathe out</span></p>
         <p class="b-left">@left s</p>
         <button type="button" class="btn btn-plain b-close" @onclick="CloseAsync">Stop</button>

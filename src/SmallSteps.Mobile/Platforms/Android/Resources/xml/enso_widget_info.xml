@@ -10,6 +10,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/enso_widget"
-    android:previewLayout="@layout/enso_widget"
+    android:previewImage="@drawable/preview_today"
     android:description="@string/enso_widget_description"
     android:widgetCategory="home_screen" />

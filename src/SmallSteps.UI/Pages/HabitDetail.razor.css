@@ -889,6 +889,35 @@
 
 .year-left { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.year-score {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.year-n {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.year-of {
+    font-size: 15px;
+    color: var(--sub);
+}
+
+/* slips: taken off the score, in red */
+.year-minus {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+
 .year-bar {
     position: relative;
     height: 10px;

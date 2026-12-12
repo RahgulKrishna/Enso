@@ -137,6 +137,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Theme = data.Theme;
         WeekStart = data.WeekStart;
         Currency = Currencies.Find(data.Currency)?.Code;
+        RecapSeen = data.RecapSeen;
         UpdatedAt = data.UpdatedAt;
         LinkedUid = data.LinkedUid;
         _habits.AddRange(data.Habits.Select(h => h.ToHabit()));
@@ -168,6 +169,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Theme = Theme,
         WeekStart = WeekStart,
         Currency = Currency,
+        RecapSeen = RecapSeen,
         UpdatedAt = UpdatedAt,
         LinkedUid = LinkedUid,
         Habits = _habits.Select(StoredHabit.From).ToList(),
@@ -672,6 +674,30 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Theme = theme;
         await browser.SetThemeAsync(theme);
         await SaveAsync();
+    }
+
+    /// <summary>Start of the week whose recap was closed, "yyyy-MM-dd".</summary>
+    public string? RecapSeen { get; private set; }
+
+    /// <summary>
+    /// Last week, shown on the first day of a new week (Monday, or Sunday when weeks start then) until it's closed.
+    /// Null on other days, once closed, or when nothing was scheduled last week.
+    /// </summary>
+    public SummaryReport? WeeklyRecap()
+    {
+        var thisWeek = WeekOf(Today);
+        if (Today != thisWeek.Start || RecapSeen == thisWeek.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            return null;
+        var building = Active.Where(h => !h.IsQuit).ToList();
+        var last = new DateRange(thisWeek.Start.AddDays(-7), thisWeek.Start.AddDays(-1));
+        var report = Summaries.Week(last, building, Today, CheckIns, WeekStart, Progress);
+        return report.Total.Scheduled > 0 ? report : null;
+    }
+
+    public Task CloseRecapAsync()
+    {
+        RecapSeen = WeekOf(Today).Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return SaveAsync();
     }
 
     /// <summary>The chosen currency code, or null to follow the phone's region.</summary>

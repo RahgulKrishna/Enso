@@ -12,11 +12,97 @@
 }
 
 .b-circle {
-    width: 220px;
-    height: 220px;
+    position: relative;
+    width: 280px;
+    height: 280px;
     display: grid;
     place-items: center;
 }
+
+.b-circle > * {
+    grid-area: 1 / 1;
+}
+
+/* the minute: a thin ring that fills once in 60 s */
+.b-minute {
+    width: 280px;
+    height: 280px;
+    transform: rotate(-90deg);
+}
+
+.b-minute circle {
+    fill: none;
+    stroke-width: 3;
+}
+
+.b-track { stroke: var(--line); }
+
+.b-run {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-dasharray: 842;
+    stroke-dashoffset: 842;
+    animation: minute 60s linear forwards;
+}
+
+@keyframes minute { to { stroke-dashoffset: 0; } }
+
+/* a soft glow that fills in and out with the breath */
+.b-glow {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 70%);
+    animation: glow 10s ease-in-out infinite;
+}
+
+@keyframes glow {
+    0% { transform: scale(.55); opacity: .35; }
+    40% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(.55); opacity: .35; }
+}
+
+/* ripples going out while breathing in */
+.b-ripple {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    opacity: 0;
+    animation: ripple 10s ease-out infinite;
+}
+
+.b-ripple.r2 { animation-delay: 1.2s; }
+.b-ripple.r3 { animation-delay: 2.4s; }
+
+@keyframes ripple {
+    0% { transform: scale(.7); opacity: .55; }
+    30% { transform: scale(1.65); opacity: 0; }
+    100% { transform: scale(1.65); opacity: 0; }
+}
+
+/* a dot that goes round once per breath */
+.b-orbit {
+    width: 236px;
+    height: 236px;
+    animation: orbit 10s linear infinite;
+}
+
+.b-orbit i {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+}
+
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+.b-orbit { position: relative; }
 
 /* in for 4 s (grows), out for 6 s (settles) */
 .b-mark {
@@ -34,7 +120,7 @@
 .b-say {
     position: relative;
     height: 30px;
-    margin: 36px 0 0;
+    margin: 20px 0 0;
     font-size: 24px;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -76,5 +162,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .b-mark { animation: none; }
+    .b-mark, .b-glow, .b-ripple, .b-orbit { animation: none; }
+    .b-ripple, .b-orbit { display: none; }
 }

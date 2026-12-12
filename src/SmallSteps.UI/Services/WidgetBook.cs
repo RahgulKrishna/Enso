@@ -26,9 +26,20 @@ public sealed class WidgetBook
     /// <summary>The longest run of days in a row among the habits, when the app last saved this.</summary>
     public int Streak { get; set; }
 
+    /// <summary>Consistency over the last 7 days, 0–100, and its change on the 7 before (the overview widget).</summary>
+    public int? Consistency { get; set; }
+
+    public int? ConsistencyDelta { get; set; }
+
+    /// <summary>The habits kept best over the last 30 days, at most 5 (the overview widget).</summary>
+    public List<WidgetTop> Top { get; set; } = [];
+
     public static WidgetBook From(HabitStore store)
     {
         var today = store.Today;
+        var building = store.Active.Where(h => !h.IsQuit).ToList();
+        var week = Summaries.For(Period.Days7, building, today, store.CheckIns, store.WeekStart, store.Progress);
+        var month = Summaries.For(Period.Days30, building, today, store.CheckIns, store.WeekStart, store.Progress);
         return new WidgetBook
         {
             Day = Text(today),
@@ -44,7 +55,14 @@ public sealed class WidgetBook
                 Days = h.Days.OrderBy(d => d).ToList(),
                 CreatedOn = Text(h.CreatedOn),
                 QuitSince = h.QuitSince is { } since ? Text(since) : null,
+                QuitFrom = h.QuitStart is { } from ? Text(from) : null,
+                Slips = h.Slips is { Count: > 0 } slips ? slips.Order().Select(Text).ToList() : null,
             }).ToList(),
+            Consistency = week.Total.Percent,
+            ConsistencyDelta = week.DeltaPoints,
+            Top = month.Habits.Where(r => r.Tally.Percent is not null)
+                .OrderByDescending(r => r.Tally.Percent).ThenBy(r => r.Habit.Order).Take(5)
+                .Select(r => new WidgetTop { Name = r.Habit.Name, Icon = r.Habit.Icon, Percent = r.Tally.Percent ?? 0 }).ToList(),
             WeekStart = store.WeekStart,
             Past = store.WeekOf(today).EachDay().Where(d => d < today).Select(d =>
             {
@@ -122,6 +140,12 @@ public sealed class WidgetBook
         return rows;
     }
 
+    /// <summary>Habits to quit, this calendar year: free days of their days, slips off (the Staying free widget).</summary>
+    public IReadOnlyList<(string Name, string Icon, QuitYear Year)> QuitYears(DateOnly today) =>
+        Habits.Where(h => h.QuitSince is not null)
+            .Select(h => (h.Name, h.Icon, QuitYear.For(Parse(h.QuitFrom ?? h.QuitSince!), h.Slips?.Select(Parse), today)))
+            .ToList();
+
     /// <summary>"2 of 5 done", "All done", or "Nothing today".</summary>
     public static string CountText(IReadOnlyList<WidgetRow> rows)
     {
@@ -173,6 +197,20 @@ public sealed class WidgetHabit
     public List<DayOfWeek> Days { get; set; } = [];
     public string CreatedOn { get; set; } = "";
     public string? QuitSince { get; set; }
+
+    /// <summary>A habit to quit: the first day without it, kept through slips.</summary>
+    public string? QuitFrom { get; set; }
+
+    /// <summary>A habit to quit: the days it slipped.</summary>
+    public List<string>? Slips { get; set; }
+}
+
+/// <summary>A habit among the best kept: for the overview widget's list.</summary>
+public sealed class WidgetTop
+{
+    public string Name { get; set; } = "";
+    public string Icon { get; set; } = "";
+    public int Percent { get; set; }
 }
 
 /// <summary>One line of the widget. <paramref name="FreeDays"/> is set for a habit to quit (no circle, the days instead).</summary>

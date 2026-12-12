@@ -648,7 +648,7 @@ else if (step == Step.Details)
     private void ShowOnToday(Habit habit)
     {
         added = true;
-        Store.Note(habit.Icon, habit.IsQuit ? $"{habit.Name} · day {habit.QuitCycle(Store.Today).Day} of 365" : $"{habit.Name} added", habit.Id);
+        Store.Note(habit.Icon, habit.IsQuit ? $"{habit.Name} · {habit.QuitYearOn(Store.Today)!.Total} days to win this year" : $"{habit.Name} added", habit.Id);
         Nav.NavigateTo("", replace: true); // Back from Today must not come back here
     }
 }

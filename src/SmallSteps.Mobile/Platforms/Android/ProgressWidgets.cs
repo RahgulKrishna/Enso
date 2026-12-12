@@ -43,6 +43,7 @@ internal static class ProgressWidgets
 
     public static void Draw()
     {
+        OverviewWidgets.Draw();
         try
         {
             var ctx = HomeWidget.Ctx;

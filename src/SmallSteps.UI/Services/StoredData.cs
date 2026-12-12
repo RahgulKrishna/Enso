@@ -20,6 +20,10 @@ public sealed class StoredData
     public string Theme { get; set; } = "system";
     public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
 
+    /// <summary>Start of the week whose recap was closed ("yyyy-MM-dd"), so it isn't shown again.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RecapSeen { get; set; }
+
     /// <summary>Currency for money saved on habits to quit ("INR", "USD"…); null = from the phone's region.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Currency { get; set; }
@@ -180,6 +184,7 @@ public static class StoredDataMerge
             Theme = remote.Theme,
             WeekStart = remote.WeekStart,
             Currency = remote.Currency ?? local.Currency,
+            RecapSeen = string.CompareOrdinal(remote.RecapSeen, local.RecapSeen) >= 0 ? remote.RecapSeen : local.RecapSeen,
             UpdatedAt = Math.Max(local.UpdatedAt, remote.UpdatedAt),
             LinkedUid = local.LinkedUid,
             Habits = habits,

@@ -8,6 +8,6 @@
     android:resizeMode="none"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/enso_progress_small"
-    android:previewLayout="@layout/enso_progress_small"
+    android:previewImage="@drawable/preview_small"
     android:description="@string/enso_progress_small_description"
     android:widgetCategory="home_screen" />

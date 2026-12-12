@@ -10,6 +10,6 @@
     android:resizeMode="horizontal"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/enso_progress_wide"
-    android:previewLayout="@layout/enso_progress_wide"
+    android:previewImage="@drawable/preview_wide"
     android:description="@string/enso_progress_wide_description"
     android:widgetCategory="home_screen" />

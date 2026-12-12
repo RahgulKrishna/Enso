@@ -255,7 +255,7 @@ public sealed class HomeWidget : AppWidgetProvider
     }
 
     /// <summary>The icon's 24 × 24 shapes, centred at (cx, cy), <paramref name="size"/> wide.</summary>
-    private static void DrawIcon(Canvas canvas, string icon, float cx, float cy, float size, float stroke, Color color)
+    internal static void DrawIcon(Canvas canvas, string icon, float cx, float cy, float size, float stroke, Color color)
     {
         var paint = Line(color, stroke);
         canvas.Save();

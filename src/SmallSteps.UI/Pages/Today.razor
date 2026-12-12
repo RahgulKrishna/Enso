@@ -82,7 +82,7 @@ else
 @if (Selected == Store.Today && Store.Quitting is { Count: > 0 } quitting)
 {
     @* habits to quit: no check-in, only the days free *@
-    <section class="quit-card" aria-label="Quitting">
+    <section class="quit-card quit-scope" aria-label="Quitting">
         <p class="quit-lab"><Icon Name="shield" Size="14" Stroke="2" /> Quitting</p>
         <div class="list">
             @foreach (var habit in quitting)
@@ -165,11 +165,11 @@ else
     }
 
     /// <summary>"Since 25 Nov · best 30 days"; "Started today" on its first day.</summary>
-    /// <summary>A habit to quit: where it stands in its year ("Day 12 of 365 · 353 left").</summary>
+    /// <summary>A habit to quit, this year: free days of its days, slips taken off, days left ("88/111 · −3 · 19 left").</summary>
     private string QuitHint(Habit habit)
     {
-        var (cycle, day, left) = habit.QuitCycle(Store.Today);
-        return $"{(cycle > 1 ? $"Year {cycle} · " : "")}Day {day} of 365 · {left} left";
+        var y = habit.QuitYearOn(Store.Today)!;
+        return $"{y.Free}/{y.Total}{(y.Slips > 0 ? $" · −{y.Slips}" : "")} · {y.Left} left";
     }
 
     internal static string DaysText(IReadOnlySet<DayOfWeek> days) =>

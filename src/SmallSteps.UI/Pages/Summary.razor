@@ -56,12 +56,12 @@ else
     {
         @* habits to quit don't count in completion: they show their days free *@
         <div class="section"><span>Quitting</span><span>Days free</span></div>
-        <div class="quitting">
+        <div class="quitting quit-scope">
             @foreach (var h in quitting)
             {
                 <a class="q-row" href="@($"habit/{h.Id}")">
                     <span class="q-name">@h.Name</span>
-                    <span class="q-best">day @h.QuitCycle(Store.Today).Day of 365</span>
+                    <span class="q-best">@h.QuitYearOn(Store.Today)!.Free/@h.QuitYearOn(Store.Today)!.Total this year</span>
                     <span class="q-n">@h.DaysFree(Store.Today)</span>
                 </a>
             }

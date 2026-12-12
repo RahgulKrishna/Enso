@@ -3,4 +3,6 @@
     <string name="enso_widget_description">Today\'s habits. Tap a circle to check in.</string>
     <string name="enso_progress_small_description">Today\'s progress and your streak.</string>
     <string name="enso_progress_wide_description">Today\'s progress and this week, day by day.</string>
+    <string name="enso_overview_description">Consistency, this week, your top habits and your badge.</string>
+    <string name="enso_quit_description">Habits you\'re quitting: days free this year, slips taken off.</string>
 </resources>
