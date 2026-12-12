@@ -59,20 +59,28 @@ else
         @foreach (var habit in habits)
         {
             <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Stage="Selected == Store.Today ? Store.StageOf(habit) : null" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)" />
+                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Stage="Selected == Store.Today ? Store.StageOf(habit) : null" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)"
+                      Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
         }
     </div>
 
-    @if (habits.Count > 1)
+    @if (habits.Count > 1 || picking)
     {
         <div class="list-foot">
-            @if (reordering)
+            @if (picking)
+            {
+                <span class="sub">@picked.Count selected</span>
+                <button type="button" class="link" @onclick="PickAll">@(AllPicked ? "Select none" : "Select all")</button>
+                <button type="button" class="link strong cancel-pick" @onclick="StopPicking">Cancel</button>
+            }
+            else if (reordering)
             {
                 <span class="sub">Drag the handles to change the order</span>
                 <button type="button" class="link strong" @onclick="() => reordering = false">Done</button>
             }
             else
             {
+                <button type="button" class="link pick-start" @onclick="() => StartPicking(null)">Select</button>
                 <button type="button" class="link" @onclick="() => reordering = true">Reorder</button>
             }
         </div>
@@ -87,10 +95,33 @@ else
         <div class="list">
             @foreach (var habit in quitting)
             {
-                <HabitRow @key="habit.Id" Habit="habit" Hint="@QuitHint(habit)" FreeDays="habit.DaysFree(Store.Today)" />
+                <HabitRow @key="habit.Id" Habit="habit" Hint="@QuitHint(habit)" FreeDays="habit.DaysFree(Store.Today)"
+                          Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
             }
         </div>
     </section>
+}
+
+@if (picking)
+{
+    @* picking several: archive or delete them together; the bar takes the tab bar's place *@
+    <div class="pick-bar" role="toolbar" aria-label="Selected habits">
+        @if (confirmDelete)
+        {
+            <p class="pick-ask">Delete @picked.Count @(picked.Count == 1 ? "habit" : "habits")? Their check-ins go too. This can't be undone.</p>
+            <div class="pick-actions">
+                <button type="button" class="btn btn-plain" @onclick="() => confirmDelete = false">Keep</button>
+                <button type="button" class="btn pick-delete-yes" @onclick="DeletePickedAsync">Delete</button>
+            </div>
+        }
+        else
+        {
+            <div class="pick-actions">
+                <button type="button" class="pick-act" disabled="@(picked.Count == 0)" @onclick="ArchivePickedAsync"><Icon Name="archive" Size="22" /><span>Archive</span></button>
+                <button type="button" class="pick-act danger" disabled="@(picked.Count == 0)" @onclick="() => confirmDelete = true"><Icon Name="trash" Size="22" /><span>Delete</span></button>
+            </div>
+        }
+    </div>
 }
 
 @code {
@@ -99,6 +130,64 @@ else
     private IReadOnlyList<Habit> habits = [];
     private ElementReference listRef;
     private bool reordering;
+
+    // picking several habits (long press, or Select): archive or delete them together
+    private bool picking;
+    private bool confirmDelete;
+    private readonly HashSet<string> picked = [];
+
+    private IEnumerable<string> Pickable => habits.Select(h => h.Id).Concat(Selected == Store.Today ? Store.Quitting.Select(h => h.Id) : []);
+
+    private bool AllPicked => Pickable.All(picked.Contains);
+
+    private void StartPicking(string? id)
+    {
+        reordering = false;
+        confirmDelete = false;
+        picking = true;
+        if (id is not null)
+            picked.Add(id);
+    }
+
+    private void Pick(string id)
+    {
+        if (!picked.Remove(id))
+            picked.Add(id);
+        confirmDelete = false;
+    }
+
+    private void PickAll()
+    {
+        if (AllPicked)
+            picked.Clear();
+        else
+            picked.UnionWith(Pickable);
+    }
+
+    private void StopPicking()
+    {
+        picking = false;
+        confirmDelete = false;
+        picked.Clear();
+    }
+
+    private async Task ArchivePickedAsync()
+    {
+        var ids = picked.ToList();
+        foreach (var id in ids)
+            await Store.SetArchivedAsync(id, true);
+        StopPicking();
+        Store.Note("archive", ids.Count == 1 ? "1 habit archived" : $"{ids.Count} habits archived");
+    }
+
+    private async Task DeletePickedAsync()
+    {
+        var ids = picked.ToList();
+        foreach (var id in ids)
+            await Store.DeleteAsync(id);
+        StopPicking();
+        Store.Note("trash", ids.Count == 1 ? "1 habit deleted" : $"{ids.Count} habits deleted");
+    }
     private DotNetObjectReference<Today>? selfRef;
 
     private DateOnly Selected

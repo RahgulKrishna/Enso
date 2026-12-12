@@ -1,5 +1,21 @@
-<div class="row @(Done ? "done" : "") @(Count > 0 && !Done ? "partial" : "") @(Reordering ? "reordering" : "") @(Rest ? "rest" : "")" data-id="@Habit.Id">
-    @if (Reordering)
+<div class="row @(Done && !Selecting ? "done" : "") @(Count > 0 && !Done ? "partial" : "") @(Reordering ? "reordering" : "") @(Rest ? "rest" : "") @(Selecting ? "selecting" : "") @(Selected ? "selected" : "")" data-id="@Habit.Id"
+     @oncontextmenu="LongPressAsync" @oncontextmenu:preventDefault="OnLongPress.HasDelegate && !Reordering">
+    @if (Selecting)
+    {
+        @* picking several: a round mark before the icon, as the phone's own lists do; the whole row toggles it *@
+        <button type="button" class="main pick" role="checkbox" aria-checked="@(Selected ? "true" : "false")" @onclick="OnSelect">
+            <span class="sel" aria-hidden="true">@if (Selected) { <Icon Name="check" Size="14" Stroke="3" /> }</span>
+            <span class="tile"><Icon Name="@Habit.Icon" /></span>
+            <span class="meta">
+                <span class="name-line"><span class="name">@Habit.Name</span></span>
+                @if (!string.IsNullOrEmpty(Hint))
+                {
+                    <span class="hint">@Hint</span>
+                }
+            </span>
+        </button>
+    }
+    else if (Reordering)
     {
         <div class="main">
             <span class="tile"><Icon Name="@Habit.Icon" /></span>
@@ -76,6 +92,18 @@
     /// <summary>The live streak badge beside the name (shown from a 1-day streak).</summary>
     [Parameter] public StreakStage? Stage { get; set; }
     [Parameter] public EventCallback OnToggle { get; set; }
+    /// <summary>Picking several habits: this row shows a round mark and a tap picks it.</summary>
+    [Parameter] public bool Selecting { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public EventCallback OnSelect { get; set; }
+    /// <summary>A long press (or right click) on the row: starts picking several, with this one.</summary>
+    [Parameter] public EventCallback OnLongPress { get; set; }
+
+    private async Task LongPressAsync()
+    {
+        if (!Reordering && OnLongPress.HasDelegate)
+            await OnLongPress.InvokeAsync();
+    }
     /// <summary>A habit to quit: days without it so far.</summary>
     [Parameter] public int FreeDays { get; set; }
 

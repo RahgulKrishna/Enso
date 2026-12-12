@@ -1,4 +1,4 @@
 - New widgets: Ensō overview (consistency, this week, top habits, badge) and Staying free
-- Habits to quit turn blue and count to 31 December: days free of this year's days, slips taken off
-- Craving? The breathing minute now moves with you: glow, ripples and a ring for the minute
-- Widget previews show what you'll get
+- Habits to quit turn blue, from Quit a habit to Start quitting, and count to 31 December with slips taken off
+- Long-press a habit to pick several, then archive or delete them together
+- Livelier breathing minute; widget previews show what you'll get

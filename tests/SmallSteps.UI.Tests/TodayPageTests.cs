@@ -108,4 +108,41 @@ public class TodayFirstRunTests : AppTestContext
         Assert.Equal("Add your first habit", cut.Find(".empty a.btn-go").TextContent); // one green step, no sample habits
         Assert.DoesNotContain("sample", cut.Markup);
     }
+
+    [Fact]
+    public void A_long_press_picks_habits_to_archive_together()
+    {
+        var cut = Render<Today>();
+        var before = Store.Active.Count;
+
+        cut.FindAll(".row")[0].ContextMenu();
+        Assert.Single(cut.FindAll(".row.selected"));
+        cut.FindAll(".row .pick")[1].Click();
+        Assert.Equal("2 selected", cut.Find(".list-foot .sub").TextContent);
+
+        cut.FindAll(".pick-act")[0].Click();
+
+        Assert.Equal(before - 2, Store.Active.Count);
+        Assert.Equal(2, Store.Archived.Count);
+        Assert.Empty(cut.FindAll(".pick-bar"));
+    }
+
+    [Fact]
+    public async Task Picked_habits_are_deleted_only_after_asking()
+    {
+        var cut = Render<Today>();
+        var before = Store.Active.Count;
+
+        cut.Find(".pick-start").Click();
+        cut.FindAll(".row .pick")[0].Click();
+        cut.Find(".pick-act.danger").Click();
+        Assert.Equal(before, Store.Active.Count);
+        Assert.Contains("Delete 1 habit?", cut.Find(".pick-ask").TextContent);
+
+        cut.Find(".pick-delete-yes").Click();
+
+        Assert.Equal(before - 1, Store.Active.Count);
+        Assert.Empty(Store.Archived);
+        await Task.CompletedTask;
+    }
 }

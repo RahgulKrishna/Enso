@@ -10,6 +10,8 @@
 <PageTitle>New habit · Ensō</PageTitle>
 @* Back on the details goes to the name, as the arrow does, instead of leaving what was set *@
 <NavigationLock OnBeforeInternalNavigation="OnLeaving" />
+@* a habit to quit: the whole flow (choice, Next, Start quitting) takes the blue, as soon as Quit is chosen *@
+<div class="@(Quitting ? "quit-scope" : "")" style="display:contents">
 
 @if (step == Step.Name)
 {
@@ -246,6 +248,8 @@ else if (step == Step.Details)
         </div>
     </div>
 }
+</div>
+
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
 

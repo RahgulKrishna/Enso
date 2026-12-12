@@ -159,3 +159,70 @@
 .quit-card ::deep .tile {
     background: var(--bg);
 }
+
+.list-foot .pick-start {
+    margin-left: auto;
+}
+
+.list-foot .pick-start + .link {
+    margin-left: 0;
+}
+
+.list-foot .cancel-pick {
+    margin-left: 0;
+}
+
+/* picking several: Archive and Delete take the tab bar's place */
+.pick-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: var(--app-width);
+    z-index: 40;
+    box-sizing: border-box;
+    padding: 10px 20px calc(10px + var(--safe-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+}
+
+.pick-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.pick-act {
+    all: unset;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pick-act.danger { color: var(--danger); }
+
+.pick-act:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.pick-ask {
+    margin: 2px 0 10px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.pick-actions .btn { flex: 1; }
+
+.pick-delete-yes {
+    background: var(--danger);
+    color: #fff;
+}
