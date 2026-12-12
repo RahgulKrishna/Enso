@@ -6,8 +6,15 @@
 @if (note is not null)
 {
     <Island Closing="closing" OnTap="Open">
-        @if (note.Icon is { Length: > 0 }) { <Icon Name="@note.Icon" Size="16" /> }
-        <span class="note-text">@note.Text</span>
+        @if (note.Icon is { Length: > 0 }) { <span class="note-icon"><Icon Name="@note.Icon" Size="16" /></span> }
+        @if (note.Lead is { Length: > 0 } lead && note.Text.StartsWith(lead, StringComparison.Ordinal))
+        {
+            <span class="note-text"><span class="note-lead">@lead</span>@note.Text[lead.Length..]</span>
+        }
+        else
+        {
+            <span class="note-text">@note.Text</span>
+        }
         @if (note.Tick) { <span class="note-tick"><Icon Name="check" Size="16" Stroke="2.4" /></span> }
     </Island>
 }

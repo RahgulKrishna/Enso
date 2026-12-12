@@ -93,6 +93,8 @@
     white-space: nowrap;
 }
 
+.sp ::deep .val.accent { color: var(--accent); }
+
 .sp ::deep .chev {
     color: var(--sub);
     font-size: 20px;

@@ -1,0 +1,16 @@
+@* The ensō with its young leaf: the brush circle in the text colour, a small Wakaba leaf at its open end. Used on the
+   tour's cover and pages, and where there's nothing yet to show (Today, Progress). *@
+<span class="leaf-mark" style="width:@(Size)px;height:@(Size)px">
+    <Logo Size="Size" />
+    <svg class="leaf" viewBox="0 0 40 40" aria-hidden="true"
+         style="width:@Px(.18)px;height:@Px(.18)px;top:@Px(.083)px;right:@Px(.107)px">
+        <path d="M8 32 C 8 16, 18 8, 34 6 C 33 22, 24 32, 8 32 Z" />
+        <path class="vein" d="M8 32 L 24 16" />
+    </svg>
+</span>
+
+@code {
+    [Parameter] public int Size { get; set; } = 120;
+
+    private string Px(double part) => Math.Round(Size * part, 1).ToString(CultureInfo.InvariantCulture);
+}

@@ -246,11 +246,28 @@ public class HeatmapTests : AppTestContext
 
         var cut = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active));
 
-        Assert.Equal(26 * 7, cut.FindAll(".heat i").Count);
+        Assert.Equal(Heatmap.GridWeeks * 7, cut.FindAll(".heat i").Count); // a year of weeks, scrolled to today
         Assert.Equal("l4", cut.Find($"i[title^='{Title(today.AddDays(-1))}']").ClassName);
         Assert.Equal("l2", cut.Find($"i[title^='{Title(today.AddDays(-2))}']").ClassName);
         Assert.Equal("l0", cut.Find($"i[title^='{Title(today.AddDays(-3))}']").ClassName);
         Assert.Contains("2 days with a check-in", cut.Markup);
+    }
+
+    [Fact]
+    public async Task Heatmap_dims_days_outside_the_period_and_shows_months_for_a_year()
+    {
+        var read = await Store.AddAsync("Read", "book", null, Habit.EveryDay);
+        await BackdateAsync(read.Id, 20);
+        var today = Store.Today;
+        await Store.SetCountAsync(read.Id, today.AddDays(-10), 1);
+
+        var week = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active).Add(x => x.Days, 7));
+        Assert.Equal("out", week.Find($"i[title^='{Title(today.AddDays(-10))}']").ClassName); // outside 7 days: dimmed
+        Assert.Contains("0 days with a check-in", week.Markup);
+
+        var year = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active).Add(x => x.Days, 365));
+        Assert.Equal(12, year.FindAll(".month").Count);
+        Assert.Equal("l4", year.Find($"i[title^='{Title(today.AddDays(-10))}']").ClassName);
     }
 
     [Fact]

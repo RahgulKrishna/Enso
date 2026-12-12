@@ -1,0 +1,17 @@
+.leaf-mark {
+    position: relative;
+    display: inline-block;
+    color: var(--text);
+    line-height: 0;
+}
+
+.leaf { position: absolute; }
+
+.leaf path { fill: var(--accent); }
+
+.leaf .vein {
+    fill: none;
+    stroke: var(--bg);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}

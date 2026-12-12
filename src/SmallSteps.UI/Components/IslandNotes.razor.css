@@ -9,3 +9,14 @@
     display: inline-flex;
     color: var(--accent);
 }
+
+/* the habit, and its icon, in green; the rest in the pill's own colour */
+.note-icon {
+    display: inline-flex;
+    color: var(--accent);
+}
+
+.note-lead {
+    color: var(--accent);
+    font-weight: 600;
+}

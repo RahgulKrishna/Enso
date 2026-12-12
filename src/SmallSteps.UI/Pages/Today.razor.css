@@ -71,6 +71,21 @@
     padding: 48px 0 0;
 }
 
+/* nothing added yet: the ensō with its leaf, the words, then the one button */
+.empty.first {
+    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 300px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px 8px 0;
+}
+
+.empty-art { margin-bottom: 28px; }
+
+.empty.first p { line-height: 1.5; }
+
+.empty.first h2 { text-wrap: balance; }
+
 .empty h2 {
     font-size: 22px;
     font-weight: 700;

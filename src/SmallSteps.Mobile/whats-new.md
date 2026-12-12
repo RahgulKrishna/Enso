@@ -1,4 +1,4 @@
-- The pill at the top is now glass, in light and dark, with the habit's own icon
-- + is back at the top of Today
-- Ticks are back in their original colour
-- Charts get their own colours: trend, share of check-ins, habits and weekdays
+- Heatmap: swipe through the year, today in focus; 1Y shows month calendars
+- New screens for a fresh start on Today and Progress, and a name to begin
+- The pill shows your habit in green; bars on Progress are green
+- Tour: the ensō with its leaf, and the alarm as it looks on your phone

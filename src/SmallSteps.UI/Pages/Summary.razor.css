@@ -1,11 +1,21 @@
 .empty {
-    padding-top: 12px;
+    text-align: center;
+    padding: 40px 8px 0;
+}
+
+.empty-art { margin-bottom: 28px; }
+
+.empty h2 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
 }
 
 .empty p {
     color: var(--sub);
     line-height: 1.5;
-    margin: 0 0 20px;
+    margin: 0 0 28px;
 }
 
 .seg {
@@ -183,7 +193,7 @@
 .track span {
     display: block;
     height: 100%;
-    background: var(--c-bars);
+    background: var(--accent);
     border-radius: 5px;
 }
 
@@ -226,7 +236,7 @@
     width: 100%;
     max-width: 22px;
     border-radius: 5px;
-    background: var(--c-week);
+    background: var(--accent);
 }
 
 .wk .low b {

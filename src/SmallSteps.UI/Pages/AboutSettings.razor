@@ -32,14 +32,18 @@
                 }
             }
             <button type="button" class="it check-update" @onclick="CheckAsync" disabled="@checking">
-                <span class="it-left"><span class="ic"><Icon Name="refresh" Size="17" /></span>@(checking ? "Checking…" : "Check for updates")</span>
-                <span class="chev">›</span>
+                <span class="it-left"><span class="ic"><Icon Name="refresh" Size="17" /></span>Check for updates</span>
+                @* the answer takes the arrow's place in the same row, so nothing below moves *@
+                @if (checking || checkResult is not null)
+                {
+                    <span class="val @(newer ? "accent" : "")" role="status">@(checking ? "Checking…" : checkResult)</span>
+                }
+                else
+                {
+                    <span class="chev">›</span>
+                }
             </button>
         </div>
-        @if (checkResult is { } result)
-        {
-            <p class="note strong" role="status">@result</p>
-        }
     }
 
     <div class="group">
@@ -65,7 +69,7 @@
     /// <summary>The Android app's version and updates; null on the web.</summary>
     private IAppAbout? About => Services.GetService(typeof(IAppAbout)) as IAppAbout;
 
-    private bool showNew, checking;
+    private bool showNew, checking, newer;
     private string? checkResult;
 
     private string Privacy
@@ -85,8 +89,9 @@
             return;
         checking = true;
         checkResult = null;
-        var newer = await about.CheckForUpdateAsync();
+        var version = await about.CheckForUpdateAsync();
         checking = false;
-        checkResult = newer is null ? "You have the latest version." : $"Version {newer} is available.";
+        newer = version is not null;
+        checkResult = version is null ? "Up to date" : $"{version} available";
     }
 }

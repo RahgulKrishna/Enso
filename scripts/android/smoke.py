@@ -283,8 +283,8 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "text", "Tester")
         hide_keyboard()
         tap("Get started")
-        found, xml = wait_for("Start your first habit", "New habit", "Something went wrong", seconds=30)
-        step("Get started opens Today", found == "Start your first habit", xml)
+        found, xml = wait_for("Every circle starts with one stroke", "New habit", "Something went wrong", seconds=30)
+        step("Get started opens Today", found == "Every circle starts with one stroke", xml)
 
 
         # the app opened again later should skip the welcome
@@ -324,8 +324,8 @@ if found in ("Use without an account", "Continue with Google"):
 
         # back from a tab goes to Today; back on Today leaves the app
         back()
-        found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
-        step("Back from Settings goes to Today", found == "Start your first habit", xml)
+        found, xml = wait_for("Every circle starts with one stroke", "Something went wrong", seconds=15)
+        step("Back from Settings goes to Today", found == "Every circle starts with one stroke", xml)
         left = left_dp("Good ", xml)  # the greeting, the first line of Today
         step("Screen edge gap", left is not None and 14 <= left <= 26, xml,
              f"The greeting starts {left} dp from the left edge (the design gutter is 20 dp).")
@@ -335,11 +335,11 @@ if found in ("Use without an account", "Continue with Google"):
         tap("You$")
         found, xml = wait_for("Appearance", seconds=10)
         back()
-        found, xml = wait_for("Start your first habit", "Progress", "Something went wrong", seconds=15)
-        step("Today → Progress → You, back goes to Today", found == "Start your first habit", xml)
+        found, xml = wait_for("Every circle starts with one stroke", "Progress", "Something went wrong", seconds=15)
+        step("Today → Progress → You, back goes to Today", found == "Every circle starts with one stroke", xml)
 
         # New habit with no name: Next says why instead of doing nothing
-        tap("Add a habit", xml)
+        tap("Add your first habit", xml)
         found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=15)
         if found == "What do you want to do?":
             tapped = tap("Next", xml)
@@ -352,8 +352,8 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "input", "keyevent", "111")  # Escape: hide the keyboard
         time.sleep(1)
         back()
-        found, xml = wait_for("Start your first habit", "Something went wrong", seconds=15)
-        step("Back from New habit goes to Today", found == "Start your first habit", xml)
+        found, xml = wait_for("Every circle starts with one stroke", "Something went wrong", seconds=15)
+        step("Back from New habit goes to Today", found == "Every circle starts with one stroke", xml)
 
         # a habit with an alarm reminder: Settings must show it as the next reminder, and Android must hold the alarm.
         # The clock goes to 20:57 first, so the new Read habit's 21:00 reminder (its time from the name) is due in a few
@@ -364,7 +364,7 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "date", time.strftime("%m%d", time.gmtime()) + "2057" + time.strftime("%Y", time.gmtime()) + ".00")
         time.sleep(2)
         clock_set = adb("shell", "date").strip()
-        tap("Add a habit")
+        tap("Add your first habit")
         found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=15)
         if found == "What do you want to do?":
             # the Read idea: "Read once a day, every day at 21:00, with a notification on time". Each word is
@@ -416,7 +416,7 @@ if found in ("Use without an account", "Continue with Google"):
             for _ in range(36):  # up to 3 minutes
                 time.sleep(5)
                 notes = adb("shell", "dumpsys", "notification", "--noredact")
-                if PKG in notes and ("Time to read" in notes or "Read" in notes.split(PKG, 1)[1][:4000]):
+                if PKG in notes and ("time to read" in notes.lower() or "Read" in notes.split(PKG, 1)[1][:4000]):
                     rang = True
                     break
             time.sleep(3)

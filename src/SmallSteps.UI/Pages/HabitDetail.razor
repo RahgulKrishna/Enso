@@ -247,7 +247,7 @@
         </div>
 
         <div class="section"><span>@Heatmap.TitleFor(period)</span><span>Check-ins</span></div>
-        <Heatmap Habits="heatHabits" Weeks="Heatmap.WeeksFor(period)" />
+        <Heatmap Habits="heatHabits" Days="Heatmap.DaysFor(period)" />
 
         <div class="section"><span>Trend</span><span>Completion</span></div>
         <LineChart Points="trend" Weekly="weekly" Caption="@(weekly ? null : "7-day average")" />

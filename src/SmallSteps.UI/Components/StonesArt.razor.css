@@ -1,0 +1,16 @@
+.stones { display: block; margin: 0 auto; overflow: visible; }
+
+.sand path {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+}
+
+.stone { fill: var(--fill-2); }
+.s3 { fill: color-mix(in srgb, var(--accent) 35%, var(--fill-2)); }
+.s4 { fill: color-mix(in srgb, var(--accent) 65%, var(--fill-2)); }
+
+.ink { color: var(--text); }
+
+.leaf { fill: var(--accent); }

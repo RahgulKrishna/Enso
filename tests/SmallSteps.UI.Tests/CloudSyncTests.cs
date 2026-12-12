@@ -239,6 +239,23 @@ public class CloudSyncTests : AppTestContext
         Assert.NotNull(cut.Find(".name-field input"));
     }
 
+    [Fact]
+    public void Get_started_needs_a_name()
+    {
+        var cut = Render<Welcome>();
+        cut.FindAll("button").Single(b => b.TextContent == "Use without an account").Click();
+
+        cut.FindAll("button").Single(b => b.TextContent == "Get started").Click();
+
+        Assert.Equal("Enter your name to get started", cut.Find(".name-err").TextContent);
+        Assert.False(Store.Onboarded);
+
+        cut.Find(".name-field input").Input("Arun");
+        cut.FindAll("button").Single(b => b.TextContent == "Get started").Click();
+        cut.WaitForAssertion(() => Assert.True(Store.Onboarded));
+        Assert.Equal("Arun", Store.Name);
+    }
+
     private static string Serialize(StoredData d) =>
         System.Text.Json.JsonSerializer.Serialize(d, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
 }

@@ -88,6 +88,15 @@
     border-color: var(--text);
 }
 
+.name-field input.invalid { border-color: var(--danger); }
+
+.name-field .name-err {
+    margin: 8px 0 0;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--danger);
+}
+
 .google {
     display: flex;
     align-items: center;

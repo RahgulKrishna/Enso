@@ -125,8 +125,8 @@ public class AlarmBookTests : AppTestContext
 public class AlarmTextTests
 {
     [Theory]
-    [InlineData("Read", "Time to read")]
-    [InlineData("Drink water", "Time to drink water")]
+    [InlineData("Read", "Time to Read")]
+    [InlineData("Drink water", "Time to Drink water")]
     [InlineData("Gym", "Time for Gym")]
     public void Title_reads_naturally(string name, string expected) => Assert.Equal(expected, AlarmText.Title(name));
 

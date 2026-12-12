@@ -91,11 +91,11 @@ public class SettingsPagesTests : AppTestContext
         Assert.Equal(["Settings, redesigned"], cut.FindAll(".new-list li").Select(li => li.TextContent));
 
         await cut.Find(".check-update").ClickAsync(new());
-        cut.WaitForAssertion(() => Assert.Contains("You have the latest version.", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal("Up to date", cut.Find(".check-update .val").TextContent));
 
         about.Newer = "1.1.23";
         await cut.Find(".check-update").ClickAsync(new());
-        cut.WaitForAssertion(() => Assert.Contains("Version 1.1.23 is available.", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal("1.1.23 available", cut.Find(".check-update .val").TextContent));
         Assert.Equal(2, about.Checks);
     }
 

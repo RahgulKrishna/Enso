@@ -1,17 +1,44 @@
-.heat {
+/* ---- 7D / 30D / 3M: a year of weeks, one square size, swiped sideways ---- */
+.grid-row {
+    display: flex;
+    gap: 4px;
+}
+
+.days-col, .heat {
     display: grid;
-    grid-template-rows: 14px repeat(7, auto);
-    grid-auto-flow: column;
+    grid-template-rows: 14px repeat(7, 12px);
     gap: 3px;
     align-items: center;
 }
 
-.hd, .hm {
+.heat {
+    grid-auto-flow: column;
+    grid-auto-columns: 12px;
+    width: max-content;
+    direction: ltr;
+}
+
+/* right-to-left, so the grid opens at its end (today) and older weeks are a swipe away */
+.heat-scroll {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    direction: rtl;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 2px 4px;
+}
+
+.heat-scroll::-webkit-scrollbar { display: none; }
+
+.hd, .hm, .mname {
     font-size: 10px;
     line-height: 1;
     color: var(--sub);
     font-weight: 500;
 }
+
+.days-col .hd { width: 10px; }
 
 /* the month name runs on over the next (empty) columns */
 .hm {
@@ -20,31 +47,56 @@
     align-self: end;
 }
 
-.heat i, .heat-key i {
+.heat i, .mgrid i, .heat-key i {
     display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 2.5px;
+    border-radius: 3px;
     background: var(--fill);
+    transition: opacity .3s ease, background .3s ease;
 }
 
-.heat i.l0, .heat-key i.l0 { background: var(--fill-2); }
-.heat i.l1, .heat-key i.l1 { background: color-mix(in srgb, var(--accent) 30%, var(--fill-2)); }
-.heat i.l2, .heat-key i.l2 { background: color-mix(in srgb, var(--accent) 55%, var(--fill-2)); }
-.heat i.l3, .heat-key i.l3 { background: color-mix(in srgb, var(--accent) 78%, var(--fill-2)); }
-.heat i.l4, .heat-key i.l4 { background: var(--accent); }
+.heat i { width: 12px; height: 12px; }
 
-.heat i.f {
-    background: transparent;
+i.l0 { background: var(--fill-2); }
+i.l1 { background: color-mix(in srgb, var(--accent) 30%, var(--fill-2)); }
+i.l2 { background: color-mix(in srgb, var(--accent) 55%, var(--fill-2)); }
+i.l3 { background: color-mix(in srgb, var(--accent) 78%, var(--fill-2)); }
+i.l4 { background: var(--accent); }
+
+/* outside the chosen days: dimmed, no data */
+.heat i.out, .mgrid i.out {
+    background: var(--fill);
+    opacity: .4;
 }
 
-.heat i.today {
-    box-shadow: inset 0 0 0 1.5px var(--text);
+i.f { background: transparent; }
+
+i.today { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text); }
+
+i.today.n { background: transparent; }
+
+/* ---- 1Y: twelve small month calendars ---- */
+.months {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 12px;
 }
 
-.heat i.today.n {
-    background: transparent;
+.mname {
+    display: block;
+    margin-bottom: 5px;
 }
+
+.mgrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+}
+
+.mgrid i, .mgrid .pad { aspect-ratio: 1; }
+
+.mgrid i { border-radius: 2px; }
+
+.mgrid i.today { box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--text); }
 
 .heat-foot {
     display: flex;
@@ -64,4 +116,6 @@
 
 .heat-key i {
     width: 10px;
+    height: 10px;
+    border-radius: 2px;
 }

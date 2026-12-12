@@ -37,7 +37,12 @@
     {
         <label class="name-field">
             <span>What should we call you?</span>
-            <input @ref="nameInput" @bind="name" maxlength="24" placeholder="Your first name" autocomplete="given-name" />
+            <input @ref="nameInput" class="@(nameError is null ? "" : "invalid")" @bind="name" @bind:event="oninput" @bind:after="() => nameError = null"
+                   maxlength="24" placeholder="Your first name" autocomplete="given-name" aria-invalid="@(nameError is null ? "false" : "true")" />
+            @if (nameError is not null)
+            {
+                <span class="name-err" role="alert">@nameError</span>
+            }
         </label>
         <button type="button" class="btn btn-dark" @onclick="StartAsync">Get started</button>
         <button type="button" class="btn btn-plain" @onclick="SampleAsync">Explore with sample habits</button>
@@ -87,15 +92,31 @@
         StateHasChanged();
     });
 
+    private string? nameError;
+
+    // A name is needed to start: it greets you on Today ("Good morning, Arun").
+    private async Task<bool> NamedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(name))
+            return true;
+        nameError = "Enter your name to get started";
+        try { await nameInput.FocusAsync(); } catch (Exception) { /* focusing is a nicety */ }
+        return false;
+    }
+
     private async Task StartAsync()
     {
-        await Store.CompleteOnboardingAsync(name);
+        if (!await NamedAsync())
+            return;
+        await Store.CompleteOnboardingAsync(name!.Trim());
         Nav.NavigateTo("");
     }
 
     private async Task SampleAsync()
     {
-        await Store.CompleteOnboardingAsync(name);
+        if (!await NamedAsync())
+            return;
+        await Store.CompleteOnboardingAsync(name!.Trim());
         await Store.LoadSampleAsync();
         Nav.NavigateTo("");
     }

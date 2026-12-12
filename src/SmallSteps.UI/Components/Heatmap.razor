@@ -1,23 +1,57 @@
-@* A calendar heatmap: one column per week, one square per day, darker when more of the day's habits got done. *@
+@* A calendar heatmap, darker when more of the day's habits got done.
+   7D / 30D / 3M: a year of weeks at one square size (as on GitHub), scrolled so today sits at the right edge; swipe
+   for older weeks. Only the chosen days are lit, the rest are dimmed. 1Y: twelve small month calendars. *@
 @inject HabitStore Store
 
 <div class="heat-wrap">
-    <div class="heat" role="img" aria-label="@AriaText" style="grid-template-columns: 16px repeat(@Weeks, @(Weeks >= 13 ? "minmax(0, 1fr)" : "22px"))">
-        <span></span>
-        @for (var r = 0; r < 7; r++)
-        {
-            <span class="hd">@(r % 2 == 0 ? Culture.DateTimeFormat.GetAbbreviatedDayName(DayAt(r))[0].ToString() : "")</span>
-        }
-        @for (var c = 0; c < Weeks; c++)
-        {
-            <span class="hm">@MonthLabel(c)</span>
-            @for (var r = 0; r < 7; r++)
+    @if (Days >= 365)
+    {
+        <div class="months" role="img" aria-label="@AriaText">
+            @foreach (var month in Months)
             {
-                var day = first.AddDays(c * 7 + r);
-                <i class="@CellClass(day)" title="@CellTitle(day)"></i>
+                <div class="month">
+                    <span class="mname">@Culture.DateTimeFormat.GetAbbreviatedMonthName(month.Month)[..3]</span>
+                    <div class="mgrid">
+                        @for (var i = 0; i < Lead(month); i++)
+                        {
+                            <span class="pad"></span>
+                        }
+                        @for (var d = 1; d <= DateTime.DaysInMonth(month.Year, month.Month); d++)
+                        {
+                            var day = new DateOnly(month.Year, month.Month, d);
+                            <i class="@CellClass(day)" title="@CellTitle(day)"></i>
+                        }
+                    </div>
+                </div>
             }
-        }
-    </div>
+        </div>
+    }
+    else
+    {
+        <div class="grid-row" role="img" aria-label="@AriaText">
+            <div class="days-col" aria-hidden="true">
+                <span></span>
+                @for (var r = 0; r < 7; r++)
+                {
+                    <span class="hd">@(r % 2 == 0 ? Culture.DateTimeFormat.GetAbbreviatedDayName(DayAt(r))[0].ToString() : "")</span>
+                }
+            </div>
+            @* right-to-left, so it opens at its end: today, at the right *@
+            <div class="heat-scroll" @key="Days">
+                <div class="heat">
+                    @for (var c = 0; c < GridWeeks; c++)
+                    {
+                        <span class="hm">@MonthLabel(c)</span>
+                        @for (var r = 0; r < 7; r++)
+                        {
+                            var day = first.AddDays(c * 7 + r);
+                            <i class="@CellClass(day)" title="@CellTitle(day)"></i>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
     <div class="heat-foot">
         <span>@active @(active == 1 ? "day" : "days") with a check-in</span>
         <span class="heat-key" aria-hidden="true">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span>
@@ -27,19 +61,22 @@
 @code {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
 
+    /// <summary>A year of weeks in the scrolling grid.</summary>
+    public const int GridWeeks = 53;
+
     /// <summary>The habits to add up: one for a habit's page, all active ones for Summary.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<Habit> Habits { get; set; } = [];
 
-    /// <summary>How many weeks to show, ending with this week. 26 (half a year) fits a phone.</summary>
-    [Parameter] public int Weeks { get; set; } = 26;
+    /// <summary>The chosen period in days, ending today: these are lit, the rest dimmed. 365 shows month calendars.</summary>
+    [Parameter] public int Days { get; set; } = 30;
 
-    /// <summary>The weeks that cover a period: the heatmap follows the 7D / 30D / 3M / 1Y choice.</summary>
-    public static int WeeksFor(Period period) => period switch
+    /// <summary>The days a 7D / 30D / 3M / 1Y choice covers.</summary>
+    public static int DaysFor(Period period) => period switch
     {
-        Period.Days7 => 1,
-        Period.Days30 => 5,
-        Period.Months3 => 13,
-        _ => 53,
+        Period.Days7 => 7,
+        Period.Days30 => 30,
+        Period.Months3 => 90,
+        _ => 365,
     };
 
     /// <summary>The heading over the heatmap for a period.</summary>
@@ -52,6 +89,7 @@
     };
 
     private DateOnly first;
+    private List<DateOnly> Months = [];
     private Dictionary<DateOnly, Tally> days = [];
     private int active;
 
@@ -59,13 +97,21 @@
     {
         var today = Store.Today;
         var offset = ((int)today.DayOfWeek - (int)Store.WeekStart + 7) % 7;
-        first = today.AddDays(-offset - 7 * (Weeks - 1));
-        days = Summaries.Days(new DateRange(first, today), Habits, today, Store.CheckIns, Store.Progress)
+        first = today.AddDays(-offset - 7 * (GridWeeks - 1));
+        var thisMonth = new DateOnly(today.Year, today.Month, 1);
+        Months = Enumerable.Range(0, 12).Select(i => thisMonth.AddMonths(i - 11)).ToList();
+        var from = Days >= 365 ? Months[0] : first;
+        days = Summaries.Days(new DateRange(from, today), Habits, today, Store.CheckIns, Store.Progress)
             .ToDictionary(d => d.Day, d => d.Tally);
-        active = days.Values.Count(t => t.Credit > 0);
+        active = days.Where(d => InPeriod(d.Key)).Count(d => d.Value.Credit > 0);
     }
 
+    private bool InPeriod(DateOnly day) => Days >= 365 ? day >= Months[0] : Store.Today.DayNumber - day.DayNumber < Days;
+
     private DayOfWeek DayAt(int row) => (DayOfWeek)(((int)Store.WeekStart + row) % 7);
+
+    /// <summary>Empty squares before the 1st, so each month's days sit under their weekday.</summary>
+    private int Lead(DateOnly month) => ((int)month.DayOfWeek - (int)Store.WeekStart + 7) % 7;
 
     /// <summary>The month's name over the week it starts in (not over the first, cut-off column).</summary>
     private string MonthLabel(int col)
@@ -93,6 +139,8 @@
     {
         if (day > Store.Today)
             return "f";
+        if (!InPeriod(day))
+            return "out";
         var level = Level(days.GetValueOrDefault(day));
         return day == Store.Today ? $"{level} today" : level;
     }
@@ -100,9 +148,9 @@
     private string CellTitle(DateOnly day)
     {
         var text = day.ToString("ddd d MMM", Culture);
-        return day <= Store.Today && days.GetValueOrDefault(day) is { Scheduled: > 0 } t ? $"{text}: {t.Done} of {t.Scheduled} done" : text;
+        return day <= Store.Today && InPeriod(day) && days.GetValueOrDefault(day) is { Scheduled: > 0 } t ? $"{text}: {t.Done} of {t.Scheduled} done" : text;
     }
 
     private string AriaText =>
-        $"Last {Weeks} weeks: a check-in on {active} days. Darker squares are days when more got done.";
+        $"Last {Days} days: a check-in on {active} days. Darker squares are days when more got done.";
 }

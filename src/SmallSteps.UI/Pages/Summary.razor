@@ -9,8 +9,10 @@
 @if (Store.Active.Count == 0)
 {
     <section class="empty">
-        <p>Add a habit and check in for a few days. Your results will show up here.</p>
-        <a class="btn btn-dark" href="habit/new">Add a habit</a>
+        <div class="empty-art"><StonesArt /></div>
+        <h2>Your path starts here</h2>
+        <p>Every check-in lays one more stone. After a few days, your streaks, trends and best days show up here.</p>
+        <a class="btn btn-go" href="habit/new">Add a habit</a>
     </section>
 }
 else
@@ -63,7 +65,7 @@ else
     }
 
     <div class="section"><span>@Heatmap.TitleFor(period)</span><span>All habits</span></div>
-    <Heatmap Habits="Building" Weeks="Heatmap.WeeksFor(period)" />
+    <Heatmap Habits="Building" Days="Heatmap.DaysFor(period)" />
 
     <div class="section"><span>Trend</span><span>Completion</span></div>
     <LineChart Points="trend" Weekly="weekly" />

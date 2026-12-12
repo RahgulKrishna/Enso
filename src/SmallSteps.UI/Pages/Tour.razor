@@ -19,13 +19,7 @@
     @if (Page == 0)
     {
         <div class="cover">
-            <div class="cover-mark">
-                <Logo Size="168" />
-                <svg class="leaf" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
-                    <path d="M8 32 C 8 16, 18 8, 34 6 C 33 22, 24 32, 8 32 Z" />
-                    <path class="vein" d="M8 32 L 24 16" />
-                </svg>
-            </div>
+            <div class="cover-mark"><LeafMark Size="168" /></div>
             <h1 class="cover-name">Ensō</h1>
             <p class="cover-tag">Small steps, full circle.</p>
         </div>
@@ -44,11 +38,14 @@
                         </div>
                         break;
                     case "meaning":
+                        @* the circle in the middle of the screen; its name runs down beside it, as on a scroll *@
                         <div class="art-zen" aria-hidden="true">
-                            <div class="zen-circle"><Logo Size="150" /></div>
-                            <div class="zen-side">
-                                <span class="zen-kanji">円相</span>
-                                <span class="seal">円</span>
+                            <div class="zen-circle">
+                                <LeafMark Size="150" />
+                                <div class="zen-side">
+                                    <span class="zen-kanji">円相</span>
+                                    <span class="seal">円</span>
+                                </div>
                             </div>
                             <p class="zen-gloss">en · circle &nbsp;&nbsp; sō · form</p>
                         </div>
@@ -56,8 +53,13 @@
                     case "promise":
                         <div class="art-ask" aria-hidden="true">
                             <div class="ask-head"><span class="ask-dot"></span>Ensō · now</div>
-                            <p class="ask-title">Time to read</p>
-                            <p class="ask-q">Will you do it?</p>
+                            <div class="ask-main">
+                                <span class="ask-tile"><Icon Name="book-open" Size="22" /></span>
+                                <div>
+                                    <p class="ask-title">Time to <span class="ask-habit">Read</span></p>
+                                    <p class="ask-q">Will you do it?</p>
+                                </div>
+                            </div>
                             <div class="ask-chips">
                                 <span class="chip yes">I will</span>
                                 <span class="chip">Not today</span>
@@ -66,16 +68,21 @@
                         </div>
                         break;
                     case "alarm":
+                        @* laid out as the phone's real alarm screen: clock, the habit in its rings, then slide, then the snooze times *@
                         <div class="art-alarm" aria-hidden="true">
                             <p class="al-now">7:00 AM</p>
                             <p class="al-when">Right on time</p>
-                            <div class="al-tile">
-                                <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /></svg>
+                            <div class="al-rings">
+                                <div class="al-tile">
+                                    <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /></svg>
+                                </div>
                             </div>
-                            <p class="al-title">Time to read</p>
+                            <p class="al-title">Time to Read</p>
                             <p class="al-detail">20 min · 12-day streak</p>
-                            <div class="al-later"><span class="zz">zᶻ</span> Remind me in <span class="al-chip">5 min</span><span class="al-chip">10 min</span><span class="al-chip">15 min</span></div>
+                            <div class="al-space"></div>
                             <div class="al-slider"><span class="no">‹ Not today</span><span class="knob"></span><span class="yes">I will ›</span></div>
+                            <p class="al-later"><span class="zz">zᶻ</span> Remind me in</p>
+                            <div class="al-chips"><span>5 min</span><span>10 min</span><span>15 min</span></div>
                         </div>
                         break;
                     case "track":
@@ -97,7 +104,7 @@
                         </div>
                         break;
                     case "start":
-                        <div class="art-logo"><Logo Size="64" /></div>
+                        <div class="art-logo"><LeafMark Size="96" /></div>
                         break;
                 }
             </div>

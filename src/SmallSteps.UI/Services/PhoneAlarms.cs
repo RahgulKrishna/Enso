@@ -173,7 +173,7 @@ public sealed partial class AlarmBookJson : JsonSerializerContext;
 /// <summary>The words on the alarm screen and in the notification.</summary>
 public static class AlarmText
 {
-    // habit names that start with a doing word read as "Time to read"; the rest as "Time for gym"
+    // habit names that start with a doing word read as "Time to Read"; the rest as "Time for Gym"
     private static readonly HashSet<string> Verbs = new(StringComparer.OrdinalIgnoreCase)
     {
         "read", "drink", "walk", "run", "cycle", "meditate", "stretch", "eat", "journal", "study", "sleep", "call",
@@ -181,14 +181,12 @@ public static class AlarmText
         "brush", "floss", "plan", "review", "water", "wake", "work", "code", "draw", "paint", "sing", "dance",
     };
 
-    /// <summary>"Time to read", "Time for gym".</summary>
+    /// <summary>"Time to Read", "Time for Gym": the habit's name is kept as it was typed.</summary>
     public static string Title(string name)
     {
         name = name.Trim();
         var first = name.Split(' ', 2)[0];
-        return Verbs.Contains(first)
-            ? $"Time to {char.ToLowerInvariant(name[0])}{name[1..]}"
-            : $"Time for {name}";
+        return Verbs.Contains(first) ? $"Time to {name}" : $"Time for {name}";
     }
 
     /// <summary>"in 5 min · 7:00", or "7:00" when it's on time.</summary>
@@ -234,7 +232,7 @@ public static class AlarmText
     public static string NotificationText(Habit habit, int streak) =>
         Detail(habit.Note, streak) is { Length: > 0 } detail ? detail : "Will you do it?";
 
-    /// <summary>Notification title: "Read in 5 min", or "Time to read" when on time.</summary>
+    /// <summary>Notification title: "Read in 5 min", or "Time to Read" when on time.</summary>
     public static string NotificationTitle(Habit habit) =>
         habit.RemindBefore > 0 ? $"{habit.Name} in {habit.RemindBefore} min" : Title(habit.Name);
 }

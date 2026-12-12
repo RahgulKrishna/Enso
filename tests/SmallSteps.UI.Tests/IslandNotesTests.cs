@@ -56,6 +56,7 @@ public class IslandNotesTests : AppTestContext
         var note = Store.TakeNote()!;
         Assert.Equal("Read · locked in", note.Text);
         Assert.Equal("book-open", note.Icon); // the habit's own icon, not an emoji
+        Assert.Equal("Read", note.Lead); // shown in green, as it was typed
         Assert.True(note.Tick);
 
         await Store.TapAsync(read.Id, Store.Today); // tapped again: back to not done, no tick

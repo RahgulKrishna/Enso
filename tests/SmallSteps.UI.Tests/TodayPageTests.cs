@@ -104,6 +104,8 @@ public class TodayFirstRunTests : AppTestContext
 
         var cut = Render<Today>();
 
-        Assert.Equal("Start your first habit", cut.Find(".empty h2").TextContent);
+        Assert.Equal("Every circle starts with one stroke", cut.Find(".empty h2").TextContent);
+        Assert.Equal("Add your first habit", cut.Find(".empty a.btn-go").TextContent); // one green step, no sample habits
+        Assert.DoesNotContain("sample", cut.Markup);
     }
 }

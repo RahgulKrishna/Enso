@@ -517,9 +517,10 @@
 }
 
 /* the chosen one is a filled pill, black on light and white on dark, as the chips: clear in both themes */
+/* the chosen one of two or three (Build / Quit, reminder kind): green, as the period choice on Progress */
 .seg button.on {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--accent);
+    color: var(--on-accent);
 }
 
 .seg.four {

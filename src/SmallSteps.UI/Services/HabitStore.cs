@@ -345,7 +345,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     }
 
     /// <summary>A short note for the pill at the top of the screen ("Drink water added").</summary>
-    public sealed record IslandNote(string Icon, string Text, string? HabitId, DateTimeOffset At, bool Tick = true);
+    public sealed record IslandNote(string Icon, string Text, string? HabitId, DateTimeOffset At, bool Tick = true, string? Lead = null);
 
     /// <summary>How long a note is shown, and how long it waits for the next screen to show it.</summary>
     public static readonly TimeSpan NoteShown = TimeSpan.FromSeconds(3);
@@ -359,9 +359,10 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     /// Shows a short note at the top. It's kept for a moment, so the screen opened next (Today, after Add habit) can
     /// still show it.
     /// </summary>
-    public void Note(string icon, string text, string? habitId = null, bool tick = true)
+    /// <param name="lead">The start of the text to show in green: the habit's name, as it was typed.</param>
+    public void Note(string icon, string text, string? habitId = null, bool tick = true, string? lead = null)
     {
-        _note = new(icon, text, habitId, time.GetUtcNow(), tick);
+        _note = new(icon, text, habitId, time.GetUtcNow(), tick, lead);
         Noted?.Invoke(_note);
     }
 
@@ -398,7 +399,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             text = $"{habit.Name} · locked in. {streak} days in a row";
         else
             text = $"{habit.Name} · locked in";
-        Note(icon, text, habitId, tick);
+        Note(icon, text, habitId, tick, text.StartsWith(habit.Name, StringComparison.Ordinal) ? habit.Name : null);
     }
 
     /// <summary>The last change to a day, kept for a few seconds so a mis-tap can be undone.</summary>

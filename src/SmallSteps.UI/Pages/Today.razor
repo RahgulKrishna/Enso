@@ -20,11 +20,11 @@
 
 @if (Store.Active.Count == 0)
 {
-    <section class="empty">
-        <h2>Start your first habit</h2>
-        <p>Pick something small you can do every day.</p>
-        <a class="btn btn-dark" href="habit/new">Add a habit</a>
-        <button type="button" class="btn btn-plain" @onclick="Store.LoadSampleAsync">Try with sample habits</button>
+    <section class="empty first">
+        <div class="empty-art"><LeafMark Size="132" /></div>
+        <h2>Every circle starts with one stroke</h2>
+        <p>Pick one small thing you can do today. Ensō will help you come back to it tomorrow.</p>
+        <a class="btn btn-go" href="habit/new">Add your first habit</a>
     </section>
 }
 else if (habits.Count == 0)
