@@ -571,3 +571,104 @@
     opacity: 0;
     cursor: pointer;
 }
+
+/* ===================== the glass look ===================== */
+/* no preview: the sentence says it all; one button at the bottom does Next, then Add */
+html[data-skin="glass"] .preview,
+html[data-skin="glass"] .next-row { display: none; }
+
+html[data-skin="glass"] .ask { font-weight: 800; letter-spacing: -.03em; }
+
+html[data-skin="glass"] .name-input,
+html[data-skin="glass"] .input,
+html[data-skin="glass"] .unit {
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%);
+    -webkit-backdrop-filter: blur(5px) saturate(160%);
+    box-shadow: var(--g-rimsh), var(--g-glin);
+    border-color: transparent;
+    border-radius: 18px;
+    color: var(--g-ink);
+}
+
+html[data-skin="glass"] .name-input:focus,
+html[data-skin="glass"] .input:focus { box-shadow: var(--g-rimsh), inset 0 0 0 1.5px var(--g-acc); }
+
+html[data-skin="glass"] .sentence { color: var(--g-mut); }
+html[data-skin="glass"] .tok.now {
+    background: var(--g-sel-bg);
+    box-shadow: var(--g-sel-sh);
+    color: var(--g-sel-ink);
+    border-radius: 12px;
+    padding: 0 7px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+html[data-skin="glass"] .tok.done { color: var(--g-acc); }
+html[data-skin="glass"] .tok.pending { color: var(--g-fnt); border-bottom-color: var(--g-fnt); }
+
+html[data-skin="glass"] .panel {
+    --choice-bg: var(--g-gl2);
+    border-radius: 28px;
+    padding: 18px 16px 16px;
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
+}
+
+html[data-skin="glass"] .chip,
+html[data-skin="glass"] .pick,
+html[data-skin="glass"] .day,
+html[data-skin="glass"] .panel .chip,
+html[data-skin="glass"] .panel .pick,
+html[data-skin="glass"] .panel .day {
+    background: var(--g-gl2);
+    box-shadow: var(--g-rimsh);
+    color: var(--g-ink);
+}
+
+html[data-skin="glass"] .pick { color: var(--g-ico); }
+
+html[data-skin="glass"] .chip.on,
+html[data-skin="glass"] .pick.on,
+html[data-skin="glass"] .day.on,
+html[data-skin="glass"] .panel .chip.on,
+html[data-skin="glass"] .panel .day.on {
+    background: var(--g-sel-bg);
+    box-shadow: var(--g-sel-sh);
+    color: var(--g-sel-ink);
+}
+
+html[data-skin="glass"] .count .step,
+html[data-skin="glass"] .panel .count .step { background: var(--g-gl2); border-color: transparent; box-shadow: var(--g-rimsh); }
+html[data-skin="glass"] .count .step[disabled] { opacity: .4; }
+html[data-skin="glass"] .big { font-weight: 800; letter-spacing: -.04em; }
+html[data-skin="glass"] .dot { border-color: var(--g-fnt); }
+html[data-skin="glass"] .dot.on { background: var(--g-acc); border-color: var(--g-acc); }
+
+html[data-skin="glass"] .seg,
+html[data-skin="glass"] .panel .seg { background: var(--g-gl2); border-radius: 18px; padding: 4px; box-shadow: var(--g-rimsh); }
+html[data-skin="glass"] .seg button { height: 38px; border-radius: 14px; color: var(--g-mut); }
+html[data-skin="glass"] .seg button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+
+/* how early: plain buttons, not a segment */
+html[data-skin="glass"] .seg.four,
+html[data-skin="glass"] .panel .seg.four { background: none; box-shadow: none; padding: 0; gap: 8px; }
+html[data-skin="glass"] .seg.four button { height: 40px; border-radius: 20px; background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-ink); white-space: nowrap; }
+html[data-skin="glass"] .seg.four button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+
+html[data-skin="glass"] .allow { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc); }
+
+html[data-skin="glass"] .foot { background: none; }
+
+html[data-skin="glass"] .add-btn {
+    height: 56px;
+    border-radius: 28px;
+    background: var(--g-acc);
+    color: var(--g-on);
+    font-weight: 700;
+    box-shadow: 0 10px 24px -10px var(--g-acc), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+html[data-skin="glass"] .add-btn[disabled] { background: var(--g-gl2); color: var(--g-mut); box-shadow: inset 0 0 0 1px var(--g-edge); }

@@ -1,0 +1,254 @@
+/* The glass look's habit card (only drawn in the glass look). Ported from the approved prototype. */
+.gc {
+    --c-acc: var(--g-v);
+    --c-acc2: var(--g-v2);
+    border-radius: 28px;
+    position: relative;
+    overflow: hidden;
+    color: var(--g-ink);
+    transition: background .3s, box-shadow .3s, transform .15s;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.gc.v-sky { --c-acc: var(--g-sky); --c-acc2: var(--g-sky2); }
+.gc.quit { --c-acc: var(--g-quit); --c-acc2: var(--g-quit2); grid-column: 1 / -1; height: 104px; }
+
+.gc.big { height: 200px; }
+.gc.sm { height: 116px; }
+.gc:active { transform: scale(.985); }
+
+/* the whole card opens the habit (or picks it); the content sits on top without catching taps */
+.hit {
+    all: unset;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hit:focus-visible { box-shadow: inset 0 0 0 2px var(--g-acc); }
+
+.it { position: absolute; left: 14px; top: 14px; pointer-events: none; }
+
+.tx {
+    position: absolute;
+    left: 15px;
+    right: 52px;
+    bottom: 16px;
+    pointer-events: none;
+}
+
+.nm {
+    font-size: 16.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nm.s { font-size: 15px; }
+.nm.xs { font-size: 14px; letter-spacing: -.025em; }
+.nm ::deep .icon { color: var(--g-ico); margin-right: 5px; vertical-align: -2px; }
+
+.me {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--g-mut);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.me.up { color: var(--g-acc); font-weight: 600; }
+
+/* the action: an empty ring to tick, + to add one, a filled tick when done */
+.mk {
+    all: unset;
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1.75px var(--g-fnt);
+    color: var(--g-ink);
+    cursor: pointer;
+    transition: all .25s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mk:focus-visible { outline: 2px solid var(--g-acc); outline-offset: 2px; }
+.mk:active { transform: scale(.9); }
+
+.mk.plus {
+    background: var(--g-gl2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px var(--g-edge);
+}
+
+.mk.y {
+    background: var(--c-acc);
+    color: var(--g-on);
+    box-shadow: 0 4px 12px -4px var(--c-acc), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* picking several */
+.selmk {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.75px var(--g-fnt);
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.gc.sel { box-shadow: inset 0 0 0 2.5px var(--g-acc), var(--g-gldrop) !important; }
+.gc.sel .selmk { background: var(--g-acc); color: var(--g-on); box-shadow: none; }
+
+/* done: the card steps back, the tick stays an outline */
+html[data-skin="glass"] .gc.d { background: var(--g-done-bg); }
+.gc.d > *:not(.mk):not(.selmk):not(.hit) { opacity: var(--g-done-op); filter: saturate(var(--g-done-sat)); transition: opacity .3s, filter .3s; }
+.gc.d .mk.y { background: var(--g-gl2); color: var(--c-acc); box-shadow: inset 0 0 0 1.5px var(--c-acc); }
+.gc.rest > *:not(.mk):not(.selmk):not(.hit) { opacity: .7; }
+
+/* water: the glass fills one mark per glass */
+.tank {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    width: 52px;
+    height: 122px;
+    border-radius: 12px 12px 20px 20px;
+    background: var(--g-trk);
+    box-shadow: inset 0 0 0 1px var(--g-edge);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.lv {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(var(--c-acc2), var(--c-acc));
+    transition: height .5s cubic-bezier(.3, .8, .3, 1);
+}
+
+.lv svg {
+    position: absolute;
+    left: 0;
+    top: -7px;
+    width: 200%;
+    height: 8px;
+    fill: var(--c-acc2);
+    animation: gc-wave 3.2s linear infinite;
+}
+
+@keyframes gc-wave { to { transform: translateX(-50%); } }
+
+.tank i { position: absolute; left: 0; width: 10px; height: 1.5px; background: var(--g-fnt); border-radius: 1px; }
+
+.bign {
+    position: absolute;
+    left: 15px;
+    top: 72px;
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.04em;
+    pointer-events: none;
+}
+
+.bign span { font-size: 16px; color: var(--g-mut); font-weight: 600; margin-left: 2px; }
+.bign small { display: block; font-size: 13px; font-weight: 600; color: var(--g-mut); letter-spacing: -.01em; margin-top: 6px; }
+
+/* reps: one notch per rep */
+.gauge {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 86px;
+    pointer-events: none;
+}
+
+.gauge svg { display: block; }
+.gauge svg ::deep line { stroke: var(--g-trk); }
+.gauge svg ::deep line.on { stroke: var(--c-acc); }
+.gauge .n { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.gauge .n span { font-size: 15px; color: var(--g-mut); font-weight: 600; }
+
+/* a few servings: one icon each */
+.frt {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 74px;
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.frt span { color: var(--g-fnt); opacity: .55; display: grid; }
+.frt span.y { color: var(--c-acc); opacity: 1; }
+
+/* a count up to 8: one bar per time */
+.lvl {
+    position: absolute;
+    left: 15px;
+    right: 15px;
+    top: 70px;
+    display: flex;
+    gap: 5px;
+    height: 62px;
+    pointer-events: none;
+}
+
+.lvl i {
+    flex: 1;
+    max-width: 22px;
+    border-radius: 8px;
+    background: var(--g-trk);
+    box-shadow: inset 0 0 0 1px var(--g-edge);
+    position: relative;
+    overflow: hidden;
+}
+
+.lvl i.y::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--c-acc2), var(--c-acc)); }
+
+/* a bigger count: the number and a bar */
+.fill { position: absolute; left: 15px; right: 15px; top: 70px; pointer-events: none; }
+.fill b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.04em; margin-bottom: 8px; }
+.fill b span { font-size: 16px; color: var(--g-mut); font-weight: 600; }
+.fill .tr { height: 14px; border-radius: 8px; background: var(--g-trk); overflow: hidden; }
+.fill .tr em { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--c-acc), var(--c-acc2)); }
+
+/* a habit to quit: days free, and the way to the next goal */
+.qtx { left: 70px; right: 110px; bottom: auto; top: 24px; }
+.qn { position: absolute; right: 18px; top: 18px; text-align: right; pointer-events: none; }
+.qn b { display: block; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--g-acc); }
+.qn span { display: block; font-size: 12.5px; font-weight: 600; color: var(--g-mut); margin-top: 4px; }
+.qbar { position: absolute; left: 70px; right: 18px; bottom: 16px; height: 6px; border-radius: 3px; background: var(--g-trk); overflow: hidden; pointer-events: none; }
+.qbar em { display: block; height: 100%; background: var(--g-acc); border-radius: 3px; }
+.gc.quit.sel .selmk { background: var(--g-acc); }
+.gc.quit .selmk { top: 12px; bottom: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+    .lv svg { animation: none; }
+}

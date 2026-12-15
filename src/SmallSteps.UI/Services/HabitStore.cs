@@ -39,10 +39,40 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     public DateOnly Today => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
     public int Hour => time.GetLocalNow().Hour;
+
+    /// <summary>The time of day now (the glass look's "Up next" card).</summary>
+    public TimeOnly Now => TimeOnly.FromDateTime(time.GetLocalNow().DateTime);
     public bool Onboarded { get; private set; }
     public string? Name { get; private set; }
     public bool SoundsOn { get; private set; } = true;
     public string Theme { get; private set; } = "system";
+
+    /// <summary>The look: "classic" (the default) or "glass". Kept on this device only: never synced or backed up.</summary>
+    public string Skin { get; private set; } = "classic";
+
+    /// <summary>The glass look is on: pages show its own layout where it differs.</summary>
+    public bool Glass => Skin == "glass";
+
+    /// <summary>The look changed. Apart from <see cref="Changed"/>, so switching it never uploads anything.</summary>
+    public event Action? SkinChanged;
+
+    private const string SkinKey = "ss-skin";
+
+    /// <summary>The glass look's Today: habits as a "grid" of cards (the default) or a "list". Kept on this device.</summary>
+    public string HabitsAs { get; private set; } = "grid";
+
+    private const string HabitsAsKey = "ss-habits-as";
+
+    public async Task SetHabitsAsAsync(string view)
+    {
+        HabitsAs = view == "list" ? "list" : "grid";
+        try { await browser.SaveAsync(HabitsAsKey, HabitsAs); }
+        catch (Exception) { /* shown this time; the grid again next start */ }
+        SkinChanged?.Invoke();
+    }
+
+    /// <summary>The glass look: a habit just added, so Today scrolls to it and lets it glow once. Taken once.</summary>
+    public string? Landing { get; set; }
     public DayOfWeek WeekStart { get; private set; } = DayOfWeek.Monday;
 
     /// <summary>When the data last changed (Unix ms). Used to decide which copy is newer when syncing.</summary>
@@ -111,6 +141,13 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     private async Task LoadAsync()
     {
+        try
+        {
+            Skin = await browser.LoadAsync(SkinKey) == "glass" ? "glass" : "classic";
+            HabitsAs = await browser.LoadAsync(HabitsAsKey) == "list" ? "list" : "grid";
+        }
+        catch (Exception) { /* storage unavailable: the classic look */ }
+
         string? json = null;
         try { json = await browser.LoadAsync(Key); }
         catch (Exception) { /* storage unavailable (private mode): start empty */ }
@@ -674,6 +711,15 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Theme = theme;
         await browser.SetThemeAsync(theme);
         await SaveAsync();
+    }
+
+    /// <summary>Switches the look ("classic" or "glass"). The habits and their data stay exactly as they are.</summary>
+    public async Task SetSkinAsync(string skin)
+    {
+        Skin = skin == "glass" ? "glass" : "classic";
+        try { await browser.SetSkinAsync(Skin); }
+        catch (Exception) { /* the look still changes on the next start */ }
+        SkinChanged?.Invoke();
     }
 
     /// <summary>Start of the week whose recap was closed, "yyyy-MM-dd".</summary>

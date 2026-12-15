@@ -105,3 +105,36 @@
 .repeat-help.error {
     color: var(--danger);
 }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .seg { background: var(--g-gl2); border-radius: 18px; padding: 4px; box-shadow: var(--g-rimsh); }
+html[data-skin="glass"] .seg button { height: 38px; border-radius: 14px; color: var(--g-mut); }
+html[data-skin="glass"] .seg button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+html[data-skin="glass"] .chip { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-ink); font-weight: 600; }
+html[data-skin="glass"] .chip.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+html[data-skin="glass"] .chip:focus-visible, html[data-skin="glass"] .seg button:focus-visible { outline-color: var(--g-acc); }
+html[data-skin="glass"] .until { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-ink); }
+
+.g-start { margin-bottom: 14px; }
+
+.g-rcount { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.g-rcount .sub-lab { margin: 0; }
+.g-ministep { display: flex; align-items: center; gap: 6px; }
+
+.g-ministep button {
+    all: unset;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--g-trk);
+    color: var(--g-ink);
+    cursor: pointer;
+}
+
+.g-ministep button:disabled { opacity: .35; cursor: default; }
+.g-ministep b { min-width: 30px; text-align: center; font-size: 19px; font-weight: 800; }
+
+.g-rtimes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.g-rtimes span { font-size: 12px; font-weight: 600; color: var(--g-mut); padding: 5px 9px; border-radius: 10px; background: var(--g-trk); }

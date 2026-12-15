@@ -169,3 +169,103 @@ export function enableReorder(list, dotnet) {
 export function setBack(dotnet) {
     window.ensoBack = dotnet ? () => { dotnet.invokeMethodAsync('OnBack'); return true; } : null;
 }
+
+// ---------- the glass look ----------
+
+// Sets the look ("classic" or "glass") on <html> and keeps it for the next start (index.html reads it before
+// anything paints). The glass tab bar bends what passes under its edges, as real glass does.
+export function setSkin(skin) {
+    const glass = skin === 'glass';
+    if (glass) document.documentElement.setAttribute('data-skin', 'glass');
+    else document.documentElement.removeAttribute('data-skin');
+    localStorage.setItem('ss-skin', glass ? 'glass' : 'classic');
+    refraction(glass);
+}
+
+// A new habit lands on Today: scroll to its card and let it glow once.
+export function land(id) {
+    const key = CSS.escape(id);
+    const el = document.querySelector(`[data-land="${key}"]`) || document.querySelector(`.row[data-id="${key}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.remove('landed');
+    void el.offsetWidth;
+    el.classList.add('landed');
+    setTimeout(() => el.classList.remove('landed'), 3200);
+}
+
+// Refraction: an SVG displacement map, built for the bar's size and corner radius, pushes the backdrop inward
+// near the edges. Only Chromium (the Android app's WebView) applies url() in backdrop-filter; elsewhere the CSS
+// blur stays as it is.
+const lgMade = new Set();
+let lgObserver, lgResize, lgTimer;
+
+function lgMap(w, h, r, band) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, hw = w / 2, hh = h / 2;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const px = i + .5 - hw, py = j + .5 - hh, qx = Math.abs(px) - (hw - r), qy = Math.abs(py) - (hh - r);
+        let dist, nx, ny;
+        if (qx > 0 && qy > 0) { const L = Math.hypot(qx, qy) || 1; dist = r - L; nx = qx / L * Math.sign(px); ny = qy / L * Math.sign(py); }
+        else if (qx > qy) { dist = r - qx; nx = Math.sign(px); ny = 0; }
+        else { dist = r - qy; nx = 0; ny = Math.sign(py); }
+        const t = Math.min(1, Math.max(0, 1 - dist / band)), m = t * t, o = (j * w + i) * 4;
+        d[o] = 128 - nx * m * 127; d[o + 1] = 128 - ny * m * 127; d[o + 2] = 128; d[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c.toDataURL();
+}
+
+function lgFilter(w, h, r) {
+    const id = `lg${w}x${h}r${r}`;
+    if (!lgMade.has(id)) {
+        lgMade.add(id);
+        let defs = document.getElementById('lg-defs');
+        if (!defs) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
+            svg.style.position = 'absolute';
+            svg.innerHTML = '<defs id="lg-defs"></defs>';
+            document.body.appendChild(svg);
+            defs = document.getElementById('lg-defs');
+        }
+        defs.insertAdjacentHTML('beforeend', `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${lgMap(w, h, r, Math.min(22, r, h / 2))}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="40" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+    }
+    return id;
+}
+
+function lgApply() {
+    if (document.documentElement.getAttribute('data-skin') !== 'glass') return;
+    document.querySelectorAll('.lg-bend').forEach(el => {
+        if (!el.dataset.lgSeen) { el.dataset.lgSeen = '1'; lgResize.observe(el); }
+        const w = el.offsetWidth, h = el.offsetHeight;
+        if (w < 16 || h < 16) return;
+        const r = Math.round(Math.min(h / 2, w / 2, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0));
+        const f = `url(#${lgFilter(w, h, r)}) blur(5px) saturate(170%) brightness(1.06)`;
+        if (el.style.backdropFilter !== f) { el.style.backdropFilter = f; el.style.webkitBackdropFilter = f; }
+    });
+}
+
+function lgSoon() { clearTimeout(lgTimer); lgTimer = setTimeout(lgApply, 120); }
+
+function refraction(on) {
+    if (!on) {
+        lgObserver?.disconnect();
+        lgResize?.disconnect();
+        lgObserver = lgResize = null;
+        document.querySelectorAll('.lg-bend').forEach(el => {
+            el.style.backdropFilter = el.style.webkitBackdropFilter = '';
+            delete el.dataset.lgSeen;
+        });
+        return;
+    }
+    if (lgObserver || typeof ResizeObserver === 'undefined') { lgSoon(); return; }
+    lgResize = new ResizeObserver(lgSoon);
+    // the tab bar comes and goes with the page: bend each new one
+    lgObserver = new MutationObserver(lgSoon);
+    lgObserver.observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+    lgSoon();
+}
+
+if (document.documentElement.getAttribute('data-skin') === 'glass') refraction(true);

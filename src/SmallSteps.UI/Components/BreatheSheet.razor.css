@@ -165,3 +165,6 @@
     .b-mark, .b-glow, .b-ripple, .b-orbit { animation: none; }
     .b-ripple, .b-orbit { display: none; }
 }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .breathe { background: var(--g-amb); }

@@ -1,3 +1,3 @@
-- Picking several habits? Back now closes the picking instead of leaving the app
-- Habits to quit: a calmer page, without the row of goal days
-- Setting what a habit cost you a day is clearer: the amount large, Save and Cancel under it
+- A new look to try: Glass. Turn it on in Settings > Appearance > Look, and switch back to Classic any time
+- In Glass, Today shows your habits as cards or as a list, with what's up next on top
+- Your habits, history and reminders stay exactly the same in either look

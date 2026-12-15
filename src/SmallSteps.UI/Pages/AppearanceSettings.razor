@@ -24,18 +24,46 @@
         }
     </div>
     <p class="note">System matches your phone's display setting.</p>
+
+    <p class="gt look-title">Look</p>
+    <div class="themes looks" role="radiogroup" aria-label="Look">
+        @foreach (var (value, label) in Looks)
+        {
+            var on = Store.Skin == value;
+            <button type="button" role="radio" class="theme look-@value @(on ? "on" : "")" aria-checked="@(on ? "true" : "false")"
+                    @onclick="() => Store.SetSkinAsync(value)">
+                <span class="preview @value" aria-hidden="true">
+                    <span class="line short"></span>
+                    <span class="line"></span>
+                    <span class="card"></span>
+                </span>
+                <span class="label">@if (on) { <Icon Name="check" Size="13" Stroke="3" /> }@label</span>
+            </button>
+        }
+    </div>
+    <p class="note">Glass is the new look: clear glass over soft moving colour. Your habits stay the same, and you can switch back any time.</p>
 </SettingsPage>
 
 @code {
     private static readonly (string Value, string Label)[] Themes =
         [("system", "System"), ("light", "Light"), ("dark", "Dark")];
 
+    private static readonly (string Value, string Label)[] Looks = [("classic", "Classic"), ("glass", "Glass")];
+
     /// <summary>"Dark" for "dark": what the Settings row shows.</summary>
     public static string Name(string? theme) => Themes.FirstOrDefault(t => t.Value == theme).Label ?? "System";
 
-    protected override void OnInitialized() => Store.Changed += OnChanged;
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        Store.SkinChanged += OnChanged;
+    }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Store.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Store.SkinChanged -= OnChanged;
+    }
 }

@@ -981,3 +981,79 @@
 }
 
 
+
+/* ===================== the glass look ===================== */
+html[data-skin="glass"] .title { font-weight: 800; letter-spacing: -.035em; }
+
+html[data-skin="glass"] .archived,
+html[data-skin="glass"] .confirm,
+html[data-skin="glass"] .today-tap,
+html[data-skin="glass"] .seg,
+html[data-skin="glass"] .day-edit,
+html[data-skin="glass"] .stage,
+html[data-skin="glass"] .all-badges,
+html[data-skin="glass"] .btn.slip,
+html[data-skin="glass"] .saved-btn,
+html[data-skin="glass"] .cost-card,
+html[data-skin="glass"] .year {
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
+    border-radius: 24px;
+}
+
+html[data-skin="glass"] .menu {
+    background: var(--g-frost);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: var(--g-rimsh), var(--g-gldrop);
+    border-radius: 20px;
+}
+
+html[data-skin="glass"] .today-tap.done { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh), var(--g-gldrop); }
+
+html[data-skin="glass"] .stats { gap: 10px; border: none; }
+html[data-skin="glass"] .stats > div {
+    border: none;
+    border-radius: 22px;
+    padding: 14px;
+    text-align: left;
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%);
+    -webkit-backdrop-filter: blur(5px) saturate(160%);
+    box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
+}
+html[data-skin="glass"] .stats > div + div { border-left: none; }
+html[data-skin="glass"] .v { font-weight: 800; letter-spacing: -.04em; }
+
+html[data-skin="glass"] .dots i, html[data-skin="glass"] .legend i { background: var(--g-trk); }
+html[data-skin="glass"] .dots i.on, html[data-skin="glass"] .legend i.on { background: var(--g-acc); }
+
+html[data-skin="glass"] .seg { border-radius: 20px; padding: 4px; }
+html[data-skin="glass"] .seg button { border-radius: 16px; }
+html[data-skin="glass"] .seg button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+
+html[data-skin="glass"] .chip, html[data-skin="glass"] .stepper { background: var(--g-gl2); box-shadow: var(--g-rimsh); }
+html[data-skin="glass"] .chip.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+
+html[data-skin="glass"] .track { background: var(--g-trk); }
+html[data-skin="glass"] .year-bar { background: var(--g-trk); }
+
+/* the level card: this habit's own badge */
+.g-level {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 24px;
+    color: var(--g-ink);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.g-level:active { transform: scale(.985); }
+.g-level .stage-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.g-level .stage-main { font-size: 16px; font-weight: 700; }
+.g-level .stage-sub { font-size: 13px; color: var(--g-mut); }
+.g-level > ::deep .icon { color: var(--g-mut); flex: none; }

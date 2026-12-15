@@ -60,3 +60,13 @@
     color: var(--sub);
     margin: 4px 0;
 }
+
+/* the glass look: green, mint, teal and sky for the four biggest; the rest in grey */
+html[data-skin="glass"] .slice { opacity: 1 !important; stroke: var(--g-page); }
+html[data-skin="glass"] .sw { opacity: 1 !important; }
+html[data-skin="glass"] .slice:nth-of-type(1), html[data-skin="glass"] li:nth-child(1) .sw { fill: var(--g-pie1); background: var(--g-pie1); }
+html[data-skin="glass"] .slice:nth-of-type(2), html[data-skin="glass"] li:nth-child(2) .sw { fill: var(--g-pie2); background: var(--g-pie2); }
+html[data-skin="glass"] .slice:nth-of-type(3), html[data-skin="glass"] li:nth-child(3) .sw { fill: var(--g-pie3); background: var(--g-pie3); }
+html[data-skin="glass"] .slice:nth-of-type(4), html[data-skin="glass"] li:nth-child(4) .sw { fill: var(--g-pie4); background: var(--g-pie4); }
+html[data-skin="glass"] .slice:nth-of-type(n+5), html[data-skin="glass"] li:nth-child(n+5) .sw { fill: var(--g-pie-rest); background: var(--g-pie-rest); }
+html[data-skin="glass"] .slice:nth-of-type(n+6), html[data-skin="glass"] li:nth-child(n+6) .sw { fill: color-mix(in srgb, var(--g-pie-rest) 70%, transparent); background: color-mix(in srgb, var(--g-pie-rest) 70%, transparent); }

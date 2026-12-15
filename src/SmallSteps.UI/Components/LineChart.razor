@@ -1,4 +1,5 @@
 @* Completion over time. Monochrome: one line, a soft area under it, gridlines at 0/50/100%. *@
+@inject HabitStore Store
 @if (Points.Count == 0)
 {
     <p class="chart-empty">Check in for a few days to see a trend.</p>
@@ -15,6 +16,14 @@ else
             {
                 <path class="area" d="@AreaPath" />
                 <path class="line" d="@LinePath" vector-effect="non-scaling-stroke" />
+            }
+            @if (Store.Glass && Points.Count is > 1 and <= 40)
+            {
+                @* the glass look: a small dot on each point *@
+                @for (var i = 0; i < Points.Count - 1; i++)
+                {
+                    <circle class="pt" cx="@Fmt(X(i))" cy="@Fmt(Y(Pct(Points[i])))" r="2" />
+                }
             }
             <circle class="dot" cx="@Fmt(X(Points.Count - 1))" cy="@Fmt(Y(Pct(Points[^1])))" r="3.5" />
         </svg>

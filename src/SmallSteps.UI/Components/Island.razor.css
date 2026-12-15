@@ -73,3 +73,6 @@
     0%, 45% { opacity: 0; }
     100% { opacity: 1; }
 }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .island:not(.wide) { background: var(--g-frost); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: var(--g-rimsh), var(--g-gldrop); color: var(--g-ink); }

@@ -3,7 +3,7 @@
     {
         var future = day > Today;
         var selected = day == Selected;
-        <button type="button" class="day @(selected ? "on" : "") @(future ? "future" : "")"
+        <button type="button" class="day @(selected ? "on" : "") @(future ? "future" : "") @(day == Today ? "today" : "")"
                 disabled="@future" aria-pressed="@(selected ? "true" : "false")"
                 aria-label="@day.ToString("dddd d MMMM", Culture)"
                 @onclick="() => SelectedChanged.InvokeAsync(day)">

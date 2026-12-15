@@ -341,3 +341,19 @@
     font-weight: 600;
     text-align: center;
 }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .input, html[data-skin="glass"] .remind-toggle, html[data-skin="glass"] .stepper {
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
+    border-color: transparent;
+    border-radius: 18px;
+}
+html[data-skin="glass"] .chip, html[data-skin="glass"] .pick, html[data-skin="glass"] .day, html[data-skin="glass"] .stepper button { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-ink); }
+html[data-skin="glass"] .pick { color: var(--g-ico); }
+html[data-skin="glass"] .chip.on, html[data-skin="glass"] .pick.on, html[data-skin="glass"] .day.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+html[data-skin="glass"] .seg { background: var(--g-gl2); border-radius: 18px; padding: 4px; box-shadow: var(--g-rimsh); }
+html[data-skin="glass"] .seg button { border-radius: 14px; color: var(--g-mut); }
+html[data-skin="glass"] .seg button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }

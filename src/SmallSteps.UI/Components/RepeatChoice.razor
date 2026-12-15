@@ -1,13 +1,51 @@
 @* "Once" or "Repeat" for a reminder: every 1–4 hours from the start time until an end (drink water every 2 hours,
    9:00 to 21:00). The start time input is the ChildContent, labelled "From" while repeating. *@
 
+@inject HabitStore Store
+
 <div class="seg" role="radiogroup" aria-label="How often">
     <button type="button" role="radio" class="@(Repeating ? "" : "on")" aria-checked="@(Repeating ? "false" : "true")"
             @onclick="() => SetRepeating(false)">Once</button>
     <button type="button" role="radio" class="@(Repeating ? "on" : "")" aria-checked="@(Repeating ? "true" : "false")"
             @onclick="() => SetRepeating(true)">Repeat</button>
 </div>
-@if (Repeating)
+@if (Repeating && Store.Glass)
+{
+    @* the glass look: when it starts, how often, and how many reminders a day; the end follows from those *@
+    <label class="end g-start"><span class="sub-lab">Starts at</span>@ChildContent</label>
+    <span class="sub-lab">Every</span>
+    <div class="chips fit" role="radiogroup" aria-label="Every">
+        @foreach (var h in ReminderRepeat.HourChoices)
+        {
+            <button type="button" role="radio" class="chip @(Hours == h ? "on" : "")" aria-checked="@(Hours == h ? "true" : "false")"
+                    @onclick="() => SetEveryAsync(h)">@HoursText(h)</button>
+        }
+    </div>
+    <div class="g-rcount">
+        <span class="sub-lab">Reminders a day</span>
+        <span class="g-ministep">
+            <button type="button" aria-label="Fewer reminders" disabled="@(Count <= 2)" @onclick="() => SetCountAsync(Count - 1)"><Icon Name="minus" Size="15" Stroke="2.5" /></button>
+            <b>@Count</b>
+            <button type="button" aria-label="More reminders" disabled="@(Count >= MaxCount)" @onclick="() => SetCountAsync(Count + 1)"><Icon Name="plus" Size="15" Stroke="2.5" /></button>
+        </span>
+    </div>
+    @if (Repeat is { } rep)
+    {
+        var times = TimesOf(Start, rep);
+        <div class="g-rtimes">
+            @foreach (var t in times)
+            {
+                <span>@AlarmText.ShortClock(t)</span>
+            }
+        </div>
+        <span class="repeat-help">@times.Count @(times.Count == 1 ? "reminder" : "reminders"), @AlarmText.ShortClock(times[0]) to @AlarmText.ShortClock(times[^1]). They stop @(Target > 1 ? $"once you reach {Target} {Unit ?? "times"}" : "once it's done for the day").</span>
+    }
+    else
+    {
+        <span class="repeat-help error">@Help(Start, Repeat, Target, Unit)</span>
+    }
+}
+else if (Repeating)
 {
     <span class="sub-lab">Every</span>
     <div class="chips" role="radiogroup" aria-label="Every">
@@ -48,6 +86,31 @@ else
     private ReminderRepeat? Repeat => ReminderRepeat.Clean(new(Hours, Until), Start);
 
     private Task SetRepeating(bool on) => RepeatingChanged.InvokeAsync(on);
+
+    // ---------- the glass look: reminders a day ----------
+
+    /// <summary>How many reminders the day gets now.</summary>
+    private int Count => Repeat is { } r ? TimesOf(Start, r).Count : 1;
+
+    /// <summary>The most that still fit before midnight.</summary>
+    private int MaxCount => Math.Max(2, (int)((new TimeSpan(23, 59, 0) - Start.ToTimeSpan()).TotalHours / Hours) + 1);
+
+    private Task SetCountAsync(int n) => UntilChanged.InvokeAsync(EndFor(Math.Clamp(n, 2, MaxCount), Hours));
+
+    /// <summary>A new step keeps the number of reminders where it fits, else as many as fit.</summary>
+    private async Task SetEveryAsync(int hours)
+    {
+        var n = Count;
+        await HoursChanged.InvokeAsync(hours);
+        var max = Math.Max(2, (int)((new TimeSpan(23, 59, 0) - Start.ToTimeSpan()).TotalHours / hours) + 1);
+        await UntilChanged.InvokeAsync(EndFor(Math.Clamp(n, 2, max), hours));
+    }
+
+    private TimeOnly EndFor(int n, int hours)
+    {
+        var end = Start.ToTimeSpan() + TimeSpan.FromHours(hours * (n - 1));
+        return end < new TimeSpan(24, 0, 0) ? TimeOnly.FromTimeSpan(end) : new TimeOnly(23, 59);
+    }
 
     /// <summary>Time inputs send "21:00", some phones "21:00:00". Seconds are dropped.</summary>
 

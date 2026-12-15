@@ -310,3 +310,39 @@
     outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
+
+/* ---------- the glass look: clear rows, a glass icon tile, and done habits step back with an outline tick ---------- */
+html[data-skin="glass"] .row { background: transparent; border-bottom-color: var(--g-edge); }
+html[data-skin="glass"] .row.dragging { background: var(--g-frost); border-radius: 18px; }
+html[data-skin="glass"] .main { gap: 13px; padding: 12px 0; }
+
+html[data-skin="glass"] .tile {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: var(--g-it-bg);
+    box-shadow: var(--g-it-edge);
+    color: var(--g-ico);
+}
+
+html[data-skin="glass"] .name { font-weight: 600; }
+html[data-skin="glass"] .hint { color: var(--g-mut); }
+
+html[data-skin="glass"] .circle { width: 34px; height: 34px; border: 1.75px solid var(--g-fnt); }
+html[data-skin="glass"] .ring { width: 36px; height: 36px; }
+html[data-skin="glass"] .ring .track { stroke: var(--g-trk); }
+html[data-skin="glass"] .ring .fill { stroke: var(--g-v); }
+
+html[data-skin="glass"] .done .tile { background: var(--g-it-bg); color: var(--g-ico); }
+html[data-skin="glass"] .done .name { color: var(--g-ink); }
+html[data-skin="glass"] .done .main { opacity: var(--g-done-op); filter: saturate(var(--g-done-sat)); }
+
+html[data-skin="glass"] .done .circle {
+    background: var(--g-gl2);
+    border-color: var(--g-v);
+    color: var(--g-v);
+}
+
+html[data-skin="glass"] .done .ring { background: var(--g-gl2); color: var(--g-v); }
+html[data-skin="glass"] .done .ring .track, html[data-skin="glass"] .done .ring .fill { stroke: var(--g-v); }
+html[data-skin="glass"] .partial .tile { box-shadow: var(--g-it-edge); }

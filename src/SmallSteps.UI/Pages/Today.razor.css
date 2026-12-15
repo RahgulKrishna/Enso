@@ -226,3 +226,161 @@
     background: var(--danger);
     color: #fff;
 }
+
+/* ===================== the glass look (only drawn when it's on) ===================== */
+.g-head { padding-top: 4px; }
+
+.g-dl {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 38px;
+    gap: 10px;
+}
+
+.g-date { font-size: 14px; font-weight: 600; color: var(--g-mut); }
+
+.g-pchip {
+    height: 34px;
+    padding: 0 12px 0 5px;
+    border-radius: 17px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--g-ink);
+    flex: none;
+}
+
+.g-pchip .zero {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2.6px var(--g-trk);
+}
+
+.g-back {
+    all: unset;
+    height: 32px;
+    padding: 0 12px 0 8px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--g-acc);
+    cursor: pointer;
+}
+
+.g-hi {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.035em;
+    margin: 2px 0 0;
+    color: var(--g-ink);
+}
+
+.g-up {
+    margin-top: 10px;
+    border-radius: 24px;
+    padding: 10px 14px 10px 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--g-ink);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.g-up:active { transform: scale(.985); }
+.g-up > ::deep .icon:last-child { color: var(--g-mut); flex: none; }
+
+.g-ring { position: relative; flex: none; width: 46px; height: 46px; }
+.g-ring svg { display: block; transform: rotate(-90deg); }
+.g-ring .trk { fill: none; stroke: var(--g-trk); stroke-width: 5; }
+.g-ring .arc { fill: none; stroke: var(--g-acc); stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray .4s ease; }
+.g-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: -.03em; }
+
+.g-up-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.g-up-t .lab { font-size: 12.5px; font-weight: 600; color: var(--g-mut); margin-bottom: 2px; }
+.g-up-t b {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.g-up-t b ::deep .icon { color: var(--g-ico); flex: none; }
+
+.g-ttl {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 2px 10px;
+    min-height: 36px;
+}
+
+.g-ttl b { font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
+.g-ttl .link { font-size: 15px; }
+.g-ttl-acts { display: flex; gap: 16px; }
+
+.g-vt { display: flex; padding: 3px; border-radius: 14px; gap: 2px; }
+
+.g-vt button {
+    all: unset;
+    width: 38px;
+    height: 30px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    color: var(--g-mut);
+    cursor: pointer;
+}
+
+.g-vt button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+
+.g-mas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.g-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+.g-lst { border-radius: 30px; overflow: hidden; padding: 0 14px; }
+
+.g-foot { margin-top: 12px; padding: 0 2px; }
+
+.g-grp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--g-acc);
+    padding: 22px 2px 10px;
+    margin: 0;
+}
+
+.g-quits { display: flex; flex-direction: column; gap: 10px; }
+
+/* shared parts in glass */
+html[data-skin="glass"] .empty h2 { font-weight: 800; letter-spacing: -.03em; }
+
+html[data-skin="glass"] .pick-bar {
+    left: 50%;
+    bottom: calc(14px + var(--safe-bottom));
+    width: calc(100% - 32px);
+    max-width: calc(var(--app-width) - 32px);
+    border-radius: 30px;
+    border-top: none;
+    padding: 10px 16px;
+    background: var(--g-frost);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: var(--g-rimsh), var(--g-gldrop);
+}
+
+html[data-skin="glass"] .pick-delete-yes { background: var(--g-danger); }

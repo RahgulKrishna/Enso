@@ -146,7 +146,7 @@
             .Count(r => r.State != ReminderState.NotYet);
     }
 
-    private string ThemeName => AppearanceSettings.Name(Store.Theme);
+    private string ThemeName => AppearanceSettings.Name(Store.Theme) + (Store.Glass ? " · Glass" : "");
 
     /// <summary>"AK" for Arun Kumar; empty without a name.</summary>
     private string Initials => AccountSettings.InitialsOf(Store.Name);

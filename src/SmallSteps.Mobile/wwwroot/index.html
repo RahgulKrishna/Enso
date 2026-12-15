@@ -12,8 +12,9 @@
     <base href="/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="_content/SmallSteps.UI/app.css" />
+    <link rel="stylesheet" href="_content/SmallSteps.UI/glass.css" />
     <link rel="stylesheet" href="SmallSteps.Mobile.styles.css" />
     <style>
         /* In the app the phone is busy starting .NET while this shows, so any moving logo stutters.
@@ -32,11 +33,15 @@
         (function () {
             var t = localStorage.getItem('ss-theme');
             if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+            // the look: classic unless the glass one was chosen on this device
+            if (localStorage.getItem('ss-skin') === 'glass') document.documentElement.setAttribute('data-skin', 'glass');
         })();
     </script>
 </head>
 
 <body>
+    <!-- the glass look's moving colour, behind everything; hidden in the classic look -->
+    <div class="amb" aria-hidden="true"></div>
     <div id="boot" class="boot" role="status" aria-label="Loading Ensō">
         <!-- the ensō is painted in one brush stroke: a mask follows the stroke's centre line -->
         <svg class="boot-enso" width="96" height="96" viewBox="56 56 400 400" aria-hidden="true">

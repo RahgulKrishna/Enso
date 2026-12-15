@@ -341,3 +341,57 @@
     margin-top: 16px;
     align-self: flex-start;
 }
+
+/* ===================== the glass look ===================== */
+.g-box { display: contents; }
+
+html[data-skin="glass"] .g-box,
+html[data-skin="glass"] .quitting,
+html[data-skin="glass"] .insights,
+html[data-skin="glass"] .wk,
+html[data-skin="glass"] .months {
+    display: block;
+    border-radius: 28px;
+    padding: 16px;
+}
+
+html[data-skin="glass"] .section { margin: 26px 2px 10px; font-size: 14px; font-weight: 600; color: var(--g-mut); align-items: baseline; }
+html[data-skin="glass"] .section span:first-child { font-size: 19px; font-weight: 700; color: var(--g-ink); letter-spacing: -.02em; }
+
+html[data-skin="glass"] .seg { border-radius: 20px; padding: 4px; gap: 2px; }
+html[data-skin="glass"] .seg button { height: 40px; border-radius: 16px; font-size: 14px; color: var(--g-mut); }
+html[data-skin="glass"] .seg button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+
+html[data-skin="glass"] .stats { border: none; gap: 10px; margin-top: 18px; }
+html[data-skin="glass"] .stats > div { border-radius: 22px; padding: 14px; text-align: left; }
+html[data-skin="glass"] .stats > div + div { border-left: none; }
+html[data-skin="glass"] .v { font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+html[data-skin="glass"] .k { font-size: 13px; margin-top: 6px; color: var(--g-mut); }
+
+html[data-skin="glass"] .quitting { padding: 6px 16px; }
+html[data-skin="glass"] .ins { border-bottom-color: var(--g-edge); }
+html[data-skin="glass"] .insights { padding: 4px 16px; }
+
+html[data-skin="glass"] .hb { padding: 9px 0; }
+html[data-skin="glass"] .g-box .hb + .hb { border-top: 1px solid var(--g-edge); }
+html[data-skin="glass"] .track { height: 6px; background: var(--g-trk); }
+html[data-skin="glass"] .track span { background: color-mix(in srgb, var(--g-ink) 60%, transparent); }
+html[data-skin="glass"] .hb.t-hi .track span { background: var(--g-t-hi); }
+html[data-skin="glass"] .hb.t-md .track span { background: var(--g-t-md); }
+html[data-skin="glass"] .hb.t-lo .track span { background: var(--g-t-lo); }
+html[data-skin="glass"] .hb.t-hi .r { color: var(--g-t-hi); }
+html[data-skin="glass"] .hb.t-md .r { color: var(--g-t-md); }
+html[data-skin="glass"] .hb.t-lo .r { color: var(--g-t-lo); }
+html[data-skin="glass"] .r small { color: var(--g-mut); }
+
+.g-tleg { display: flex; gap: 14px; padding: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--g-mut); }
+.g-tleg span { display: flex; align-items: center; gap: 6px; }
+.g-tleg i { width: 9px; height: 9px; border-radius: 50%; }
+.g-tleg .t-hi { background: var(--g-t-hi); }
+.g-tleg .t-md { background: var(--g-t-md); }
+.g-tleg .t-lo { background: var(--g-t-lo); }
+
+html[data-skin="glass"] .wk { display: grid; height: auto; min-height: 130px; padding: 14px 16px 12px; }
+html[data-skin="glass"] .wk b { background: var(--g-acc); border-radius: 6px; max-width: 24px; }
+html[data-skin="glass"] .wk .low b { background: var(--g-t-lo); opacity: .8; }
+html[data-skin="glass"] .mrow .track span { background: var(--g-acc); }

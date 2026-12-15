@@ -11,7 +11,7 @@
 @* Back on the details goes to the name, as the arrow does, instead of leaving what was set *@
 <NavigationLock OnBeforeInternalNavigation="OnLeaving" />
 @* a habit to quit: the whole flow (choice, Next, Start quitting) takes the blue, as soon as Quit is chosen *@
-<div class="@(Quitting ? "quit-scope" : "")" style="display:contents">
+<div class="@(Quitting ? "quit-scope g-quit-page" : "")" style="display:contents">
 
 @if (step == Step.Name)
 {
@@ -110,7 +110,15 @@ else if (step == Step.Details && Quitting)
         }
 
         <div class="foot center">
-            <button type="button" class="add-btn" disabled="@(!sinceSet)" @onclick="AddAsync">Start quitting</button>
+            @if (Store.Glass && askSince)
+            {
+                @* the glass look: one button, Next until everything is set *@
+                <button type="button" class="add-btn g-next" @onclick="() => { askSince = false; sinceSet = true; }">Next</button>
+            }
+            else
+            {
+                <button type="button" class="add-btn" disabled="@(!sinceSet)" @onclick="AddAsync">Start quitting</button>
+            }
         </div>
     </div>
 }
@@ -181,7 +189,7 @@ else if (step == Step.Details)
 
                 case Panel.Time:
                     <span class="lab">What time?</span>
-                    <RepeatChoice @bind-Repeating="repeating" @bind-Hours="repeatHours" @bind-Until="repeatUntil" Start="time" Target="target" Unit="@Unit">
+                    <RepeatChoice @bind-Repeating="repeating" @bind-Repeating:after="() => repeatTouched = true" @bind-Hours="repeatHours" @bind-Until="repeatUntil" Start="time" Target="target" Unit="@Unit">
                         <TimeField @bind-Value="time" Label="@(repeating ? "From" : "Time")" ShowLabel="@(!repeating)"
                                    Title="@(repeating ? "Start time" : "Reminder time")" />
                     </RepeatChoice>
@@ -244,7 +252,15 @@ else if (step == Step.Details)
         }
 
         <div class="foot center">
-            <button type="button" class="add-btn" disabled="@(!AllSet)" @onclick="AddAsync">Add habit</button>
+            @if (Store.Glass && !AllSet)
+            {
+                @* the glass look: one button, Next until everything is set, then Add habit *@
+                <button type="button" class="add-btn g-next" @onclick="ConfirmStep">Next</button>
+            }
+            else
+            {
+                <button type="button" class="add-btn" disabled="@(!AllSet)" @onclick="AddAsync">Add habit</button>
+            }
         </div>
     </div>
 }
@@ -307,6 +323,7 @@ else if (step == Step.Details)
     private bool repeating; // the reminder comes every few hours until repeatUntil
     private int repeatHours = 2;
     private TimeOnly repeatUntil = new(21, 0);
+    private bool repeatTouched; // Once or Repeat was tapped: the glass look stops choosing it
     private bool remind;
     private bool alarm;
     private int before;
@@ -379,6 +396,24 @@ else if (step == Step.Details)
         }
         confirmed++;
         panel = AllSet ? null : (Panel)confirmed;
+        AutoRepeat();
+    }
+
+    /// <summary>
+    /// The glass look: a habit done more than once a day gets repeating reminders on its own when the time is asked
+    /// (one per time, at most 12, every few hours so they end by 10 PM), until Once or Repeat is tapped.
+    /// </summary>
+    private void AutoRepeat()
+    {
+        if (!Store.Glass || panel != Panel.Time || repeatTouched)
+            return;
+        repeating = target > 1;
+        if (!repeating)
+            return;
+        var n = Math.Min(target, 12);
+        repeatHours = new[] { 3, 2, 1 }.FirstOrDefault(h => time.ToTimeSpan() + TimeSpan.FromHours(h * (n - 1)) <= new TimeSpan(22, 0, 0), 1);
+        var end = time.ToTimeSpan() + TimeSpan.FromHours(repeatHours * (n - 1));
+        repeatUntil = end < new TimeSpan(23, 59, 0) ? TimeOnly.FromTimeSpan(end) : new TimeOnly(23, 0);
     }
 
     /// <summary>
@@ -391,6 +426,7 @@ else if (step == Step.Details)
             panel = panel == p ? null : p;
         else if ((int)p <= confirmed)
             panel = p;
+        AutoRepeat();
     }
 
     private string? Unit => string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
@@ -652,6 +688,13 @@ else if (step == Step.Details)
     private void ShowOnToday(Habit habit)
     {
         added = true;
+        if (Store.Glass)
+        {
+            // the glass look: no note; Today scrolls to the new card and it lands with a green glow
+            Store.Landing = habit.Id;
+            Nav.NavigateTo("", replace: true);
+            return;
+        }
         Store.Note(habit.Icon, habit.IsQuit ? $"{habit.Name} · {habit.QuitYearOn(Store.Today)!.Total} days to win this year" : $"{habit.Name} added", habit.Id);
         Nav.NavigateTo("", replace: true); // Back from Today must not come back here
     }

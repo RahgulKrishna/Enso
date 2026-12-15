@@ -1,0 +1,204 @@
+@inject HabitStore Store
+
+@* The glass look's habit card on Today: one visual, the name and the action. A counted habit gets the big card with
+   its own visual (water fills a glass, reps run round a gauge, servings and times fill bars); a yes/no habit gets the
+   small card. Taps do what the classic row does: the card opens the habit, the button ticks it, a long press picks. *@
+<div class="gc g @(Habit.IsQuit ? "quit g-quit" : Big ? "big" : "sm") @Tone @(Done && !Selecting ? "d" : "") @(Rest ? "rest" : "") @(Selected ? "sel" : "")"
+     data-id="@Habit.Id" data-land="@Habit.Id"
+     @oncontextmenu="LongPressAsync" @oncontextmenu:preventDefault="OnLongPress.HasDelegate">
+    @if (Selecting)
+    {
+        <button type="button" class="hit" role="checkbox" aria-checked="@(Selected ? "true" : "false")" aria-label="@Habit.Name" @onclick="OnSelect"></button>
+    }
+    else
+    {
+        <a class="hit" href="@($"habit/{Habit.Id}")" aria-label="@(Habit.IsQuit ? $"{Habit.Name}, {FreeDays} {(FreeDays == 1 ? "day" : "days")} free" : Habit.Name)"></a>
+    }
+
+    @if (Habit.IsQuit)
+    {
+        <span class="g-it it"><Icon Name="@Habit.Icon" Size="23" /></span>
+        <div class="tx qtx"><div class="nm">@Habit.Name</div><div class="me">@QuitLine</div></div>
+        <div class="qn"><b>@FreeDays</b><span>@(FreeDays == 1 ? "day free" : "days free")</span></div>
+        <div class="qbar"><em style="width:@Pct(QuitMilestones.Progress(FreeDays))"></em></div>
+    }
+    else
+    {
+        @if (ShowTile)
+        {
+            <span class="g-it it"><Icon Name="@Habit.Icon" Size="23" /></span>
+        }
+        @if (Big)
+        {
+            @switch (Style)
+            {
+                case "water":
+                    <div class="tank">
+                        <div class="lv" style="height:@Pct(Part)">
+                            @if (Part > 0 && Part < 1)
+                            {
+                                <svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q15 0 30 4T60 4T90 4T120 4V8H0Z" /></svg>
+                            }
+                        </div>
+                        @if (Target <= 12)
+                        {
+                            @for (var i = 1; i < Target; i++)
+                            {
+                                <i style="bottom:@Pct((double)i / Target)"></i>
+                            }
+                        }
+                    </div>
+                    <div class="bign">@Count<span>/@Target</span><small>@Unit</small></div>
+                    break;
+                case "reps":
+                    <div class="gauge">
+                        <svg width="150" height="86" aria-hidden="true">@((MarkupString)GaugeTicks)</svg>
+                        <div class="n">@Count<span>/@Target</span></div>
+                    </div>
+                    break;
+                case "fruit":
+                    <div class="frt">
+                        @for (var i = 0; i < Target; i++)
+                        {
+                            <span class="@(i < Count ? "y" : "")"><Icon Name="@Habit.Icon" Size="@(Target > 3 ? 30 : 40)" Stroke="@(i < Count ? 2.25 : 1.5)" /></span>
+                        }
+                    </div>
+                    break;
+                case "long":
+                    <div class="fill"><b>@Count<span> / @Target</span></b><div class="tr"><em style="width:@Pct(Part)"></em></div></div>
+                    break;
+                default:
+                    <div class="lvl">
+                        @for (var i = 0; i < Target; i++)
+                        {
+                            <i class="@(i < Count ? "y" : "")"></i>
+                        }
+                    </div>
+                    break;
+            }
+        }
+        <div class="tx">
+            <div class="nm @NameSize">@if (!ShowTile) { <Icon Name="@Habit.Icon" Size="16" Stroke="2" /> }@Habit.Name</div>
+            @if (Meta is { } meta)
+            {
+                <div class="me @(UpNext ? "up" : "")">@meta</div>
+            }
+        </div>
+        @if (Selecting)
+        {
+            <span class="selmk" aria-hidden="true">@if (Selected) { <Icon Name="check" Size="15" Stroke="3" /> }</span>
+        }
+        else
+        {
+            <button type="button" class="mk @(Done ? "y" : Habit.IsCounted ? "plus" : "")" aria-pressed="@(Done ? "true" : "false")" aria-label="@AriaLabel" @onclick="OnToggle">
+                @if (Done)
+                {
+                    <Icon Name="check" Size="17" Stroke="3" />
+                }
+                else if (Habit.IsCounted)
+                {
+                    <Icon Name="plus" Size="17" Stroke="2.75" />
+                }
+            </button>
+        }
+    }
+    @if (Selecting && Habit.IsQuit)
+    {
+        <span class="selmk" aria-hidden="true">@if (Selected) { <Icon Name="check" Size="15" Stroke="3" /> }</span>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    [Parameter, EditorRequired] public Habit Habit { get; set; } = default!;
+    [Parameter] public bool Done { get; set; }
+    [Parameter] public int Count { get; set; }
+    [Parameter] public bool Rest { get; set; }
+    /// <summary>The next habit with a time today: its card says "Up next · 8 PM".</summary>
+    [Parameter] public bool UpNext { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+    [Parameter] public bool Selecting { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public EventCallback OnSelect { get; set; }
+    [Parameter] public EventCallback OnLongPress { get; set; }
+    /// <summary>A habit to quit: days without it so far.</summary>
+    [Parameter] public int FreeDays { get; set; }
+
+    private async Task LongPressAsync()
+    {
+        if (OnLongPress.HasDelegate)
+            await OnLongPress.InvokeAsync();
+    }
+
+    /// <summary>A counted habit gets the big card; its size never changes when it's ticked.</summary>
+    public static bool IsBig(Habit habit) => !habit.IsQuit && habit.Target > 1;
+
+    private bool Big => IsBig(Habit);
+    private int Target => Math.Max(1, Habit.Target);
+    private double Part => Math.Clamp((double)Count / Target, 0, 1);
+    private string Unit => Habit.Unit ?? "times";
+
+    /// <summary>Which visual the big card shows: by the habit's icon first, then by its count.</summary>
+    private string Style
+    {
+        get
+        {
+            var icon = Habit.Icon;
+            if (icon is "droplet" or "glass-water")
+                return "water";
+            if (icon is "dumbbell" or "activity" or "person-standing" && Target >= 9)
+                return "reps";
+            if (icon is "apple" or "carrot" or "salad" && Target <= 5)
+                return "fruit";
+            return Target >= 9 ? "long" : "bars";
+        }
+    }
+
+    /// <summary>Gauges and full cards carry the icon beside the name instead of in a tile.</summary>
+    private bool ShowTile => !(Big && Style == "reps");
+
+    /// <summary>The colour of what moves inside the card: water is always sky blue, the rest mint.</summary>
+    private string Tone => !Habit.IsQuit && Style == "water" ? "v-sky" : "v-mint";
+
+    private string NameSize => Habit.Name.Length > 15 ? "xs" : Habit.Name.Length > 12 ? "s" : "";
+
+    /// <summary>The line under the name. Counted cards show their count in the visual, so they need none.</summary>
+    private string? Meta =>
+        UpNext && Habit.Reminder is { } at ? $"Up next · {ShortClock(at)}"
+        : Rest ? "Rest day"
+        : Habit.IsCounted ? null
+        : !string.IsNullOrWhiteSpace(Habit.Note) ? Habit.Note
+        : Pages.Today.DaysText(Habit.Days);
+
+    private string QuitLine =>
+        Habit.CostPerDay > 0 ? $"{Store.Money.Format(Habit.Saved(Store.Today))} saved" : $"Next goal: {QuitMilestones.Next(FreeDays)} {(QuitMilestones.Next(FreeDays) == 1 ? "day" : "days")}";
+
+    private string AriaLabel => Habit.IsCounted
+        ? $"{Habit.Name}, {Count} of {Habit.GoalText}{(Done ? ", done" : ". Tap to add one")}"
+        : $"{Habit.Name}, {(Done ? "done" : Rest ? "rest day" : "not done")}";
+
+    private static string Pct(double part) => string.Create(Inv, $"{Math.Clamp(part, 0, 1) * 100:0.##}%");
+
+    /// <summary>"9 PM" on the hour, else "9:30 PM".</summary>
+    public static string ShortClock(TimeOnly time) =>
+        time.ToString(time.Minute == 0 ? "h tt" : "h:mm tt", Inv);
+
+    /// <summary>Reps: one notch per rep round a half circle (at most 40), the done ones lit.</summary>
+    private string GaugeTicks
+    {
+        get
+        {
+            var n = Math.Min(Target, 40);
+            var lit = (int)Math.Round(Part * n);
+            var w = n > 24 ? 3 : 4.5;
+            var sb = new System.Text.StringBuilder();
+            for (var i = 0; i < n; i++)
+            {
+                var a = Math.PI + (i + .5) / n * Math.PI;
+                sb.Append(Inv, $"<line x1=\"{75 + Math.Cos(a) * 54:0.##}\" y1=\"{80 + Math.Sin(a) * 54:0.##}\" x2=\"{75 + Math.Cos(a) * 68:0.##}\" y2=\"{80 + Math.Sin(a) * 68:0.##}\" class=\"{(i < lit ? "on" : "")}\" stroke-width=\"{w:0.#}\" stroke-linecap=\"round\"/>");
+            }
+            return sb.ToString();
+        }
+    }
+}

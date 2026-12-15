@@ -15,8 +15,9 @@
     <link rel="preload" id="webassembly" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="_content/SmallSteps.UI/app.css" />
+    <link rel="stylesheet" href="_content/SmallSteps.UI/glass.css" />
     <link rel="stylesheet" href="SmallSteps.Web.styles.css" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -27,6 +28,8 @@
         (function () {
             var t = localStorage.getItem('ss-theme');
             if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+            // the look: classic unless the glass one was chosen on this device
+            if (localStorage.getItem('ss-skin') === 'glass') document.documentElement.setAttribute('data-skin', 'glass');
             // the top bar follows the app's choice too (smallsteps.js paintBars does the same later)
             document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
                 var dark = t === 'dark' || (t !== 'light' && m.media.indexOf('dark') >= 0);
@@ -37,6 +40,8 @@
 </head>
 
 <body>
+    <!-- the glass look's moving colour, behind everything; hidden in the classic look -->
+    <div class="amb" aria-hidden="true"></div>
     <div id="boot" class="boot" role="status" aria-label="Loading Ensō">
         <!-- the ensō is painted in one brush stroke: a mask follows the stroke's centre line -->
         <svg class="boot-enso" width="96" height="96" viewBox="56 56 400 400" aria-hidden="true">

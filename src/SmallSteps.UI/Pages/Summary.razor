@@ -19,7 +19,7 @@ else
 {
     @if (Building.Count > 0)
     {
-    <div class="seg" role="tablist" aria-label="Period">
+    <div class="seg g" role="tablist" aria-label="Period">
         @foreach (var p in Enum.GetValues<Period>())
         {
             <button type="button" role="tab" class="@(p == period ? "on" : "")" aria-selected="@(p == period ? "true" : "false")"
@@ -45,9 +45,9 @@ else
     </div>
 
     <div class="stats">
-        <div><div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
-        <div><div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
-        <div><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
+        <div class="g"><div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
+        <div class="g"><div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
+        <div class="g"><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
     </div>
 
     }
@@ -56,7 +56,7 @@ else
     {
         @* habits to quit don't count in completion: they show their days free *@
         <div class="section"><span>Quitting</span><span>Days free</span></div>
-        <div class="quitting quit-scope">
+        <div class="quitting quit-scope g">
             @foreach (var h in quitting)
             {
                 <a class="q-row" href="@($"habit/{h.Id}")">
@@ -77,17 +77,17 @@ else
     else
     {
     <div class="section"><span>@Heatmap.TitleFor(period)</span><span>All habits</span></div>
-    <Heatmap Habits="Building" Days="Heatmap.DaysFor(period)" />
+    <div class="g-box g"><Heatmap Habits="Building" Days="Heatmap.DaysFor(period)" /></div>
 
     <div class="section"><span>Trend</span><span>Completion</span></div>
-    <LineChart Points="trend" Weekly="weekly" />
+    <div class="g-box g"><LineChart Points="trend" Weekly="weekly" /></div>
 
     <div class="section"><span>Where your check-ins went</span><span>Share</span></div>
-    <PieChart Items="slices" />
+    <div class="g-box g"><PieChart Items="slices" /></div>
 
     @if (report.Strongest is not null || report.NeedsCare is not null || report.HardestDay is not null)
     {
-        <div class="insights">
+        <div class="insights g">
             @if (report.Strongest is { } s)
             {
                 <div class="ins"><span class="ik">Strongest</span><span class="iv"><span class="tile sm"><Icon Name="@s.Habit.Icon" Size="16" /></span>@s.Habit.Name · @s.Tally.Percent%</span></div>
@@ -104,9 +104,16 @@ else
     }
 
     <div class="section"><span>Habits</span><span>Done of scheduled</span></div>
-    @foreach (var r in report.Habits)
+    <div class="g-box g">
+    @if (Store.Glass && report.Habits.Count > 2)
     {
-        <a class="hb" href="@($"habit/{r.Habit.Id}")">
+        @* the glass look: strongest third green, the middle amber, the weakest red *@
+        <div class="g-tleg"><span><i class="t-hi"></i>Strong</span><span><i class="t-md"></i>Steady</span><span><i class="t-lo"></i>Needs care</span></div>
+    }
+    @for (var ri = 0; ri < report.Habits.Count; ri++)
+    {
+        var r = report.Habits[ri];
+        <a class="hb @Tier(ri, report.Habits.Count)" href="@($"habit/{r.Habit.Id}")">
             <span class="tile sm"><Icon Name="@r.Habit.Icon" Size="16" /></span>
             <span class="hb-mid">
                 <span class="nm">@r.Habit.Name</span>
@@ -115,9 +122,10 @@ else
             <span class="r">@(r.Tally.Percent is { } hp ? $"{hp}%" : "–")<small>@r.Tally.Done of @r.Tally.Scheduled</small></span>
         </a>
     }
+    </div>
 
     <div class="section"><span>By weekday</span><span>Completion</span></div>
-    <div class="wk">
+    <div class="wk g">
         @foreach (var w in report.Weekdays)
         {
             var p = w.Tally.Percent;
@@ -132,7 +140,7 @@ else
     @if (report.Months.Count > 0)
     {
         <div class="section"><span>By month</span><span>Completion</span></div>
-        <div class="months">
+        <div class="months g">
             @foreach (var m in report.Months)
             {
                 <div class="mrow">
@@ -192,6 +200,10 @@ else
         Period.Months3 => "3 months",
         _ => "year",
     };
+
+    /// <summary>The glass look: habits ranked into thirds (strong, steady, needs care), by count.</summary>
+    private string Tier(int rank, int count) =>
+        !Store.Glass || count < 3 ? "" : rank < (count + 2) / 3 ? "t-hi" : rank < (2 * count + 2) / 3 ? "t-md" : "t-lo";
 
     private string StartText => allTime.Range.Start.ToString("d MMM yyyy", Culture);
 

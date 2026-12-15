@@ -21,6 +21,12 @@ public interface IBrowser
     /// normal). Used while something on the page should close first, such as picking several habits.
     /// </summary>
     Task SetBackAsync(object? target) => Task.CompletedTask;
+
+    /// <summary>Sets the look ("classic" or "glass") on the page and keeps it for the next start.</summary>
+    Task SetSkinAsync(string skin) => Task.CompletedTask;
+
+    /// <summary>The glass look: scrolls to a habit just added (its element has data-land="id") and lets it glow once.</summary>
+    Task LandAsync(string habitId) => Task.CompletedTask;
 }
 
 public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
@@ -52,6 +58,10 @@ public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
         await (await Module).InvokeVoidAsync("enableReorder", list, target);
 
     public async Task SetBackAsync(object? target) => await (await Module).InvokeVoidAsync("setBack", target);
+
+    public async Task SetSkinAsync(string skin) => await (await Module).InvokeVoidAsync("setSkin", skin);
+
+    public async Task LandAsync(string habitId) => await (await Module).InvokeVoidAsync("land", habitId);
 
     public async ValueTask DisposeAsync()
     {

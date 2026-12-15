@@ -67,3 +67,13 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
     .celebrate, .badge-wrap { animation: none; }
 }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .celebrate { background: color-mix(in srgb, var(--g-page) 55%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+html[data-skin="glass"] .card {
+    background: var(--g-frost);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: var(--g-rimsh), var(--g-gldrop);
+    border-radius: 32px;
+}

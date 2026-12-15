@@ -104,3 +104,20 @@
 }
 
 .group > .it.access-row { gap: 14px; }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .avatar {
+    background: var(--g-it-bg);
+    box-shadow: var(--g-it-edge), 0 0 0 2px var(--g-acc);
+    color: var(--g-ink);
+}
+
+html[data-skin="glass"] .google {
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%);
+    -webkit-backdrop-filter: blur(5px) saturate(160%);
+    box-shadow: var(--g-rimsh), var(--g-glin);
+    color: var(--g-ink);
+}
+
+html[data-skin="glass"] .group.access { border: none; box-shadow: var(--g-rimsh), inset 0 0 0 1.5px var(--g-acc), var(--g-gldrop); }

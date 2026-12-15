@@ -3,6 +3,87 @@
    for older weeks. Only the chosen days are lit, the rest are dimmed. 1Y: twelve small month calendars. *@
 @inject HabitStore Store
 
+@if (Store.Glass)
+{
+    @* the glass look: each day a ring that fills with that day's habits; a full green disc when every one was done *@
+    <div class="g-heat" role="img" aria-label="@AriaText">
+        @if (Days >= 365)
+        {
+            <div class="g-yr">
+                @foreach (var month in Months)
+                {
+                    <div>
+                        <b>@Culture.DateTimeFormat.GetAbbreviatedMonthName(month.Month)[..3]</b>
+                        <div class="g-ym">
+                            @for (var i = 0; i < Lead(month); i++)
+                            {
+                                <i class="pad"></i>
+                            }
+                            @for (var d = 1; d <= DateTime.DaysInMonth(month.Year, month.Month); d++)
+                            {
+                                var day = new DateOnly(month.Year, month.Month, d);
+                                if (day > Store.Today)
+                                {
+                                    <i class="fu"></i>
+                                }
+                                else
+                                {
+                                    var r = PartOn(day);
+                                    <i class="yd @(r >= 1 ? "p" : "")" title="@CellTitle(day)"><em class="@(r > 0 ? "" : "z")" style="transform:scale(@Num(r >= 1 ? 1 : .28 + .5 * r))"></em></i>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            var from = Store.Today.AddDays(-(Days - 1));
+            var start = Days == 7 ? from : from.AddDays(-(((int)from.DayOfWeek - (int)Store.WeekStart + 7) % 7));
+            var weeks = (Store.Today.DayNumber - start.DayNumber) / 7 + 1;
+            var small = Days > 30;
+            @if (!small)
+            {
+                <div class="g-hdays" aria-hidden="true">
+                    @for (var i = 0; i < 7; i++)
+                    {
+                        <span>@Culture.DateTimeFormat.GetAbbreviatedDayName(start.AddDays(i).DayOfWeek)[0]</span>
+                    }
+                </div>
+            }
+            <div class="g-cal @(small ? "h90" : "")" style="@(small ? $"grid-template-columns:repeat({weeks},1fr)" : "")">
+                @for (var j = 0; j < (Days == 7 ? 7 : weeks * 7); j++)
+                {
+                    var day = start.AddDays(j);
+                    if (day < from || day > Store.Today)
+                    {
+                        <i class="pad"></i>
+                    }
+                    else
+                    {
+                        var r = PartOn(day);
+                        <i class="rg @(r >= 1 ? "p" : r <= 0 ? "z" : "") @(day == Store.Today ? "td" : "")" title="@CellTitle(day)">
+                            @((MarkupString)RingSvg(r, small ? 4.5 : 3))
+                            @if (!small)
+                            {
+                                <b>@day.Day</b>
+                            }
+                        </i>
+                    }
+                }
+            </div>
+        }
+        <div class="g-leg" aria-hidden="true">
+            <span><i class="rg z">@((MarkupString)RingSvg(0, 4.5))</i>None</span>
+            <span><i class="rg">@((MarkupString)RingSvg(.5, 4.5))</i>Some</span>
+            <span><i class="rg p">@((MarkupString)RingSvg(1, 4.5))</i>@(Habits.Count == 1 ? "Done" : "Every habit")</span>
+            <em>@active @(active == 1 ? "day" : "days") with a check-in</em>
+        </div>
+    </div>
+}
+else
+{
 <div class="heat-wrap">
     @if (Days >= 365)
     {
@@ -57,8 +138,23 @@
         <span class="heat-key" aria-hidden="true">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span>
     </div>
 </div>
+}
 
 @code {
+    /// <summary>The glass look: how much of the day's habits got done, 0 to 1.</summary>
+    private double PartOn(DateOnly day) =>
+        days.GetValueOrDefault(day) is { Scheduled: > 0 } t ? Math.Clamp(t.Credit / t.Scheduled, 0, 1) : 0;
+
+    private static string Num(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    /// <summary>A day's ring: a track and an arc for part of it, a full disc when all of it was done.</summary>
+    private static string RingSvg(double r, double stroke) =>
+        r >= 1
+            ? "<svg viewBox=\"0 0 36 36\"><circle cx=\"18\" cy=\"18\" r=\"17\" class=\"disc\"/></svg>"
+            : "<svg viewBox=\"0 0 36 36\"><circle cx=\"18\" cy=\"18\" r=\"15\" fill=\"none\" class=\"trk\" stroke-width=\"" + Num(stroke) + "\"/>"
+              + (r > 0 ? "<circle cx=\"18\" cy=\"18\" r=\"15\" fill=\"none\" class=\"arc\" stroke-width=\"" + Num(stroke) + "\" pathLength=\"100\" stroke-dasharray=\"" + Num(Math.Max(7, r * 100)) + " 100\" stroke-linecap=\"round\" transform=\"rotate(-90 18 18)\"/>" : "")
+              + "</svg>";
+
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
 
     /// <summary>A year of weeks in the scrolling grid.</summary>

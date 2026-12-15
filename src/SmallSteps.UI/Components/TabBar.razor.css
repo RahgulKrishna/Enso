@@ -57,3 +57,85 @@
     color: var(--text);
     box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--accent);
 }
+
+/* ---------- the glass look: a floating clear-glass bar, and + beside it ---------- */
+.gtabs {
+    position: fixed;
+    z-index: 10;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(14px + var(--safe-bottom));
+    width: calc(100% - 32px);
+    max-width: calc(var(--app-width) - 32px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.gbar {
+    flex: 1;
+    height: 64px;
+    border-radius: 32px;
+    display: flex;
+    align-items: center;
+    padding: 5px;
+}
+
+.gbar ::deep .gtab {
+    flex: 1;
+    height: 54px;
+    border-radius: 27px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--g-mut);
+    text-decoration: none;
+    transition: background .25s, color .25s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.gbar ::deep .gtab.active {
+    background: var(--g-sel-bg);
+    box-shadow: var(--g-sel-sh);
+    color: var(--g-acc);
+}
+
+.gbar .me {
+    width: 23px;
+    height: 23px;
+    background: var(--g-trk);
+    color: var(--g-mut);
+}
+
+.gbar ::deep .gtab.active .me {
+    color: var(--g-ink);
+    box-shadow: 0 0 0 1.5px var(--g-acc);
+}
+
+.gfab {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--g-ink);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.gfab:active { transform: scale(.95); }
+
+/* dark: a firmer edge and shadow, so the bar never melts into the page */
+html[data-skin="glass"] .gbar,
+html[data-skin="glass"] .gfab {
+    background: var(--g-bar-bg);
+    box-shadow: var(--g-bar-sh);
+}
+
+html[data-skin="glass"] .gbar::after,
+html[data-skin="glass"] .gfab::after { background: var(--g-bar-rim); }

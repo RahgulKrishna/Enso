@@ -119,3 +119,77 @@ i.today.n { background: transparent; }
     height: 10px;
     border-radius: 2px;
 }
+
+/* ---------- the glass look: rings, a full disc for a day with every habit done ---------- */
+.g-heat { padding: 2px 0 0; }
+
+.g-hdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--g-fnt);
+    margin-bottom: 6px;
+}
+
+.g-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.g-cal.h90 { grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 3px; }
+
+.g-cal i, .g-leg i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    font-style: normal;
+    border-radius: 50%;
+}
+
+.g-cal i.pad { visibility: hidden; }
+
+.g-cal ::deep svg, .g-leg ::deep svg {
+    position: absolute;
+    inset: 4%;
+    width: 92%;
+    height: 92%;
+    overflow: visible;
+}
+
+.g-cal.h90 ::deep svg { inset: 0; width: 100%; height: 100%; }
+.g-heat ::deep .trk { stroke: var(--g-trk); }
+.g-heat ::deep .arc { stroke: var(--g-acc); }
+.g-heat ::deep .disc { fill: var(--g-acc); }
+.g-cal i.p ::deep svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--g-acc) 60%, transparent)); }
+
+.g-cal b { position: relative; font-size: 12px; font-weight: 600; color: var(--g-ink); }
+.g-cal i.z b { color: var(--g-fnt); }
+.g-cal i.p b { color: var(--g-on); font-weight: 800; }
+.g-cal i.td:not(.p) b { color: var(--g-acc); font-weight: 800; }
+
+.g-leg {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--g-fnt);
+}
+
+.g-leg span { display: flex; align-items: center; gap: 5px; }
+.g-leg i { width: 15px; height: 15px; }
+.g-leg ::deep svg { inset: 0; width: 100%; height: 100%; }
+.g-leg em { font-style: normal; margin-left: auto; }
+
+/* the year: a dot per day, bigger the more got done */
+.g-yr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.g-yr b { display: block; font-size: 12px; font-weight: 700; color: var(--g-mut); margin-bottom: 6px; }
+.g-ym { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.g-ym i { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }
+.g-ym i.pad { visibility: hidden; }
+.g-ym i.fu { box-shadow: inset 0 0 0 1px var(--g-edge); }
+.g-ym em { width: 100%; height: 100%; border-radius: 50%; background: var(--g-acc); }
+.g-ym em.z { background: var(--g-trk); }
+.g-ym i.p em { box-shadow: 0 0 5px color-mix(in srgb, var(--g-acc) 70%, transparent); }

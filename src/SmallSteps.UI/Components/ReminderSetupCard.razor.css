@@ -218,3 +218,14 @@ button.rs-step:active {
         transition: none;
     }
 }
+
+/* ---------- the glass look ---------- */
+html[data-skin="glass"] .rs {
+    background: var(--g-gl);
+    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
+    box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
+    border-radius: 26px;
+}
+html[data-skin="glass"] .ok .mark { background: var(--g-acc); color: var(--g-on); }
+html[data-skin="glass"] .rs-pill { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc); }

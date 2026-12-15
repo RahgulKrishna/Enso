@@ -7,7 +7,7 @@
 @if (habit is not null)
 {
     <PageTitle>@habit.Name · Ensō</PageTitle>
-    <div class="@(habit.IsQuit ? "quit-scope" : "")" style="display:contents">
+    <div class="@(habit.IsQuit ? "quit-scope g-quit-page" : "")" style="display:contents">
 
     <section class="top">
         <nav class="nav">
@@ -250,6 +250,21 @@
         <p class="grid-hint">Tap a day to change it.</p>
 
         <div class="section"><span>Badges</span><span>@BadgeCaption</span></div>
+        @if (Store.Glass)
+        {
+            @* the glass look: this habit's own badge in its level card; the card opens every badge and level *@
+            var level = stage.Reached ? stage.Colour : Milestones.All[0];
+            <a class="g-level g" href="badges">
+                <Badge Milestone="level" Size="58" Locked="!stage.Reached" />
+                <span class="stage-text">
+                    <span class="stage-main">@(stage.Reached ? $"{stage.Colour.Name} stage" : $"On the way to {Milestones.All[0].Name}")</span>
+                    <span class="stage-sub">@(stage.Next is { } gnx ? $"Next: {gnx.Name} at {gnx.Days} days · {stage.DaysToNext} to go" : "Every badge earned. Full circle.")</span>
+                </span>
+                <Icon Name="chevron-right" Size="18" Stroke="2.25" />
+            </a>
+        }
+        else
+        {
         <div class="stage">
             <StreakBadge Stage="stage" Size="84" />
             <div class="stage-text">
@@ -272,6 +287,7 @@
             </div>
         }
         <a class="all-badges" href="badges">All badges and levels <span class="chev">›</span></a>
+        }
 
         <a class="handle" href="@($"habit/{habit.Id}#summary")">
             <Icon Name="chevron-up" Size="18" Stroke="2.25" />
