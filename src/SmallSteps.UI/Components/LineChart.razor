@@ -12,6 +12,10 @@ else
             {
                 <line class="grid" x1="@Pad" x2="@(W - Pad)" y1="@Fmt(Y(g))" y2="@Fmt(Y(g))" />
             }
+            @foreach (var m in MonthStarts)
+            {
+                <line class="grid mgrid" x1="@Fmt(XDay(m))" x2="@Fmt(XDay(m))" y1="@Fmt(Y(100))" y2="@Fmt(Y(0))" />
+            }
             @if (Points.Count > 1)
             {
                 <path class="area" d="@AreaPath" />
@@ -28,11 +32,30 @@ else
             <circle class="dot" cx="@Fmt(X(Points.Count - 1))" cy="@Fmt(Y(Pct(Points[^1])))" r="3.5" />
         </svg>
         <div class="axis-y"><span>100%</span><span>50%</span><span>0%</span></div>
-        <figcaption class="axis-x">
-            <span>@Points[0].Day.ToString("d MMM", Culture)</span>
-            <span>@(Caption ?? (Weekly ? "Weekly average" : "Daily"))</span>
-            <span>@Points[^1].Day.ToString("d MMM", Culture)</span>
-        </figcaption>
+        @if (Months)
+        {
+            @* the glass look, 3 months or a year: the whole period along the bottom, a name under each month *@
+            <figcaption class="g-months">
+                @{ var many = MonthStarts.Count() > 6; }
+                @foreach (var m in MonthStarts)
+                {
+                    @* a year: the first letter of each month (J F M ...), so twelve fit on a small phone *@
+                    <span style="left:@Fmt(XDay(m) / W * 100)%">@(many ? m.ToString("MMM", Culture)[..1] : m.ToString("MMM", Culture)[..3])</span>
+                }
+            </figcaption>
+            @if (Points[0].Day.DayNumber - From!.Value.DayNumber > 7)
+            {
+                <p class="g-since">Your first check-in was on @Points[0].Day.ToString("d MMMM", Culture). The line grows from there.</p>
+            }
+        }
+        else
+        {
+            <figcaption class="axis-x">
+                <span>@Points[0].Day.ToString("d MMM", Culture)</span>
+                <span>@(Caption ?? (Weekly ? "Weekly average" : "Daily"))</span>
+                <span>@Points[^1].Day.ToString("d MMM", Culture)</span>
+            </figcaption>
+        }
     </figure>
 }
 
@@ -44,9 +67,35 @@ else
     [Parameter] public bool Weekly { get; set; }
     [Parameter] public string? Caption { get; set; }
 
+    /// <summary>The whole period (glass look): points sit at their dates, so a short history shows where it starts.</summary>
+    [Parameter] public DateOnly? From { get; set; }
+    [Parameter] public DateOnly? To { get; set; }
+
+    private bool ByDate => Store.Glass && From is { } f && To is { } t && t > f;
+
+    /// <summary>Longer than a month: months along the bottom instead of two dates.</summary>
+    private bool Months => ByDate && To!.Value.DayNumber - From!.Value.DayNumber > 31;
+
+    private IEnumerable<DateOnly> MonthStarts
+    {
+        get
+        {
+            if (!Months)
+                yield break;
+            var m = new DateOnly(From!.Value.Year, From.Value.Month, 1);
+            if (m < From.Value)
+                m = m.AddMonths(1);
+            for (; m <= To!.Value; m = m.AddMonths(1))
+                yield return m;
+        }
+    }
+
+    private double XDay(DateOnly d) =>
+        Pad + (double)(d.DayNumber - From!.Value.DayNumber) / (To!.Value.DayNumber - From.Value.DayNumber) * (W - 2 * Pad);
+
     private static double Pct(DayResult d) => d.Tally.Scheduled == 0 ? 0 : 100.0 * d.Tally.Credit / d.Tally.Scheduled;
 
-    private double X(int i) => Points.Count == 1 ? W / 2 : Pad + i * (W - 2 * Pad) / (Points.Count - 1);
+    private double X(int i) => ByDate ? XDay(Points[i].Day) : Points.Count == 1 ? W / 2 : Pad + i * (W - 2 * Pad) / (Points.Count - 1);
 
     private static double Y(double pct) => Top + (100 - pct) / 100 * (H - Top - Bottom);
 

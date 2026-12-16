@@ -52,6 +52,16 @@
                     }
                 </div>
             }
+            @if (small)
+            {
+                @* 3 months: the month's name over the week it starts in *@
+                <div class="g-mlab" aria-hidden="true" style="grid-template-columns:repeat(@weeks,1fr)">
+                    @foreach (var (col, month) in MonthMarks(start, weeks, from))
+                    {
+                        <span style="grid-column:@col">@Culture.DateTimeFormat.GetAbbreviatedMonthName(month)[..3]</span>
+                    }
+                </div>
+            }
             <div class="g-cal @(small ? "h90" : "")" style="@(small ? $"grid-template-columns:repeat({weeks},1fr)" : "")">
                 @for (var j = 0; j < (Days == 7 ? 7 : weeks * 7); j++)
                 {
@@ -249,4 +259,19 @@ else
 
     private string AriaText =>
         $"Last {Days} days: a check-in on {active} days. Darker squares are days when more got done.";
+
+    /// <summary>3 months: the column (week) where each month starts, and the first month when it starts earlier.</summary>
+    private List<(int Col, int Month)> MonthMarks(DateOnly start, int weeks, DateOnly from)
+    {
+        var marks = new List<(int Col, int Month)>();
+        for (var w = 0; w < weeks; w++)
+        {
+            var first = Enumerable.Range(0, 7).Select(k => start.AddDays(w * 7 + k)).FirstOrDefault(x => x.Day == 1 && x >= from && x <= Store.Today);
+            if (first != default)
+                marks.Add((w + 1, first.Month));
+        }
+        if (marks.Count == 0 || marks[0].Col > 2)
+            marks.Insert(0, (1, from.Month)); // the month the period opens in, unless the next one starts right away
+        return marks;
+    }
 }

@@ -132,3 +132,86 @@ public class GlassAddHabitTests : AppTestContext
         Assert.Equal(habit.Id, Store.Landing);
     }
 }
+
+/// <summary>A habit to quit in the glass look: "I slipped" asks when, as in the design; the count starts again from that day.</summary>
+public class GlassQuitTests : AppTestContext
+{
+    // the test clock is Thursday 3 Dec 2026
+    private static readonly DateOnly Today = new(2026, 12, 3);
+
+    public GlassQuitTests() : base(withSamples: false) => Store.SetSkinAsync("glass").GetAwaiter().GetResult();
+
+    [Fact]
+    public async Task I_slipped_asks_when_and_marks_yesterday()
+    {
+        var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-10));
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+        Assert.Equal("10", cut.Find(".g-qring b").TextContent);
+
+        cut.Find(".g-slip").Click();
+        Assert.Equal("When did you slip?", cut.Find(".g-sheet h2").TextContent);
+        cut.FindAll(".g-chips button").Single(b => b.TextContent == "Yesterday").Click();
+        Assert.Contains("best run, 9 days, is kept", cut.Find(".g-d").TextContent);
+        cut.FindAll(".g-sheet button").Single(b => b.TextContent == "Mark the slip").Click();
+
+        var after = Store.Get(h.Id)!;
+        Assert.Contains(Today.AddDays(-1), after.Slips!);
+        Assert.Equal(1, after.DaysFree(Today));
+        Assert.Equal(9, after.BestFree(Today));
+        Assert.Empty(cut.FindAll(".g-sheet"));
+        Assert.Equal("Slip marked for 2 Dec · counting again", Store.TakeNote()!.Text);
+    }
+
+    [Fact]
+    public async Task Cancel_leaves_the_count_alone()
+    {
+        var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-4));
+        var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
+
+        cut.Find(".g-slip").Click();
+        cut.FindAll(".g-sheet button").Single(b => b.TextContent == "Cancel").Click();
+
+        Assert.Empty(cut.FindAll(".g-sheet"));
+        Assert.Equal(4, Store.Get(h.Id)!.DaysFree(Today));
+    }
+
+    [Fact]
+    public async Task A_slip_before_the_current_run_only_marks_that_day()
+    {
+        var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-20));
+        await Store.SlipOnAsync(h.Id, Today.AddDays(-5));   // the run now starts 28 Nov
+        await Store.SlipOnAsync(h.Id, Today.AddDays(-12));  // an older slip, remembered late
+
+        var after = Store.Get(h.Id)!;
+        Assert.Equal(5, after.DaysFree(Today));
+        Assert.Equal(15, after.BestFree(Today));
+        Assert.Equal(2, after.Slips!.Count);
+    }
+}
+
+/// <summary>You in the glass look: the same rows as Settings, grouped as in the design.</summary>
+public class GlassYouTests : AppTestContext
+{
+    public GlassYouTests() => Store.SetSkinAsync("glass").GetAwaiter().GetResult();
+
+    [Fact]
+    public void You_has_the_profile_three_numbers_and_the_groups()
+    {
+        var cut = Render<Settings>();
+
+        Assert.Equal("You", cut.Find("h1").TextContent);
+        Assert.NotNull(cut.Find(".g-prof"));
+        Assert.Equal(["Check-ins", "Best streak", "Top level"], cut.FindAll(".g-tiles small").Select(s => s.TextContent));
+        Assert.Equal(["Look", "Reminders", "Preferences", "Habits", "General"], cut.FindAll("p.gt").Select(s => s.TextContent));
+    }
+
+    [Fact]
+    public void Habits_as_switches_between_grid_and_list()
+    {
+        var cut = Render<Settings>();
+
+        cut.Find(".habits-as").Click();
+        Assert.Equal("list", Store.HabitsAs);
+        Assert.Equal("List", cut.Find(".habits-as .val").TextContent);
+    }
+}

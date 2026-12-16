@@ -240,6 +240,21 @@ public class CloudSyncTests : AppTestContext
     }
 
     [Fact]
+    public void Back_on_the_name_step_shows_the_sign_in_choice_again()
+    {
+        var cut = Render<Welcome>();
+        cut.FindAll("button").Single(b => b.TextContent == "Use without an account").Click();
+        cut.Find(".name-field input").Input("Ar");
+
+        cut.Find(".w-back").Click();
+
+        Assert.Empty(cut.FindAll(".name-field"));
+        Assert.NotNull(cut.Find("button.google"));
+        cut.FindAll("button").Single(b => b.TextContent == "Use without an account").Click();
+        Assert.Equal("", cut.Find(".name-field input").GetAttribute("value") ?? "");
+    }
+
+    [Fact]
     public void Get_started_needs_a_name()
     {
         var cut = Render<Welcome>();

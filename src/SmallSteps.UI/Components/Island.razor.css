@@ -76,3 +76,45 @@
 
 /* ---------- the glass look ---------- */
 html[data-skin="glass"] .island:not(.wide) { background: var(--g-frost); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: var(--g-rimsh), var(--g-gldrop); color: var(--g-ink); }
+
+/* the glass look: notes rise from the bottom, just above the tab bar, as in the design (not from the camera) */
+html[data-skin="glass"] .island {
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 24px);
+    transform-origin: bottom center;
+    border: none;
+    border-radius: 24px;
+    animation: g-note-in .34s cubic-bezier(.3, .8, .3, 1);
+}
+
+html[data-skin="glass"]:has(.gtabs) .island { bottom: calc(var(--safe-bottom) + 104px); }
+html[data-skin="glass"]:has(#update:not([hidden])) .island { bottom: calc(var(--safe-bottom) + 166px); }
+
+html[data-skin="glass"] .island:not(.wide) {
+    background: color-mix(in srgb, var(--g-page) 55%, transparent);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: var(--g-rimsh), 0 12px 28px -12px rgba(0, 0, 0, .45);
+    color: var(--g-ink);
+}
+
+html[data-skin="glass"] .island.wide {
+    background: color-mix(in srgb, var(--g-page) 70%, transparent);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: var(--g-rimsh), 0 12px 28px -12px rgba(0, 0, 0, .45);
+    color: var(--g-ink);
+}
+
+html[data-skin="glass"] .island-in { min-height: 46px; padding: 0 18px; font-weight: 600; animation: none; }
+html[data-skin="glass"] .wide .island-in { padding: 14px 16px; }
+html[data-skin="glass"] .island.closing { animation: g-note-out .28s ease-in forwards; }
+
+@keyframes g-note-in {
+    from { transform: translate(-50%, 16px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+@keyframes g-note-out {
+    to { transform: translate(-50%, 16px); opacity: 0; }
+}

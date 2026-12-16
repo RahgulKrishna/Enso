@@ -180,6 +180,22 @@ export function setSkin(skin) {
     else document.documentElement.removeAttribute('data-skin');
     localStorage.setItem('ss-skin', glass ? 'glass' : 'classic');
     refraction(glass);
+    scrollWatch(glass);
+}
+
+// The glass tab bar: + shows only at the top of a page; scrolled down, it slips away.
+let gScrollOn = false, gScrollRaf = 0;
+function gScroll() {
+    if (gScrollRaf) return;
+    gScrollRaf = requestAnimationFrame(() => {
+        gScrollRaf = 0;
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        document.documentElement.classList.toggle('g-scrolled', y > 40);
+    });
+}
+function scrollWatch(on) {
+    if (on && !gScrollOn) { window.addEventListener('scroll', gScroll, { passive: true }); gScrollOn = true; gScroll(); }
+    else if (!on && gScrollOn) { window.removeEventListener('scroll', gScroll); gScrollOn = false; document.documentElement.classList.remove('g-scrolled'); }
 }
 
 // A new habit lands on Today: scroll to its card and let it glow once.
@@ -268,4 +284,4 @@ function refraction(on) {
     lgSoon();
 }
 
-if (document.documentElement.getAttribute('data-skin') === 'glass') refraction(true);
+if (document.documentElement.getAttribute('data-skin') === 'glass') { refraction(true); scrollWatch(true); }

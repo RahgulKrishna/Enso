@@ -11,8 +11,8 @@ html[data-skin="glass"] {
     --g-mut: rgba(17, 26, 10, .74);
     --g-fnt: rgba(17, 26, 10, .55);
     --g-on: #ffffff;
-    --g-gl: rgba(255, 255, 255, .32);
-    --g-gl2: rgba(255, 255, 255, .5);
+    --g-gl: rgba(255, 255, 255, .17);
+    --g-gl2: rgba(255, 255, 255, .3);
     --g-trk: rgba(17, 26, 10, .09);
     --g-edge: rgba(30, 72, 14, .15);
     --g-acc: #2E8B3A;
@@ -21,7 +21,7 @@ html[data-skin="glass"] {
     --g-dnedge: rgba(46, 139, 58, .3);
     --g-danger: #C9372C;
     --g-sheet: rgba(246, 250, 240, .9);
-    --g-page: #D3E7C2;
+    --g-page: #B4D09F;
     --g-quit: #1D7FA6;
     --g-quit2: #7CC6E2;
     --g-v: #138567;          /* card visuals: mint */
@@ -34,36 +34,36 @@ html[data-skin="glass"] {
     --g-t-hi: #2E8B3A;
     --g-t-md: #B7791F;
     --g-t-lo: #C9372C;
-    --g-amb: radial-gradient(110% 58% at 0% 0%, #9fd46a 0%, transparent 60%),
-             radial-gradient(95% 56% at 100% 38%, #74cfae 0%, transparent 62%),
-             radial-gradient(90% 55% at 8% 100%, #bfe063 0%, transparent 62%),
-             radial-gradient(70% 42% at 95% 96%, #86cbe0 0%, transparent 60%), #D3E7C2;
-    --g-amb-quit: radial-gradient(110% 58% at 0% 0%, #86c9e6 0%, transparent 60%),
-             radial-gradient(95% 56% at 100% 40%, #86d8c6 0%, transparent 62%),
-             radial-gradient(90% 55% at 8% 100%, #9cc8ef 0%, transparent 62%), #D2E6EE;
-    --g-blobA: #8fd04a;
-    --g-blobB: #4fc39e;
-    --g-blobA-quit: #5fb6e0;
-    --g-blobB-quit: #52c7b4;
+    --g-amb: radial-gradient(110% 58% at 0% 0%, #84bd4c 0%, transparent 60%),
+             radial-gradient(95% 56% at 100% 38%, #5bb490 0%, transparent 62%),
+             radial-gradient(90% 55% at 8% 100%, #9dbf48 0%, transparent 62%),
+             radial-gradient(70% 42% at 95% 96%, #67a9be 0%, transparent 60%), #B4D09F;
+    --g-amb-quit: radial-gradient(110% 58% at 0% 0%, #6aaecb 0%, transparent 60%),
+             radial-gradient(95% 56% at 100% 40%, #67bba9 0%, transparent 62%),
+             radial-gradient(90% 55% at 8% 100%, #7aa9d2 0%, transparent 62%), #AECBD6;
+    --g-blobA: #72b23a;
+    --g-blobB: #3a9f80;
+    --g-blobA-quit: #4b98c0;
+    --g-blobB-quit: #3fa595;
     --g-blobO: .55;
-    --g-rim: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, .85) 18%, rgba(255, 255, 255, .35) 45%, rgba(20, 60, 10, .12) 70%, rgba(255, 255, 255, .9) 100%);
-    --g-glin: inset 0 0 22px rgba(255, 255, 255, .4), inset 2px 2px 6px -3px #fff;
+    --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .45) 18%, rgba(255, 255, 255, .14) 45%, rgba(20, 60, 10, .1) 70%, rgba(255, 255, 255, .55) 100%);
+    --g-glin: inset 0 0 18px rgba(255, 255, 255, .16), inset 1px 1px 4px -2px rgba(255, 255, 255, .7);
     --g-gldrop: 0 1px 2px rgba(20, 60, 10, .08), 0 14px 30px -16px rgba(20, 60, 10, .4);
     /* the rim drawn with shadows, for parts that already use ::after */
-    --g-rimsh: inset 1px 1px 0 -.25px #fff, inset -1px -1px 0 -.25px rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(30, 72, 14, .08);
+    --g-rimsh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .7), inset -1px -1px 0 -.25px rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(30, 72, 14, .08);
     /* a selected thing: glass with a light green coat */
-    --g-sel-bg: color-mix(in srgb, var(--g-acc) 26%, rgba(255, 255, 255, .55));
+    --g-sel-bg: color-mix(in srgb, var(--g-acc) 28%, rgba(255, 255, 255, .34));
     --g-sel-sh: inset 1px 1px 0 -.25px #fff, inset 0 0 0 1.5px color-mix(in srgb, var(--g-acc) 55%, transparent), 0 4px 12px -6px rgba(30, 72, 14, .3);
     --g-sel-ink: color-mix(in srgb, var(--g-acc) 55%, var(--g-ink));
-    --g-frost: rgba(240, 247, 234, .72);
+    --g-frost: rgba(206, 224, 192, .8);
     --g-bar-bg: var(--g-gl);
-    --g-done-bg: rgba(255, 255, 255, .16);
+    --g-done-bg: rgba(24, 48, 14, .16);
     --g-pie1: #2E8B3A;
     --g-pie2: #138567;
     --g-pie3: #17879A;
     --g-pie4: #1B6FC0;
     --g-pie-rest: color-mix(in srgb, var(--g-ink) 30%, transparent);
-    --g-done-op: .68;
+    --g-done-op: .5;
     --g-done-sat: .7;
     --g-bar-sh: var(--g-glin), var(--g-gldrop);
     --g-bar-rim: var(--g-rim);
@@ -71,7 +71,7 @@ html[data-skin="glass"] {
     /* the app's own colours take the glass ones, so every page follows */
     --bg: var(--g-page);
     --fill: var(--g-gl2);
-    --fill-2: rgba(255, 255, 255, .62);
+    --fill-2: rgba(255, 255, 255, .36);
     --text: var(--g-ink);
     --sub: var(--g-mut);
     --faint: var(--g-fnt);
@@ -136,21 +136,21 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-blobA-quit: #0f5a78;
     --g-blobB-quit: #0e5a55;
     --g-blobO: .42;
-    --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .2) 17%, rgba(255, 255, 255, .05) 42%, rgba(255, 255, 255, .05) 60%, rgba(255, 255, 255, .22) 84%, rgba(255, 255, 255, .55) 100%);
-    --g-glin: inset 0 0 20px rgba(255, 255, 255, .045), inset 2px 2px 7px -4px rgba(255, 255, 255, .4);
+    --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .14) 17%, rgba(255, 255, 255, .04) 42%, rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .14) 84%, rgba(255, 255, 255, .36) 100%);
+    --g-glin: inset 0 0 16px rgba(255, 255, 255, .03), inset 1px 1px 5px -3px rgba(255, 255, 255, .26);
     --g-gldrop: 0 16px 32px -20px rgba(0, 0, 0, .6);
-    --g-rimsh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .6), inset -1px -1px 0 -.25px rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .06);
+    --g-rimsh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .4), inset -1px -1px 0 -.25px rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .05);
     --g-sel-bg: color-mix(in srgb, var(--g-acc) 24%, transparent);
     --g-sel-sh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .5), inset -1px -1px 0 -.25px rgba(255, 255, 255, .2), inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 55%, transparent);
     --g-sel-ink: var(--g-ink);
     --g-frost: rgba(16, 22, 13, .72);
     --g-bar-bg: rgba(255, 255, 255, .08);
-    --g-done-bg: var(--g-gl);
+    --g-done-bg: rgba(0, 0, 0, .34);
     --g-pie1: #A6D14A;
     --g-pie2: #7FE0C4;
     --g-pie3: #4FC3D9;
     --g-pie4: #62B8FF;
-    --g-done-op: .55;
+    --g-done-op: .5;
     --g-done-sat: .5;
     --g-bar-sh: inset 0 0 22px rgba(255, 255, 255, .06), inset 2px 2px 8px -4px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(0, 0, 0, .5), 0 16px 32px -10px rgba(0, 0, 0, .85);
     --g-bar-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .38) 18%, rgba(255, 255, 255, .14) 45%, rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .38) 82%, rgba(255, 255, 255, .85) 100%);
@@ -201,21 +201,21 @@ html[data-skin="glass"][data-theme="dark"] {
         --g-blobA-quit: #0f5a78;
         --g-blobB-quit: #0e5a55;
         --g-blobO: .42;
-        --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .2) 17%, rgba(255, 255, 255, .05) 42%, rgba(255, 255, 255, .05) 60%, rgba(255, 255, 255, .22) 84%, rgba(255, 255, 255, .55) 100%);
-        --g-glin: inset 0 0 20px rgba(255, 255, 255, .045), inset 2px 2px 7px -4px rgba(255, 255, 255, .4);
+        --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .14) 17%, rgba(255, 255, 255, .04) 42%, rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .14) 84%, rgba(255, 255, 255, .36) 100%);
+        --g-glin: inset 0 0 16px rgba(255, 255, 255, .03), inset 1px 1px 5px -3px rgba(255, 255, 255, .26);
         --g-gldrop: 0 16px 32px -20px rgba(0, 0, 0, .6);
-        --g-rimsh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .6), inset -1px -1px 0 -.25px rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .06);
+        --g-rimsh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .4), inset -1px -1px 0 -.25px rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .05);
         --g-sel-bg: color-mix(in srgb, var(--g-acc) 24%, transparent);
         --g-sel-sh: inset 1px 1px 0 -.25px rgba(255, 255, 255, .5), inset -1px -1px 0 -.25px rgba(255, 255, 255, .2), inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 55%, transparent);
         --g-sel-ink: var(--g-ink);
         --g-frost: rgba(16, 22, 13, .72);
     --g-bar-bg: rgba(255, 255, 255, .08);
-    --g-done-bg: var(--g-gl);
+    --g-done-bg: rgba(0, 0, 0, .34);
     --g-pie1: #A6D14A;
     --g-pie2: #7FE0C4;
     --g-pie3: #4FC3D9;
     --g-pie4: #62B8FF;
-    --g-done-op: .55;
+    --g-done-op: .5;
     --g-done-sat: .5;
     --g-bar-sh: inset 0 0 22px rgba(255, 255, 255, .06), inset 2px 2px 8px -4px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(0, 0, 0, .5), 0 16px 32px -10px rgba(0, 0, 0, .85);
     --g-bar-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .38) 18%, rgba(255, 255, 255, .14) 45%, rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .38) 82%, rgba(255, 255, 255, .85) 100%);
@@ -241,7 +241,7 @@ html[data-skin="glass"] .g-quit {
     --go: var(--g-quit);
     --go-fill: var(--g-quit);
     /* the selection coat is mixed from the accent where it's declared (the page), so it's mixed again here in blue */
-    --g-sel-bg: color-mix(in srgb, var(--g-quit) 26%, rgba(255, 255, 255, .55));
+    --g-sel-bg: color-mix(in srgb, var(--g-quit) 28%, rgba(255, 255, 255, .34));
     --g-sel-sh: inset 1px 1px 0 -.25px #fff, inset 0 0 0 1.5px color-mix(in srgb, var(--g-quit) 55%, transparent), 0 4px 12px -6px rgba(14, 50, 72, .3);
     --g-sel-ink: color-mix(in srgb, var(--g-quit) 55%, var(--g-ink));
 }
@@ -289,20 +289,19 @@ html[data-skin="glass"] .amb::after {
     content: "";
     position: absolute;
     border-radius: 50%;
-    filter: blur(46px);
     opacity: var(--g-blobO);
     will-change: transform;
 }
 
 html[data-skin="glass"] .amb::before {
     width: 78%; height: 40%; left: -18%; top: 6%;
-    background: var(--g-blobA);
+    background: radial-gradient(closest-side, var(--g-blobA), transparent);
     animation: g-drift-a 24s ease-in-out infinite alternate;
 }
 
 html[data-skin="glass"] .amb::after {
     width: 72%; height: 38%; right: -20%; top: 46%;
-    background: var(--g-blobB);
+    background: radial-gradient(closest-side, var(--g-blobB), transparent);
     animation: g-drift-b 30s ease-in-out infinite alternate;
 }
 
@@ -332,8 +331,6 @@ html[data-skin="glass"] body::before {
 html[data-skin="glass"] .g {
     position: relative;
     background: var(--g-gl);
-    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
-    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
     box-shadow: var(--g-glin), var(--g-gldrop);
 }
 
@@ -354,8 +351,6 @@ html[data-skin="glass"] .g::after {
 /* glass for parts that already use their ::after: the rim comes from shadows */
 html[data-skin="glass"] .g-soft {
     background: var(--g-gl);
-    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
-    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
     box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
 }
 
@@ -402,8 +397,6 @@ html[data-skin="glass"] .btn-soft,
 html[data-skin="glass"] .btn-dark {
     background: var(--g-gl);
     color: var(--g-ink);
-    backdrop-filter: blur(5px) saturate(160%);
-    -webkit-backdrop-filter: blur(5px) saturate(160%);
     box-shadow: var(--g-rimsh), var(--g-glin);
 }
 

@@ -99,15 +99,11 @@
 /* ---------- the glass look ---------- */
 html[data-skin="glass"] .ranks {
     background: var(--g-gl);
-    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
-    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
     box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
     border-radius: 26px;
 }
 html[data-skin="glass"] .list {
     background: var(--g-gl);
-    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
-    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
     box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
     border-radius: 26px;
     padding: 4px 16px;

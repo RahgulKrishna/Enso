@@ -32,7 +32,9 @@
 
 .hit:focus-visible { box-shadow: inset 0 0 0 2px var(--g-acc); }
 
+/* the habit's icon, top left: small and quiet, so the name and the action lead */
 .it { position: absolute; left: 14px; top: 14px; pointer-events: none; }
+.gc .it { width: 34px; height: 34px; border-radius: 12px; }
 
 .tx {
     position: absolute;
@@ -67,6 +69,7 @@
 }
 
 .me.up { color: var(--g-acc); font-weight: 600; }
+.me.dn { color: var(--g-acc); font-weight: 700; display: flex; align-items: center; gap: 4px; }
 
 /* the action: an empty ring to tick, + to add one, a filled tick when done */
 .mk {
@@ -119,10 +122,13 @@
 .gc.sel { box-shadow: inset 0 0 0 2.5px var(--g-acc), var(--g-gldrop) !important; }
 .gc.sel .selmk { background: var(--g-acc); color: var(--g-on); box-shadow: none; }
 
-/* done: the card steps back, the tick stays an outline */
-html[data-skin="glass"] .gc.d { background: var(--g-done-bg); }
-.gc.d > *:not(.mk):not(.selmk):not(.hit) { opacity: var(--g-done-op); filter: saturate(var(--g-done-sat)); transition: opacity .3s, filter .3s; }
-.gc.d .mk.y { background: var(--g-gl2); color: var(--c-acc); box-shadow: inset 0 0 0 1.5px var(--c-acc); }
+/* done: the card goes darker and its colours go grey, the name steps back, and a solid green tick and "Done" say it
+   at a glance; nothing else on Today looks like that */
+html[data-skin="glass"] .gc.d { background: var(--g-done-bg); box-shadow: var(--g-gldrop); }
+.gc.d { --c-acc: var(--g-fnt); --c-acc2: var(--g-trk); }
+.gc.d > .it, .gc.d > .tank, .gc.d > .bign, .gc.d > .lvl, .gc.d > .fill { opacity: var(--g-done-op); transition: opacity .3s; }
+.gc.d .nm { color: var(--g-mut); }
+.gc.d .mk.y { background: var(--g-acc); color: var(--g-on); box-shadow: 0 4px 12px -4px var(--g-acc); }
 .gc.rest > *:not(.mk):not(.selmk):not(.hit) { opacity: .7; }
 
 /* water: the glass fills one mark per glass */
@@ -144,8 +150,10 @@ html[data-skin="glass"] .gc.d { background: var(--g-done-bg); }
     left: 0;
     right: 0;
     bottom: 0;
+    top: 0;
     background: linear-gradient(var(--c-acc2), var(--c-acc));
-    transition: height .5s cubic-bezier(.3, .8, .3, 1);
+    transition: transform .5s cubic-bezier(.3, .8, .3, 1);
+    will-change: transform;
 }
 
 .lv svg {
@@ -156,6 +164,7 @@ html[data-skin="glass"] .gc.d { background: var(--g-done-bg); }
     height: 8px;
     fill: var(--c-acc2);
     animation: gc-wave 3.2s linear infinite;
+    will-change: transform;
 }
 
 @keyframes gc-wave { to { transform: translateX(-50%); } }
@@ -175,38 +184,6 @@ html[data-skin="glass"] .gc.d { background: var(--g-done-bg); }
 
 .bign span { font-size: 16px; color: var(--g-mut); font-weight: 600; margin-left: 2px; }
 .bign small { display: block; font-size: 13px; font-weight: 600; color: var(--g-mut); letter-spacing: -.01em; margin-top: 6px; }
-
-/* reps: one notch per rep */
-.gauge {
-    position: absolute;
-    left: 50%;
-    top: 14px;
-    transform: translateX(-50%);
-    width: 150px;
-    height: 86px;
-    pointer-events: none;
-}
-
-.gauge svg { display: block; }
-.gauge svg ::deep line { stroke: var(--g-trk); }
-.gauge svg ::deep line.on { stroke: var(--c-acc); }
-.gauge .n { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
-.gauge .n span { font-size: 15px; color: var(--g-mut); font-weight: 600; }
-
-/* a few servings: one icon each */
-.frt {
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    top: 74px;
-    display: flex;
-    gap: 6px;
-    justify-content: center;
-    pointer-events: none;
-}
-
-.frt span { color: var(--g-fnt); opacity: .55; display: grid; }
-.frt span.y { color: var(--c-acc); opacity: 1; }
 
 /* a count up to 8: one bar per time */
 .lvl {

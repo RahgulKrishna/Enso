@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject HabitStore Store
 @inject NavigationManager Nav
+@inject IBrowser Browser
 
 @if (habit is not null)
 {
@@ -47,6 +48,97 @@
             var bestRun = habit.BestFree(Store.Today);
             var year = habit.QuitYearOn(Store.Today)!;
             var next = QuitMilestones.Next(free);
+            @if (Store.Glass)
+            {
+                @* the glass look, as in the design: the big ring, three tiles, the year, and "I slipped" asking when *@
+                <div class="g-qring">
+                    <svg viewBox="0 0 220 220" aria-hidden="true">
+                        <circle class="track" cx="110" cy="110" r="100" />
+                        <circle class="fill" cx="110" cy="110" r="100" pathLength="100" stroke-dasharray="@((QuitMilestones.Progress(free) * 100).ToString("0.##", CultureInfo.InvariantCulture)) 100" />
+                    </svg>
+                    <div><b>@free</b><span>@(free == 1 ? "Day free" : "Days free")</span></div>
+                </div>
+                <p class="g-qsub">Since @habit.QuitSince!.Value.ToString("d MMM", Culture) · Next goal: @next @(next == 1 ? "day" : "days")</p>
+                <div class="g-qtiles">
+                    <button type="button" class="g a" @onclick="EditCost">
+                        <b>@(habit.CostPerDay > 0 ? Store.Money.Format(habit.Saved(Store.Today)) : "Add")</b>
+                        <small>@(habit.CostPerDay > 0 ? "Saved" : "What it cost a day")</small>
+                    </button>
+                    <div class="g"><b>@bestRun</b><small>Best run, days</small></div>
+                    <div class="g"><b>@(habit.Slips?.Count ?? 0)</b><small>Slips</small></div>
+                </div>
+                @if (editingCost)
+                {
+                    <div class="cost-card">
+                        <label class="cost-k" for="cost">What did it cost you a day?</label>
+                        <div class="cost-field">
+                            <span class="cost-sym">@Store.Money.Symbol.Trim()</span>
+                            <input id="cost" type="number" inputmode="decimal" min="0" step="any" placeholder="0" @bind="costText" />
+                            <span class="cost-per">a day</span>
+                        </div>
+                        <p class="cost-hint">Every day free adds this to what you've saved.</p>
+                        <div class="cost-actions">
+                            <button type="button" class="btn btn-plain" @onclick="() => editingCost = false">Cancel</button>
+                            <button type="button" class="btn btn-go cost-save" @onclick="SaveCostAsync">Save</button>
+                        </div>
+                    </div>
+                }
+                <div class="section g-qsec"><span>This year</span><span>@year.Free of @year.Total days free</span></div>
+                <div class="g-qyear g">
+                    <div class="year-bar" role="img" aria-label="@($"{year.Free} of {year.Total} days free this year, {year.Slips} slips, {year.Left} days left")">
+                        <span class="year-fill" style="width:@((year.Elapsed * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></span>
+                        @foreach (var slip in year.SlipDays)
+                        {
+                            <i class="year-slip" style="left:@((year.At(slip) * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></i>
+                        }
+                    </div>
+                    <p>@year.Left @(year.Left == 1 ? "day" : "days") left in @Store.Today.Year.@(year.Slips > 0 ? " Red marks are slips." : "")</p>
+                </div>
+                @if (!habit.Archived)
+                {
+                    <button type="button" class="g g-breathe" @onclick="() => breathing = true"><Icon Name="wind" Size="18" Stroke="2" /> Craving? Breathe for one minute</button>
+                    <button type="button" class="g g-slip" @onclick="OpenSlip"><Icon Name="rotate-ccw" Size="18" Stroke="2.25" /> I slipped</button>
+                }
+                @if (breathing)
+                {
+                    <BreatheSheet OnClose="() => breathing = false" />
+                }
+                @if (slipOpen)
+                {
+                    var startDay = habit.QuitStart ?? habit.QuitSince!.Value;
+                    var yesterday = Store.Today.AddDays(-1);
+                    var picked = slipDay != Store.Today && slipDay != yesterday;
+                    <div class="g-sheet-bg" @onclick="() => slipOpen = false"></div>
+                    <div class="g-sheet" role="dialog" aria-label="When did you slip?">
+                        <span class="g-grab"></span>
+                        <h2>When did you slip?</h2>
+                        @{ var keep = BestAfterSlip(slipDay); }
+                        <p class="g-d">Your count starts again from that day. Your best run, @keep @(keep == 1 ? "day" : "days"), is kept.</p>
+                        <div class="g-chips">
+                            <button type="button" class="@(slipDay == Store.Today ? "on" : "")" @onclick="() => slipDay = Store.Today">Today</button>
+                            @if (yesterday >= startDay)
+                            {
+                                <button type="button" class="@(slipDay == yesterday ? "on" : "")" @onclick="() => slipDay = yesterday">Yesterday</button>
+                            }
+                            @if (startDay < yesterday)
+                            {
+                                <label class="@(picked ? "on" : "")">
+                                    <Icon Name="calendar" Size="15" Stroke="2" />@(picked ? slipDay.ToString("d MMM", Culture) : "Pick a day")
+                                    <input type="date" aria-label="The day you slipped" min="@startDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                                           max="@Store.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                                           value="@slipDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="e => PickSlip(e.Value as string)" />
+                                </label>
+                            }
+                        </div>
+                        <div class="g-row2">
+                            <button type="button" class="btn btn-soft" @onclick="() => slipOpen = false">Cancel</button>
+                            <button type="button" class="btn btn-danger" @onclick="MarkSlipAsync">Mark the slip</button>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
             <div class="quit">
                 <span class="quit-ring">
                     <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -132,6 +224,7 @@
             else if (!habit.Archived)
             {
                 <button type="button" class="btn btn-plain slip" @onclick="() => confirmSlip = true">I slipped, start again</button>
+            }
             }
         }
         else
@@ -417,6 +510,34 @@
         confirmSlip = false;
         await Store.StartAgainAsync(habit!.Id);
     }
+
+    // ---------- the glass look: "I slipped" asks when ----------
+    private bool slipOpen;
+    private DateOnly slipDay;
+
+    private void OpenSlip()
+    {
+        slipDay = Store.Today;
+        slipOpen = true;
+    }
+
+    /// <summary>The best run once the slip is marked: the run it ends counts only up to that day.</summary>
+    private int BestAfterSlip(DateOnly day) =>
+        day >= habit!.QuitSince!.Value ? Math.Max(habit.BestRun, day.DayNumber - habit.QuitSince.Value.DayNumber) : habit.BestFree(Store.Today);
+
+    private void PickSlip(string? value)
+    {
+        if (DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            slipDay = day > Store.Today ? Store.Today : day;
+    }
+
+    private async Task MarkSlipAsync()
+    {
+        slipOpen = false;
+        var day = slipDay;
+        await Store.SlipOnAsync(habit!.Id, day);
+        Store.Note(habit.Icon, $"Slip marked for {(day == Store.Today ? "today" : day.ToString("d MMM", Culture))} · counting again", habit.Id, tick: false);
+    }
     private Period period = Period.Days30;
     private SummaryReport report = default!;
     private IReadOnlyList<DayResult> trend = [];
@@ -546,5 +667,32 @@
         Nav.NavigateTo("");
     }
 
-    public void Dispose() => Store.Changed -= Refresh;
+    // While the slip sheet is open, the phone's Back closes it instead of leaving the page.
+    private bool backTaken;
+    private DotNetObjectReference<HabitDetail>? selfRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (slipOpen == backTaken)
+            return;
+        backTaken = slipOpen;
+        selfRef ??= DotNetObjectReference.Create(this);
+        try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
+        catch (Exception) { /* Cancel still closes it */ }
+    }
+
+    [JSInvokable]
+    public Task OnBack() => InvokeAsync(() =>
+    {
+        slipOpen = false;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Store.Changed -= Refresh;
+        if (backTaken)
+            _ = Browser.SetBackAsync(null);
+        selfRef?.Dispose();
+    }
 }

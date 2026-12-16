@@ -1,3 +1,6 @@
-- A new look to try: Glass. Turn it on in Settings > Appearance > Look, and switch back to Classic any time
-- In Glass, Today shows your habits as cards or as a list, with what's up next on top
-- Your habits, history and reminders stay exactly the same in either look
+- Glass: done habits turn darker with a green tick, and short notes now appear at the bottom
+- Glass: smoother scrolling and quicker taps; the add button hides while you scroll
+- Glass: Progress shows month names on 3 months and 1 year, and habits you're quitting in blue
+- Glass: "I slipped" asks when it happened: today, yesterday or another day
+- Glass: the You page has your profile, three totals and grouped settings; Light mode is a deeper green
+- Back on the name screen returns to sign in

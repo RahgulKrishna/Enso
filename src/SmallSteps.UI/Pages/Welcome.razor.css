@@ -125,9 +125,29 @@
 /* ---------- the glass look ---------- */
 html[data-skin="glass"] .name-field input {
     background: var(--g-gl);
-    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
-    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
     box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
     border-color: transparent;
     border-radius: 18px;
 }
+
+/* "Use without an account": a way back to the sign-in choice, top left */
+.welcome { position: relative; }
+
+.w-back {
+    all: unset;
+    position: absolute;
+    top: 0;
+    left: -6px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.w-back:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+html[data-skin="glass"] .w-back { left: 0; background: var(--g-gl); box-shadow: var(--g-rimsh), var(--g-glin); color: var(--g-ink); }

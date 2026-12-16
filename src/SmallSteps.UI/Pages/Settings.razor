@@ -7,10 +7,137 @@
 @inject IServiceProvider Services
 @inject TimeProvider Time
 
-<PageTitle>Settings · Ensō</PageTitle>
+<PageTitle>@(Store.Glass ? "You" : "Settings") · Ensō</PageTitle>
 
 @* Only the categories: each row opens its own page (Settings → Permissions, Appearance, ...). *@
-<SettingsPage Title="Settings" Root="true">
+<SettingsPage Title="@(Store.Glass ? "You" : "Settings")" Root="true">
+    @if (Store.Glass)
+    {
+        @* the glass look, as in the design: you in a card, what needs your OK, three numbers, then the settings in groups *@
+        var missing = Phone is { } ph ? PhonePermissions.Missing(PhonePermissions.For(ph, ph.Status().Exact)) : 0;
+        <button type="button" class="g-prof g" @onclick='() => Go("settings/account")'>
+            <span class="g-av">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="26" /> }</span>
+            <span class="t">
+                <b>@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</b>
+                @if (Sync.User is not null)
+                {
+                    <span><i class="dot @SyncDot"></i>@SyncText</span>
+                }
+                else
+                {
+                    <span>Not signed in · on this device</span>
+                }
+            </span>
+            <Icon Name="chevron-right" Size="18" Stroke="2.25" />
+        </button>
+        @if (missing > 0)
+        {
+            <div class="g-alert g">
+                <span class="g-warn"><Icon Name="bell" Size="18" Stroke="2.25" /></span>
+                <span class="t"><b>@missing @(missing == 1 ? "permission" : "permissions") needed</b><span>Reminders may come late without it</span></span>
+                <button type="button" @onclick='() => Go("settings/permissions")'>Allow</button>
+            </div>
+        }
+        <div class="g-tiles">
+            <div class="g"><b>@checkIns.ToString("N0")</b><small>Check-ins</small></div>
+            <div class="g a"><b>@bestStreak</b><small>Best streak</small></div>
+            <button type="button" class="g" @onclick='() => Go("badges")'>
+                <b style="@(topLevel is { } tl ? $"color:{tl.Color}" : "")">@(topLevel?.Name ?? "–")</b><small>Top level</small>
+            </button>
+        </div>
+
+        <p class="gt">Look</p>
+        <div class="group">
+            <button type="button" class="it appearance-link" @onclick='() => Go("settings/appearance")'>
+                <span class="it-left"><span class="ic"><Icon Name="palette" Size="18" /></span>Appearance</span>
+                <span class="it-right"><span class="val">@AppearanceSettings.Name(Store.Theme)</span><span class="chev">›</span></span>
+            </button>
+            <button type="button" class="it habits-as" @onclick='() => Store.SetHabitsAsAsync(Store.HabitsAs == "list" ? "grid" : "list")'>
+                <span class="it-left"><span class="ic"><Icon Name="@(Store.HabitsAs == "list" ? "list" : "layout-grid")" Size="18" /></span>Habits as</span>
+                <span class="it-right"><span class="val">@(Store.HabitsAs == "list" ? "List" : "Grid")</span><span class="chev">›</span></span>
+            </button>
+            <label class="it toggle-row">
+                <span class="it-left"><span class="ic"><Icon Name="volume" Size="18" /></span>Sound and vibration</span>
+                <input type="checkbox" class="switch" checked="@Store.SoundsOn" @onchange="e => Store.SetSoundsAsync(e.Value is true)" />
+            </label>
+        </div>
+
+        <p class="gt">Reminders</p>
+        <div class="group">
+            @if (Phone is { } phone)
+            {
+                <button type="button" class="it phone-permissions" @onclick='() => Go("settings/permissions")'>
+                    <span class="it-left"><span class="ic"><Icon Name="shield-check" Size="18" /></span>Permissions</span>
+                    <span class="it-right"><span class="val">@(missing > 0 ? $"{missing} needed" : "All allowed")</span><span class="chev">›</span></span>
+                </button>
+                <button type="button" class="it phone-logs" @onclick='() => Go("reminder-logs")'>
+                    <span class="it-left"><span class="ic"><Icon Name="list-checks" Size="18" /></span>Reminder logs</span>
+                    <span class="it-right">
+                        @if (CameToday(phone) is > 0 and var came)
+                        {
+                            <span class="val">@came today</span>
+                        }
+                        <span class="chev">›</span>
+                    </span>
+                </button>
+            }
+            else
+            {
+                <button type="button" class="it web-reminders" @onclick='() => Go("settings/permissions")'>
+                    <span class="it-left"><span class="ic"><Icon Name="bell" Size="18" /></span>Notifications</span>
+                    <span class="it-right"><span class="val">@(Reminders.Status == ReminderStatus.On ? "On" : "Off")</span><span class="chev">›</span></span>
+                </button>
+            }
+        </div>
+
+        <p class="gt">Preferences</p>
+        <div class="group">
+            <button type="button" class="it week-link" @onclick='() => Go("settings/week")'>
+                <span class="it-left"><span class="ic"><Icon Name="calendar" Size="18" /></span>Week starts on</span>
+                <span class="it-right"><span class="val">@Store.WeekStart</span><span class="chev">›</span></span>
+            </button>
+            <button type="button" class="it currency-link" @onclick='() => Go("settings/currency")'>
+                <span class="it-left"><span class="ic"><Icon Name="coins" Size="18" /></span>Currency</span>
+                <span class="it-right"><span class="val">@Store.Money.Symbol.Trim() @Store.Money.Code</span><span class="chev">›</span></span>
+            </button>
+        </div>
+
+        <p class="gt">Habits</p>
+        <div class="group">
+            <button type="button" class="it archived-link" @onclick='() => Go("settings/archived")'>
+                <span class="it-left"><span class="ic"><Icon Name="archive" Size="18" /></span>Archived habits</span>
+                <span class="it-right"><span class="val">@(Store.Archived.Count == 0 ? "None" : Store.Archived.Count)</span><span class="chev">›</span></span>
+            </button>
+            <button type="button" class="it badges-link" @onclick='() => Go("badges")'>
+                <span class="it-left"><span class="ic"><Icon Name="trophy" Size="18" /></span>Badges and levels</span>
+                <span class="it-right"><span class="val">@(topLevel?.Name ?? "None yet")</span><span class="chev">›</span></span>
+            </button>
+        </div>
+
+        <p class="gt">General</p>
+        <div class="group">
+            <button type="button" class="it data-link" @onclick='() => Go("settings/data")'>
+                <span class="it-left"><span class="ic"><Icon Name="database" Size="18" /></span>Backup and data</span>
+                <span class="chev">›</span>
+            </button>
+            <button type="button" class="it about-link" @onclick='() => Go("settings/about")'>
+                <span class="it-left"><span class="ic"><Icon Name="info" Size="18" /></span>About</span>
+                <span class="it-right">
+                    @if (About is { } about)
+                    {
+                        <span class="val">@about.Version</span>
+                    }
+                    <span class="chev">›</span>
+                </span>
+            </button>
+        </div>
+        @if (About is { } ab)
+        {
+            <p class="g-ver">Ensō @ab.Version</p>
+        }
+    }
+    else
+    {
     @* You, on top: your photo, name and Google account; tap it for the Account page *@
     <div class="me-head">
         <button type="button" class="profile" @onclick='() => Go("settings/account")'>
@@ -127,6 +254,7 @@
             </span>
         </button>
     </div>
+    }
 </SettingsPage>
 
 @code {
@@ -165,7 +293,27 @@
         _ = Reminders.RefreshAsync();
     }
 
-    private void OnChanged() => InvokeAsync(StateHasChanged);
+    private void OnChanged()
+    {
+        Count();
+        InvokeAsync(StateHasChanged);
+    }
+
+    // the glass look's three numbers: check-ins all time, the best streak of any habit, and the level it reached
+    private int checkIns, bestStreak;
+    private Milestone? topLevel;
+
+    protected override void OnParametersSet() => Count();
+
+    private void Count()
+    {
+        if (!Store.Glass)
+            return;
+        var habits = Store.Active.Where(h => !h.IsQuit).ToList();
+        checkIns = habits.Count == 0 ? 0 : Summaries.AllTime(habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress).Total.Done;
+        bestStreak = habits.Count == 0 ? 0 : habits.Max(Store.BestStreak);
+        topLevel = Milestones.Earned(bestStreak);
+    }
 
     public void Dispose()
     {

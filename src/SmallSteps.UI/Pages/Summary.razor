@@ -59,11 +59,28 @@ else
         <div class="quitting quit-scope g">
             @foreach (var h in quitting)
             {
-                <a class="q-row" href="@($"habit/{h.Id}")">
-                    <span class="q-name">@h.Name</span>
-                    <span class="q-best">@h.QuitYearOn(Store.Today)!.Free/@h.QuitYearOn(Store.Today)!.Total this year</span>
-                    <span class="q-n">@h.DaysFree(Store.Today)</span>
-                </a>
+                @if (Store.Glass)
+                {
+                    @* the glass look: the icon, the way to the next goal, and the days free, all in blue *@
+                    var free = h.DaysFree(Store.Today);
+                    var goal = QuitMilestones.Next(free);
+                    <a class="g-qrow" href="@($"habit/{h.Id}")">
+                        <span class="tile sm"><Icon Name="@h.Icon" Size="18" /></span>
+                        <span class="hb-mid">
+                            <span class="nm">@h.Name</span>
+                            <span class="track"><span style="width:@((QuitMilestones.Progress(free) * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></span></span>
+                        </span>
+                        <span class="r"><b>@free</b><small>of @goal @(goal == 1 ? "day" : "days")</small></span>
+                    </a>
+                }
+                else
+                {
+                    <a class="q-row" href="@($"habit/{h.Id}")">
+                        <span class="q-name">@h.Name</span>
+                        <span class="q-best">@h.QuitYearOn(Store.Today)!.Free/@h.QuitYearOn(Store.Today)!.Total this year</span>
+                        <span class="q-n">@h.DaysFree(Store.Today)</span>
+                    </a>
+                }
             }
         </div>
     }
@@ -80,7 +97,7 @@ else
     <div class="g-box g"><Heatmap Habits="Building" Days="Heatmap.DaysFor(period)" /></div>
 
     <div class="section"><span>Trend</span><span>Completion</span></div>
-    <div class="g-box g"><LineChart Points="trend" Weekly="weekly" /></div>
+    <div class="g-box g"><LineChart Points="trend" Weekly="weekly" From="@Store.Today.AddDays(-(Heatmap.DaysFor(period) - 1))" To="@Store.Today" /></div>
 
     <div class="section"><span>Where your check-ins went</span><span>Share</span></div>
     <div class="g-box g"><PieChart Items="slices" /></div>

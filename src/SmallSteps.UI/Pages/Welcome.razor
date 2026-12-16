@@ -4,10 +4,16 @@
 @inject HabitStore Store
 @inject CloudSync Sync
 @inject NavigationManager Nav
+@inject IBrowser Browser
 
 <PageTitle>Ensō</PageTitle>
 
 <div class="welcome">
+    @if (local)
+    {
+        @* back to "Continue with Google": this button, or the phone's Back *@
+        <button type="button" class="w-back" aria-label="Back to sign in" @onclick="BackToSignIn"><Icon Name="chevron-left" Size="22" Stroke="2.25" /></button>
+    }
     <div class="hero">
         <div class="mark"><Logo Size="88" /></div>
         <h1 class="hero-title">Ensō</h1>
@@ -64,8 +70,33 @@
         focusName = true;
     }
 
+    // While the name box is open, the phone's Back closes it and shows the sign-in choice again, instead of leaving the app.
+    private void BackToSignIn()
+    {
+        local = false;
+        name = null;
+        nameError = null;
+    }
+
+    private bool backTaken;
+    private DotNetObjectReference<Welcome>? selfRef;
+
+    [JSInvokable]
+    public Task OnBack() => InvokeAsync(() =>
+    {
+        BackToSignIn();
+        StateHasChanged();
+    });
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (local != backTaken)
+        {
+            backTaken = local;
+            selfRef ??= DotNetObjectReference.Create(this);
+            try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
+            catch (Exception) { /* the Back button on the page still works */ }
+        }
         if (!focusName)
             return;
         focusName = false;
@@ -121,5 +152,11 @@
         Nav.NavigateTo("");
     }
 
-    public void Dispose() => Sync.Changed -= OnSyncChanged;
+    public void Dispose()
+    {
+        Sync.Changed -= OnSyncChanged;
+        if (backTaken)
+            _ = Browser.SetBackAsync(null);
+        selfRef?.Dispose();
+    }
 }

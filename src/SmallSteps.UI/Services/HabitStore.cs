@@ -604,6 +604,34 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         return SaveAsync();
     }
 
+    /// <summary>
+    /// A slip on a day the person picks (today, yesterday or an earlier day since they began): the run starts again from
+    /// that day, and the run it ended counts toward the best run. A slip before the current run only marks the day.
+    /// </summary>
+    public Task SlipOnAsync(string id, DateOnly day)
+    {
+        var i = _habits.FindIndex(h => h.Id == id);
+        if (i < 0 || !_habits[i].IsQuit)
+            return Task.CompletedTask;
+        var h = _habits[i];
+        var start = h.QuitStart ?? h.QuitSince!.Value;
+        day = day > Today ? Today : day < start ? start : day;
+        if (h.Slips?.Contains(day) == true)
+            return Task.CompletedTask;
+        var since = h.QuitSince!.Value;
+        var current = day >= since;
+        var slips = new HashSet<DateOnly>(h.Slips ?? (IEnumerable<DateOnly>)[]) { day };
+        _habits[i] = h with
+        {
+            BestRun = current ? Math.Max(h.BestRun, day.DayNumber - since.DayNumber) : h.BestRun,
+            Starts = current ? h.Starts + 1 : h.Starts,
+            QuitSince = current ? day : since,
+            Slips = slips,
+            QuitFrom = h.QuitStart,
+        };
+        return SaveAsync();
+    }
+
     /// <summary>A habit to quit: what it cost a day, so the page can show what's saved (0 clears it).</summary>
     public Task SetCostAsync(string id, double perDay)
     {

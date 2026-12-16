@@ -70,8 +70,6 @@ html[data-skin="glass"] .week {
     padding: 6px;
     border-radius: 30px;
     background: var(--g-gl);
-    backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
-    -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.04);
     box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
 }
 
@@ -102,7 +100,10 @@ html[data-skin="glass"] .on .d { color: var(--g-sel-ink); }
 html[data-skin="glass"] .day.today:not(.on) { box-shadow: inset 0 0 0 1.5px var(--g-acc); }
 html[data-skin="glass"] .day:focus-visible .n { outline: none; }
 html[data-skin="glass"] .day:focus-visible { outline: 2px solid var(--g-acc); outline-offset: 1px; }
-html[data-skin="glass"] .future { opacity: .45; }
-html[data-skin="glass"] .future .n { color: var(--g-mut); }
+/* a day you can open sits on a soft chip; a day still to come is only faint text, plainly not a button */
+html[data-skin="glass"] .day:not(.future):not(.on):not(.today) { background: var(--g-trk); }
+html[data-skin="glass"] .future { opacity: .3; background: none; cursor: default; }
+html[data-skin="glass"] .future .n { color: var(--g-mut); font-weight: 500; }
+html[data-skin="glass"] .future .d { color: var(--g-fnt); }
 html[data-skin="glass"] .dot { margin-top: 2px; background: var(--g-acc); }
 html[data-skin="glass"] .dot.off { background: transparent; }

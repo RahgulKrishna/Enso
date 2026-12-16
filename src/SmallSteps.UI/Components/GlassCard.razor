@@ -1,8 +1,8 @@
 @inject HabitStore Store
 
-@* The glass look's habit card on Today: one visual, the name and the action. A counted habit gets the big card with
-   its own visual (water fills a glass, reps run round a gauge, servings and times fill bars); a yes/no habit gets the
-   small card. Taps do what the classic row does: the card opens the habit, the button ticks it, a long press picks. *@
+@* The glass look's habit card on Today: the name and the action, and a visual only for what's done more than once a
+   day (water fills a glass; other counts fill bars). A once-a-day habit gets the small plain card. Taps do what the
+   classic row does: the card opens the habit, the button ticks it, a long press picks. Done, the card goes darker. *@
 <div class="gc g @(Habit.IsQuit ? "quit g-quit" : Big ? "big" : "sm") @Tone @(Done && !Selecting ? "d" : "") @(Rest ? "rest" : "") @(Selected ? "sel" : "")"
      data-id="@Habit.Id" data-land="@Habit.Id"
      @oncontextmenu="LongPressAsync" @oncontextmenu:preventDefault="OnLongPress.HasDelegate">
@@ -17,24 +17,21 @@
 
     @if (Habit.IsQuit)
     {
-        <span class="g-it it"><Icon Name="@Habit.Icon" Size="23" /></span>
+        <span class="g-it it"><Icon Name="@Habit.Icon" Size="19" /></span>
         <div class="tx qtx"><div class="nm">@Habit.Name</div><div class="me">@QuitLine</div></div>
         <div class="qn"><b>@FreeDays</b><span>@(FreeDays == 1 ? "day free" : "days free")</span></div>
         <div class="qbar"><em style="width:@Pct(QuitMilestones.Progress(FreeDays))"></em></div>
     }
     else
     {
-        @if (ShowTile)
-        {
-            <span class="g-it it"><Icon Name="@Habit.Icon" Size="23" /></span>
-        }
+        <span class="g-it it"><Icon Name="@Habit.Icon" Size="19" /></span>
         @if (Big)
         {
             @switch (Style)
             {
                 case "water":
                     <div class="tank">
-                        <div class="lv" style="height:@Pct(Part)">
+                        <div class="lv" style="transform:translateY(@Pct(1 - Part))">
                             @if (Part > 0 && Part < 1)
                             {
                                 <svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q15 0 30 4T60 4T90 4T120 4V8H0Z" /></svg>
@@ -50,20 +47,6 @@
                     </div>
                     <div class="bign">@Count<span>/@Target</span><small>@Unit</small></div>
                     break;
-                case "reps":
-                    <div class="gauge">
-                        <svg width="150" height="86" aria-hidden="true">@((MarkupString)GaugeTicks)</svg>
-                        <div class="n">@Count<span>/@Target</span></div>
-                    </div>
-                    break;
-                case "fruit":
-                    <div class="frt">
-                        @for (var i = 0; i < Target; i++)
-                        {
-                            <span class="@(i < Count ? "y" : "")"><Icon Name="@Habit.Icon" Size="@(Target > 3 ? 30 : 40)" Stroke="@(i < Count ? 2.25 : 1.5)" /></span>
-                        }
-                    </div>
-                    break;
                 case "long":
                     <div class="fill"><b>@Count<span> / @Target</span></b><div class="tr"><em style="width:@Pct(Part)"></em></div></div>
                     break;
@@ -78,8 +61,12 @@
             }
         }
         <div class="tx">
-            <div class="nm @NameSize">@if (!ShowTile) { <Icon Name="@Habit.Icon" Size="16" Stroke="2" /> }@Habit.Name</div>
-            @if (Meta is { } meta)
+            <div class="nm @NameSize">@Habit.Name</div>
+            @if (Done && !Selecting)
+            {
+                <div class="me dn"><Icon Name="check" Size="13" Stroke="3" /> @DoneText</div>
+            }
+            else if (Meta is { } meta)
             {
                 <div class="me @(UpNext ? "up" : "")">@meta</div>
             }
@@ -139,7 +126,7 @@
     private double Part => Math.Clamp((double)Count / Target, 0, 1);
     private string Unit => Habit.Unit ?? "times";
 
-    /// <summary>Which visual the big card shows: by the habit's icon first, then by its count.</summary>
+    /// <summary>Which visual the big card shows: water fills a glass; other counts fill bars (one each up to 8).</summary>
     private string Style
     {
         get
@@ -147,16 +134,9 @@
             var icon = Habit.Icon;
             if (icon is "droplet" or "glass-water")
                 return "water";
-            if (icon is "dumbbell" or "activity" or "person-standing" && Target >= 9)
-                return "reps";
-            if (icon is "apple" or "carrot" or "salad" && Target <= 5)
-                return "fruit";
             return Target >= 9 ? "long" : "bars";
         }
     }
-
-    /// <summary>Gauges and full cards carry the icon beside the name instead of in a tile.</summary>
-    private bool ShowTile => !(Big && Style == "reps");
 
     /// <summary>The colour of what moves inside the card: water is always sky blue, the rest mint.</summary>
     private string Tone => !Habit.IsQuit && Style == "water" ? "v-sky" : "v-mint";
@@ -171,6 +151,9 @@
         : !string.IsNullOrWhiteSpace(Habit.Note) ? Habit.Note
         : Pages.Today.DaysText(Habit.Days);
 
+    /// <summary>"Done", or "All 8 glasses" for a count.</summary>
+    private string DoneText => Habit.IsCounted ? $"All {Target} {Unit}" : "Done";
+
     private string QuitLine =>
         Habit.CostPerDay > 0 ? $"{Store.Money.Format(Habit.Saved(Store.Today))} saved" : $"Next goal: {QuitMilestones.Next(FreeDays)} {(QuitMilestones.Next(FreeDays) == 1 ? "day" : "days")}";
 
@@ -183,22 +166,4 @@
     /// <summary>"9 PM" on the hour, else "9:30 PM".</summary>
     public static string ShortClock(TimeOnly time) =>
         time.ToString(time.Minute == 0 ? "h tt" : "h:mm tt", Inv);
-
-    /// <summary>Reps: one notch per rep round a half circle (at most 40), the done ones lit.</summary>
-    private string GaugeTicks
-    {
-        get
-        {
-            var n = Math.Min(Target, 40);
-            var lit = (int)Math.Round(Part * n);
-            var w = n > 24 ? 3 : 4.5;
-            var sb = new System.Text.StringBuilder();
-            for (var i = 0; i < n; i++)
-            {
-                var a = Math.PI + (i + .5) / n * Math.PI;
-                sb.Append(Inv, $"<line x1=\"{75 + Math.Cos(a) * 54:0.##}\" y1=\"{80 + Math.Sin(a) * 54:0.##}\" x2=\"{75 + Math.Cos(a) * 68:0.##}\" y2=\"{80 + Math.Sin(a) * 68:0.##}\" class=\"{(i < lit ? "on" : "")}\" stroke-width=\"{w:0.#}\" stroke-linecap=\"round\"/>");
-            }
-            return sb.ToString();
-        }
-    }
 }

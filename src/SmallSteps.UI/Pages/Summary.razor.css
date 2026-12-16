@@ -395,3 +395,49 @@ html[data-skin="glass"] .wk { display: grid; height: auto; min-height: 130px; pa
 html[data-skin="glass"] .wk b { background: var(--g-acc); border-radius: 6px; max-width: 24px; }
 html[data-skin="glass"] .wk .low b { background: var(--g-t-lo); opacity: .8; }
 html[data-skin="glass"] .mrow .track span { background: var(--g-acc); }
+
+/* quitting, in blue: the icon, the way to the next goal, the days free */
+html[data-skin="glass"] .quitting {
+    background: color-mix(in srgb, var(--g-quit) 12%, var(--g-gl));
+    box-shadow: var(--g-rimsh), inset 0 0 0 1px color-mix(in srgb, var(--g-quit) 30%, transparent), var(--g-gldrop);
+}
+
+.g-qrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    color: var(--g-ink);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.g-qrow + .g-qrow { border-top: 1px solid var(--g-edge); }
+.g-qrow .tile { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--g-quit) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-quit) 26%, transparent); color: var(--g-quit); }
+.g-qrow .hb-mid { flex: 1; min-width: 0; }
+.g-qrow .nm { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-qrow .track { display: block; height: 6px; border-radius: 3px; background: var(--g-trk); margin-top: 7px; overflow: hidden; }
+html[data-skin="glass"] .g-qrow .track span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--g-quit), var(--g-quit2)); }
+.g-qrow .r { flex: none; min-width: 58px; text-align: right; }
+.g-qrow .r b { display: block; font-size: 22px; font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--g-quit); }
+.g-qrow .r small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--g-mut); }
+
+/* by month: a bar each, in green */
+html[data-skin="glass"] .mrow { padding: 6px 0; font-size: 13.5px; font-weight: 600; }
+html[data-skin="glass"] .mrow span:first-child { color: var(--g-mut); }
+html[data-skin="glass"] .mrow span:last-child { color: var(--g-ink); }
+html[data-skin="glass"] .mrow .track { height: 10px; border-radius: 5px; }
+html[data-skin="glass"] .mrow .track span { border-radius: 5px; background: linear-gradient(90deg, var(--g-acc), var(--g-acc2)); }
+
+/* all time: a quiet line under everything, as in the design, not a grey box */
+html[data-skin="glass"] .alltime {
+    margin-top: 26px;
+    padding: 0 18px;
+    background: none;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--g-mut);
+}
+
+html[data-skin="glass"] .alltime b { color: var(--g-ink); font-size: 15px; font-weight: 700; margin-bottom: 2px; }
