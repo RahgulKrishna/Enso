@@ -103,9 +103,13 @@ else if (step == Step.Details && Quitting)
                     </label>
                 </div>
                 <span class="help">@SinceHelp</span>
-                <div class="next-row">
-                    <button type="button" class="next-step" @onclick="() => { askSince = false; sinceSet = true; }">Next</button>
-                </div>
+                @if (!Store.Glass)
+                {
+                    @* the glass look has one Next, at the bottom *@
+                    <div class="next-row">
+                        <button type="button" class="next-step" @onclick="() => { askSince = false; sinceSet = true; }">Next</button>
+                    </div>
+                }
             </section>
         }
 
@@ -242,7 +246,7 @@ else if (step == Step.Details)
                     }
                     break;
             }
-            @if (!AllSet)
+            @if (!AllSet && !Store.Glass)
             {
                 <div class="next-row">
                     <button type="button" class="next-step" @onclick="ConfirmStep">Next</button>

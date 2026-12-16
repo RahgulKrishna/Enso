@@ -1,5 +1,5 @@
 @* Completion over time. Monochrome: one line, a soft area under it, gridlines at 0/50/100%. *@
-@inject HabitStore Store
+@inject IServiceProvider Services
 @if (Points.Count == 0)
 {
     <p class="chart-empty">Check in for a few days to see a trend.</p>
@@ -21,7 +21,7 @@ else
                 <path class="area" d="@AreaPath" />
                 <path class="line" d="@LinePath" vector-effect="non-scaling-stroke" />
             }
-            @if (Store.Glass && Points.Count is > 1 and <= 40)
+            @if (Glass && Points.Count is > 1 and <= 40)
             {
                 @* the glass look: a small dot on each point *@
                 @for (var i = 0; i < Points.Count - 1; i++)
@@ -71,7 +71,10 @@ else
     [Parameter] public DateOnly? From { get; set; }
     [Parameter] public DateOnly? To { get; set; }
 
-    private bool ByDate => Store.Glass && From is { } f && To is { } t && t > f;
+    /// <summary>The glass look; a chart drawn on its own (no store, as in a test) stays classic.</summary>
+    private bool Glass => Services.GetService(typeof(HabitStore)) is HabitStore { Glass: true };
+
+    private bool ByDate => Glass && From is { } f && To is { } t && t > f;
 
     /// <summary>Longer than a month: months along the bottom instead of two dates.</summary>
     private bool Months => ByDate && To!.Value.DayNumber - From!.Value.DayNumber > 31;
