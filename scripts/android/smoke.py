@@ -293,9 +293,20 @@ if found in ("Use without an account", "Continue with Google"):
         # the app opened again later should skip the welcome
         adb("shell", "am", "force-stop", PKG)
         time.sleep(2)
-        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        launched = adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
-        step("Opened again skips the welcome", found == "Today", xml)
+        note = ""
+        if found is None:
+            # the emulator sometimes stays on its home screen after the launch; say what was in front, then try once more
+            # (an app that crashes on start fails the second try too, so this hides nothing)
+            front = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines()
+                     if "ResumedActivity" in line]
+            running = adb("shell", "pidof", PKG).strip() or "not running"
+            note = (f"First launch didn't show the app. Monkey said: {launched.strip()[-200:]}. "
+                    f"In front: {' / '.join(front)[:300]}. Process: {running}. Launched again.")
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
+        step("Opened again skips the welcome", found == "Today", xml, note)
 
         # Settings → Appearance: Light, then Dark, then back to Settings
         tap("You$", xml)
