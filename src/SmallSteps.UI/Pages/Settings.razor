@@ -6,6 +6,7 @@
 @inject Reminders Reminders
 @inject IServiceProvider Services
 @inject TimeProvider Time
+@inject IBrowser Browser
 
 <PageTitle>@(Store.Glass ? "You" : "Settings") · Ensō</PageTitle>
 
@@ -52,7 +53,7 @@
                 <span class="it-left"><span class="ic"><Icon Name="palette" Size="18" /></span>Appearance</span>
                 <span class="it-right"><span class="val">@AppearanceSettings.Name(Store.Theme)</span><span class="chev">›</span></span>
             </button>
-            <button type="button" class="it habits-as" @onclick='() => Store.SetHabitsAsAsync(Store.HabitsAs == "list" ? "grid" : "list")'>
+            <button type="button" class="it habits-as" aria-haspopup="dialog" @onclick="() => habitsAsOpen = true">
                 <span class="it-left"><span class="ic"><Icon Name="@(Store.HabitsAs == "list" ? "list" : "layout-grid")" Size="18" /></span>Habits as</span>
                 <span class="it-right"><span class="val">@(Store.HabitsAs == "list" ? "List" : "Grid")</span><span class="chev">›</span></span>
             </button>
@@ -134,6 +135,23 @@
         @if (About is { } ab)
         {
             <p class="g-ver">Ensō @ab.Version</p>
+        }
+        @if (habitsAsOpen)
+        {
+            @* how Today shows the habits: a choice from the bottom, as Android asks *@
+            <div class="g-sheet-bg" @onclick="() => habitsAsOpen = false"></div>
+            <div class="g-sheet habits-as-sheet" role="dialog" aria-label="Show habits as">
+                <span class="g-grab"></span>
+                <h2>Show habits as</h2>
+                <div class="g-opts" role="radiogroup">
+                    <button type="button" role="radio" class="@(Store.HabitsAs == "list" ? "" : "on")" aria-checked="@(Store.HabitsAs == "list" ? "false" : "true")" @onclick='() => HabitsAsAsync("grid")'>
+                        <Icon Name="layout-grid" Size="20" /><span>Grid<small>Cards in two columns</small></span><Icon Name="check" Size="18" Stroke="2.5" Class="ok" />
+                    </button>
+                    <button type="button" role="radio" class="@(Store.HabitsAs == "list" ? "on" : "")" aria-checked="@(Store.HabitsAs == "list" ? "true" : "false")" @onclick='() => HabitsAsAsync("list")'>
+                        <Icon Name="list" Size="20" /><span>List<small>One habit per row</small></span><Icon Name="check" Size="18" Stroke="2.5" Class="ok" />
+                    </button>
+                </div>
+            </div>
         }
     }
     else
@@ -315,8 +333,38 @@
         topLevel = Milestones.Earned(bestStreak);
     }
 
+    // "Habits as": the sheet, and the phone's Back closes it first
+    private bool habitsAsOpen, backTaken;
+    private DotNetObjectReference<Settings>? selfRef;
+
+    private async Task HabitsAsAsync(string how)
+    {
+        habitsAsOpen = false;
+        await Store.SetHabitsAsAsync(how);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (habitsAsOpen == backTaken)
+            return;
+        backTaken = habitsAsOpen;
+        selfRef ??= DotNetObjectReference.Create(this);
+        try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
+        catch (Exception) { /* a tap outside still closes it */ }
+    }
+
+    [JSInvokable]
+    public Task OnBack() => InvokeAsync(() =>
+    {
+        habitsAsOpen = false;
+        StateHasChanged();
+    });
+
     public void Dispose()
     {
+        if (backTaken)
+            _ = Browser.SetBackAsync(null);
+        selfRef?.Dispose();
         Store.Changed -= OnChanged;
         Sync.Changed -= OnChanged;
         Reminders.Changed -= OnChanged;

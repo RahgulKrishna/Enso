@@ -45,9 +45,10 @@ else
     </div>
 
     <div class="stats">
-        <div class="g"><div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
-        <div class="g"><div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
-        <div class="g"><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
+        @* the glass look puts a small icon on each, so the three read at a glance *@
+        <div class="g">@if (Store.Glass) { <span class="g-sic"><Icon Name="circle-check" Size="16" Stroke="2.25" /></span> }<div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
+        <div class="g">@if (Store.Glass) { <span class="g-sic"><Icon Name="star" Size="16" Stroke="2.25" /></span> }<div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
+        <div class="g">@if (Store.Glass) { <span class="g-sic a"><Icon Name="flame" Size="16" Stroke="2.25" /></span> }<div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
     </div>
 
     }
@@ -115,7 +116,7 @@ else
             }
             @if (report.HardestDay is { } h)
             {
-                <div class="ins"><span class="ik">Hardest day</span><span class="iv">@Culture.DateTimeFormat.GetDayName(h.Day) · @h.Tally.Percent%</span></div>
+                <div class="ins"><span class="ik">Hardest day</span><span class="iv">@if (Store.Glass) { <span class="tile sm g-cal-ic"><Icon Name="calendar" Size="16" /><b>@Culture.DateTimeFormat.GetAbbreviatedDayName(h.Day)[..1]</b></span> }@Culture.DateTimeFormat.GetDayName(h.Day) · @h.Tally.Percent%</span></div>
             }
         </div>
     }

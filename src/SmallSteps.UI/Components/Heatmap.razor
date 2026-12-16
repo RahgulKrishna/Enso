@@ -43,7 +43,43 @@
             var start = Days == 7 ? from : from.AddDays(-(((int)from.DayOfWeek - (int)Store.WeekStart + 7) % 7));
             var weeks = (Store.Today.DayNumber - start.DayNumber) / 7 + 1;
             var small = Days > 30;
-            @if (!small)
+            @if (small)
+            {
+                @* 3 months: one small calendar per month, side by side, so each month reads on its own *@
+                var first = new DateOnly(from.Year, from.Month, 1);
+                <div class="g-m3">
+                    @for (var month = first; month <= Store.Today; month = month.AddMonths(1))
+                    {
+                        <div>
+                            <b>@Culture.DateTimeFormat.GetMonthName(month.Month)</b>
+                            <div class="g-mcal">
+                                @for (var i = 0; i < Lead(month); i++)
+                                {
+                                    <i class="pad"></i>
+                                }
+                                @for (var d = 1; d <= DateTime.DaysInMonth(month.Year, month.Month); d++)
+                                {
+                                    var day = new DateOnly(month.Year, month.Month, d);
+                                    if (day > Store.Today)
+                                    {
+                                        <i class="fu"></i>
+                                    }
+                                    else if (day < from)
+                                    {
+                                        <i class="out"></i>
+                                    }
+                                    else
+                                    {
+                                        var r = PartOn(day);
+                                        <i class="rg @(r >= 1 ? "p" : r <= 0 ? "z" : "") @(day == Store.Today ? "td" : "")" title="@CellTitle(day)">@((MarkupString)RingSvg(r, 4.5))</i>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
             {
                 <div class="g-hdays" aria-hidden="true">
                     @for (var i = 0; i < 7; i++)
@@ -51,38 +87,25 @@
                         <span>@Culture.DateTimeFormat.GetAbbreviatedDayName(start.AddDays(i).DayOfWeek)[0]</span>
                     }
                 </div>
-            }
-            @if (small)
-            {
-                @* 3 months: the month's name over the week it starts in *@
-                <div class="g-mlab" aria-hidden="true" style="grid-template-columns:repeat(@weeks,1fr)">
-                    @foreach (var (col, month) in MonthMarks(start, weeks, from))
+                <div class="g-cal">
+                    @for (var j = 0; j < (Days == 7 ? 7 : weeks * 7); j++)
                     {
-                        <span style="grid-column:@col">@Culture.DateTimeFormat.GetAbbreviatedMonthName(month)[..3]</span>
+                        var day = start.AddDays(j);
+                        if (day < from || day > Store.Today)
+                        {
+                            <i class="pad"></i>
+                        }
+                        else
+                        {
+                            var r = PartOn(day);
+                            <i class="rg @(r >= 1 ? "p" : r <= 0 ? "z" : "") @(day == Store.Today ? "td" : "")" title="@CellTitle(day)">
+                                @((MarkupString)RingSvg(r, 3))
+                                <b>@day.Day</b>
+                            </i>
+                        }
                     }
                 </div>
             }
-            <div class="g-cal @(small ? "h90" : "")" style="@(small ? $"grid-template-columns:repeat({weeks},1fr)" : "")">
-                @for (var j = 0; j < (Days == 7 ? 7 : weeks * 7); j++)
-                {
-                    var day = start.AddDays(j);
-                    if (day < from || day > Store.Today)
-                    {
-                        <i class="pad"></i>
-                    }
-                    else
-                    {
-                        var r = PartOn(day);
-                        <i class="rg @(r >= 1 ? "p" : r <= 0 ? "z" : "") @(day == Store.Today ? "td" : "")" title="@CellTitle(day)">
-                            @((MarkupString)RingSvg(r, small ? 4.5 : 3))
-                            @if (!small)
-                            {
-                                <b>@day.Day</b>
-                            }
-                        </i>
-                    }
-                }
-            </div>
         }
         <div class="g-leg" aria-hidden="true">
             <span><i class="rg z">@((MarkupString)RingSvg(0, 4.5))</i>None</span>
@@ -260,18 +283,4 @@ else
     private string AriaText =>
         $"Last {Days} days: a check-in on {active} days. Darker squares are days when more got done.";
 
-    /// <summary>3 months: the column (week) where each month starts, and the first month when it starts earlier.</summary>
-    private List<(int Col, int Month)> MonthMarks(DateOnly start, int weeks, DateOnly from)
-    {
-        var marks = new List<(int Col, int Month)>();
-        for (var w = 0; w < weeks; w++)
-        {
-            var first = Enumerable.Range(0, 7).Select(k => start.AddDays(w * 7 + k)).FirstOrDefault(x => x.Day == 1 && x >= from && x <= Store.Today);
-            if (first != default)
-                marks.Add((w + 1, first.Month));
-        }
-        if (marks.Count == 0 || marks[0].Col > 2)
-            marks.Insert(0, (1, from.Month)); // the month the period opens in, unless the next one starts right away
-        return marks;
-    }
 }

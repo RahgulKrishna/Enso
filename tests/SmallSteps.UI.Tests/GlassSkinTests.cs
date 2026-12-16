@@ -131,6 +131,47 @@ public class GlassAddHabitTests : AppTestContext
         Assert.True(habit.IsQuit);
         Assert.Equal(habit.Id, Store.Landing);
     }
+
+    [Fact]
+    public void Quitting_asks_what_it_cost_a_day_and_keeps_it()
+    {
+        var cut = Render<AddHabit>();
+        cut.FindAll(".seg.kind button")[1].Click();
+        cut.Find("#habit-name").Input("Sugar");
+        cut.Find("form").Submit();
+        cut.Find(".foot .add-btn").Click(); // stopped today
+
+        cut.Find("#quit-cost").Input("120");
+        Assert.Contains("saving", cut.Find(".sentence").TextContent);
+        cut.Find(".foot .add-btn").Click(); // Start quitting
+
+        Assert.Equal(120d, Assert.Single(Store.Active).CostPerDay);
+    }
+
+    [Fact]
+    public void The_time_opens_in_the_middle_AM_PM_first()
+    {
+        var cut = Named("Cricket");
+        cut.Find(".foot .add-btn").Click(); // count
+        cut.Find(".foot .add-btn").Click(); // days, then the time
+
+        cut.Find("button.time-field").Click();
+
+        Assert.Empty(cut.FindAll(".tw-sheet"));
+        Assert.Equal(["AM or PM", "Hour", "Minute"], cut.FindAll(".tw-pop .wheel").Select(w => w.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void A_reminder_comes_first_and_is_chosen()
+    {
+        var cut = Named("Cricket");
+        for (var i = 0; i < 3; i++)
+            cut.Find(".foot .add-btn").Click();
+
+        var choices = cut.FindAll("[aria-label=Reminder] button");
+        Assert.Equal("No reminder", choices[^1].TextContent.Trim());
+        Assert.NotEqual("No reminder", choices.Single(b => b.GetAttribute("aria-checked") == "true").TextContent.Trim());
+    }
 }
 
 /// <summary>A habit to quit in the glass look: "I slipped" asks when, as in the design; the count starts again from that day.</summary>
@@ -206,12 +247,41 @@ public class GlassYouTests : AppTestContext
     }
 
     [Fact]
+    public void Erase_asks_from_the_bottom_with_a_red_button()
+    {
+        var cut = Render<DataSettings>();
+
+        cut.Find("button.it.danger").Click();
+        Assert.Contains("btn-danger", cut.Find(".g-sheet.g-erase .confirm-yes").ClassName);
+        Assert.NotEmpty(Store.Active); // nothing erased yet
+
+        cut.Find(".g-erase .confirm-yes").Click();
+        Assert.Empty(Store.Active);
+    }
+
+    [Fact]
+    public void Badges_show_where_each_habit_stands()
+    {
+        var cut = Render<Badges>();
+
+        Assert.Equal("Badges and levels", cut.Find("h1").TextContent);
+        Assert.Equal(Store.Active.Count(h => !h.IsQuit), cut.FindAll(".g-mine .hb").Count);
+        Assert.Equal("Plum blossom · The first steps", cut.FindAll(".rank-sub")[0].TextContent);
+    }
+
+    [Fact]
     public void Habits_as_switches_between_grid_and_list()
     {
         var cut = Render<Settings>();
 
         cut.Find(".habits-as").Click();
+        Assert.Equal("grid", Store.HabitsAs); // it asks first, from the bottom
+        Assert.Equal("true", cut.Find(".habits-as-sheet button.on").GetAttribute("aria-checked"));
+
+        cut.FindAll(".habits-as-sheet button").Single(b => b.TextContent.Contains("List")).Click();
+
         Assert.Equal("list", Store.HabitsAs);
+        Assert.Empty(cut.FindAll(".habits-as-sheet"));
         Assert.Equal("List", cut.Find(".habits-as .val").TextContent);
     }
 }

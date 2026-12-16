@@ -139,10 +139,12 @@ html[data-skin="glass"] .gfab {
 
 /* scrolled down: + slips away and the bar narrows to the middle; back at the top, + returns */
 .gtabs { justify-content: center; }
-.gbar { transition: max-width .45s cubic-bezier(.3, .8, .3, 1); max-width: 100%; }
-.gfab { transition: width .45s cubic-bezier(.3, .8, .3, 1), margin .45s cubic-bezier(.3, .8, .3, 1), opacity .25s, transform .45s cubic-bezier(.3, .8, .3, 1); }
-html.g-scrolled .gbar { max-width: 260px; }
-html.g-scrolled .gfab { width: 0; margin-left: -10px; opacity: 0; transform: scale(.3); pointer-events: none; }
+/* scrolled down: + fades away and the bar slides to the middle. Only transform and opacity move, so the phone's
+   GPU does it without laying the page out again on every frame */
+.gbar { transition: transform .45s cubic-bezier(.3, .8, .3, 1); will-change: transform; }
+.gfab { transition: opacity .25s, transform .45s cubic-bezier(.3, .8, .3, 1); will-change: transform, opacity; }
+html.g-scrolled .gbar { transform: translateX(37px); }
+html.g-scrolled .gfab { opacity: 0; transform: scale(.4); pointer-events: none; }
 
 /* dark: a firmer edge and shadow, so the bar never melts into the page */
 html[data-skin="glass"] .gbar,

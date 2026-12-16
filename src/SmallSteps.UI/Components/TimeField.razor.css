@@ -135,3 +135,44 @@ html[data-skin="glass"] .tw-sheet {
 }
 html[data-skin="glass"] .tw-band { background: color-mix(in srgb, var(--g-acc) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 40%, transparent); }
 html[data-skin="glass"] .tw-set { color: var(--g-acc); }
+
+/* the glass look: a glass card in the middle of the screen; AM/PM, hour, minute; Cancel and Set at the bottom */
+.tw-pop {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    z-index: 951;
+    width: min(340px, calc(100vw - 40px));
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    padding: 20px 18px 18px;
+    border-radius: 32px;
+    background: var(--g-frost);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: var(--g-rimsh), 0 24px 60px -20px rgba(0, 0, 0, .55);
+    color: var(--g-ink);
+    animation: tw-pop .26s cubic-bezier(.2, .9, .3, 1.15);
+}
+
+.tw-pop .tw-title { display: block; margin-bottom: 10px; text-align: center; font-size: 17px; font-weight: 700; }
+.tw-pop .tw-colon { color: var(--g-ink); }
+.tw-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+
+.tw-pop .tw-cancel,
+.tw-pop .tw-set {
+    height: 48px;
+    padding: 0;
+    border-radius: 24px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+html[data-skin="glass"] .tw-pop .tw-cancel { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-ink); }
+html[data-skin="glass"] .tw-pop .tw-set { background: var(--g-acc); color: var(--g-on); }
+
+@keyframes tw-pop {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(.92); }
+}

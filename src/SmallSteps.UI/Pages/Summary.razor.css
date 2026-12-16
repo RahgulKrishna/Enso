@@ -441,3 +441,11 @@ html[data-skin="glass"] .alltime {
 }
 
 html[data-skin="glass"] .alltime b { color: var(--g-ink); font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+
+/* the three numbers on top: a small icon each */
+.g-sic { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 10px; background: var(--g-it-bg); box-shadow: var(--g-it-edge); color: var(--g-ico); }
+.g-sic.a { color: var(--g-acc); }
+
+/* hardest day: a little calendar page with the day's first letter */
+.g-cal-ic { position: relative; }
+.g-cal-ic b { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 8.5px; font-weight: 800; line-height: 1; }

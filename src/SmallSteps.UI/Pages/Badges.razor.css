@@ -108,3 +108,13 @@ html[data-skin="glass"] .list {
     border-radius: 26px;
     padding: 4px 16px;
 }
+
+/* the glass look: a one-line intro, then each habit with the level it's climbing towards */
+.g-intro { margin: 6px 4px 0; font-size: 14.5px; line-height: 1.5; color: var(--g-mut); }
+.g-mine { border-radius: 26px; background: var(--g-gl); box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop); padding: 4px 14px; }
+.g-mine .hb { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--g-edge); color: var(--g-ink); text-decoration: none; }
+.g-mine .hb:last-child { border-bottom: none; }
+.g-mine .tile { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--g-it-bg); box-shadow: var(--g-it-edge); color: var(--g-ico); }
+.g-mine .m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.g-mine .m b { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-mine .m small { font-size: 12.5px; font-weight: 500; color: var(--g-mut); }

@@ -333,7 +333,7 @@ html[data-skin="glass"] .ring { width: 36px; height: 36px; }
 html[data-skin="glass"] .ring .track { stroke: var(--g-trk); }
 html[data-skin="glass"] .ring .fill { stroke: var(--g-v); }
 
-/* done: the row goes darker and quiet, a solid green tick says it at a glance */
+/* done: the row goes a shade darker and quiet; an outline tick in the card-visual mint says it at a glance */
 html[data-skin="glass"] .row.done { background: var(--g-done-bg); }
 html[data-skin="glass"] .done .tile { background: var(--g-trk); box-shadow: none; color: var(--g-mut); }
 html[data-skin="glass"] .done .name { color: var(--g-mut); }
@@ -341,11 +341,12 @@ html[data-skin="glass"] .done .main { opacity: 1; filter: none; }
 html[data-skin="glass"] .done .hint { color: var(--g-fnt); }
 
 html[data-skin="glass"] .done .circle {
-    background: var(--g-acc);
-    border-color: var(--g-acc);
-    color: var(--g-on);
+    background: transparent;
+    border: 2px solid var(--g-v);
+    color: var(--g-v);
 }
 
-html[data-skin="glass"] .done .ring { background: var(--g-acc); color: var(--g-on); border-radius: 50%; }
-html[data-skin="glass"] .done .ring .track, html[data-skin="glass"] .done .ring .fill { stroke: var(--g-acc); }
+html[data-skin="glass"] .done .ring { background: transparent; color: var(--g-v); border-radius: 50%; }
+html[data-skin="glass"] .done .ring .track { stroke: transparent; }
+html[data-skin="glass"] .done .ring .fill { stroke: var(--g-v); }
 html[data-skin="glass"] .partial .tile { box-shadow: var(--g-it-edge); }

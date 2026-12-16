@@ -98,11 +98,6 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px var(--g-edge);
 }
 
-.mk.y {
-    background: var(--c-acc);
-    color: var(--g-on);
-    box-shadow: 0 4px 12px -4px var(--c-acc), inset 0 1px 0 rgba(255, 255, 255, .45);
-}
 
 /* picking several */
 .selmk {
@@ -122,13 +117,14 @@
 .gc.sel { box-shadow: inset 0 0 0 2.5px var(--g-acc), var(--g-gldrop) !important; }
 .gc.sel .selmk { background: var(--g-acc); color: var(--g-on); box-shadow: none; }
 
-/* done: the card goes darker and its colours go grey, the name steps back, and a solid green tick and "Done" say it
-   at a glance; nothing else on Today looks like that */
-html[data-skin="glass"] .gc.d { background: var(--g-done-bg); box-shadow: var(--g-gldrop); }
+/* done: the card keeps its glass shape and rim but steps back (a shade darker, colours quiet), and an outline tick
+   in the card-visual mint says it at a glance, with "Done" under the name */
+html[data-skin="glass"] .gc.d { background: linear-gradient(var(--g-done-bg), var(--g-done-bg)), var(--g-gl); }
 .gc.d { --c-acc: var(--g-fnt); --c-acc2: var(--g-trk); }
 .gc.d > .it, .gc.d > .tank, .gc.d > .bign, .gc.d > .lvl, .gc.d > .fill { opacity: var(--g-done-op); transition: opacity .3s; }
 .gc.d .nm { color: var(--g-mut); }
-.gc.d .mk.y { background: var(--g-acc); color: var(--g-on); box-shadow: 0 4px 12px -4px var(--g-acc); }
+.gc.d .me.dn { color: var(--g-v); }
+.gc.d .mk.y, .mk.y { background: transparent; color: var(--g-v); box-shadow: inset 0 0 0 2px var(--g-v); }
 .gc.rest > *:not(.mk):not(.selmk):not(.hit) { opacity: .7; }
 
 /* water: the glass fills one mark per glass */

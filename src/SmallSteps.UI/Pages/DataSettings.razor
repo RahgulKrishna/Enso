@@ -4,6 +4,7 @@
 @implements IDisposable
 @inject HabitStore Store
 @inject CloudSync Sync
+@inject IBrowser Browser
 
 <PageTitle>Backup and data · Ensō</PageTitle>
 
@@ -41,7 +42,21 @@
         </button>
     </div>
 
-    @if (confirm != Confirm.None)
+    @if (confirm != Confirm.None && Store.Glass)
+    {
+        @* the glass look: the question rises from the bottom, and the button that erases is red *@
+        <div class="g-sheet-bg" @onclick="() => confirm = Confirm.None"></div>
+        <div class="g-sheet g-erase" role="alertdialog" aria-label="Erase everything?">
+            <span class="g-grab"></span>
+            <h2>Erase everything?</h2>
+            <p class="g-d">@(Sync.User is not null ? "Every habit and check-in goes, here and in your Google account." : "Every habit and check-in on this device goes.") This can't be undone.</p>
+            <div class="g-row2">
+                <button type="button" class="btn btn-soft" @onclick="() => confirm = Confirm.None">Cancel</button>
+                <button type="button" class="btn btn-danger confirm-yes" @onclick="RunConfirmedAsync">Erase everything</button>
+            </div>
+        </div>
+    }
+    else if (confirm != Confirm.None)
     {
         <div class="confirm" role="alertdialog" aria-label="Confirm">
             <p>@ConfirmText</p>
@@ -93,8 +108,33 @@
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 
+    // while the glass sheet is open, the phone's Back closes it first
+    private bool backTaken;
+    private DotNetObjectReference<DataSettings>? selfRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var open = confirm != Confirm.None && Store.Glass;
+        if (open == backTaken)
+            return;
+        backTaken = open;
+        selfRef ??= DotNetObjectReference.Create(this);
+        try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
+        catch (Exception) { /* Cancel still closes it */ }
+    }
+
+    [JSInvokable]
+    public Task OnBack() => InvokeAsync(() =>
+    {
+        confirm = Confirm.None;
+        StateHasChanged();
+    });
+
     public void Dispose()
     {
+        if (backTaken)
+            _ = Browser.SetBackAsync(null);
+        selfRef?.Dispose();
         Store.Changed -= OnChanged;
         Sync.Changed -= OnChanged;
     }

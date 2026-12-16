@@ -129,11 +129,12 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     private Milestone? BadgeOf(string habitId) => Get(habitId) is { } h ? BadgeOf(h) : null;
 
-    /// <summary>"Good morning", "Good afternoon" or "Good evening", with the user's name when known.</summary>
+    /// <summary>"Good morning", "Good afternoon", "Good evening" or "Good night", with the user's name when known.</summary>
     public string Greeting => string.IsNullOrWhiteSpace(Name) ? GreetingPart : $"{GreetingPart}, {Name}";
 
-    /// <summary>"Good evening" alone, so Today can show the name after it in the accent colour.</summary>
-    public string GreetingPart => Hour switch { < 5 => "Good evening", < 12 => "Good morning", < 17 => "Good afternoon", _ => "Good evening" };
+    /// <summary>"Good evening" alone, so Today can show the name after it in the accent colour. From 9 at night until
+    /// 5 in the morning it's "Good night".</summary>
+    public string GreetingPart => Hour switch { < 5 => "Good night", < 12 => "Good morning", < 17 => "Good afternoon", < 21 => "Good evening", _ => "Good night" };
 
     // ---------- loading ----------
 

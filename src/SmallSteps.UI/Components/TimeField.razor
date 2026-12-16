@@ -1,5 +1,7 @@
 @* A time to pick ("9:00 AM ›"). A tap opens a sheet with three wheels, hours, minutes and AM/PM, as on iPhone and in
-   Xiaomi's Clock app; Set keeps the new time, Cancel or a tap outside keeps the old one. *@
+   Xiaomi's Clock app; Set keeps the new time, Cancel or a tap outside keeps the old one. In the glass look it opens as
+   a glass card in the middle of the screen, AM/PM first, then hour and minute, as the Redmi's alarm clock asks. *@
+@inject IServiceProvider Services
 
 <button type="button" class="time-field @Class" aria-label="@($"{Label}: {Text(Value)}")" @onclick="Open">
     @if (ShowLabel)
@@ -10,7 +12,25 @@
     <Icon Name="chevron-right" Size="16" Class="tf-more" />
 </button>
 
-@if (open)
+@if (open && Glass)
+{
+    <div class="tw-backdrop" @onclick="Cancel"></div>
+    <div class="tw-pop" role="dialog" aria-label="@Title">
+        <span class="tw-title">@Title</span>
+        <div class="tw-wheels">
+            <span class="tw-band"></span>
+            <Wheel Items="Halves" @bind-Index="half" Label="AM or PM" />
+            <Wheel Items="Hours" @bind-Index="hour" Label="Hour" />
+            <span class="tw-colon">:</span>
+            <Wheel Items="Minutes" @bind-Index="minute" Label="Minute" />
+        </div>
+        <div class="tw-btns">
+            <button type="button" class="tw-cancel" @onclick="Cancel">Cancel</button>
+            <button type="button" class="tw-set" @onclick="SetAsync">Set</button>
+        </div>
+    </div>
+}
+else if (open)
 {
     <div class="tw-backdrop" @onclick="Cancel"></div>
     <div class="tw-sheet" role="dialog" aria-label="@Title">
@@ -49,6 +69,9 @@
     private static readonly string[] Halves = ["AM", "PM"];
 
     private bool open;
+
+    /// <summary>The glass look; a field drawn on its own (no store, as in a test) stays classic.</summary>
+    private bool Glass => Services.GetService(typeof(HabitStore)) is HabitStore { Glass: true };
     private int hour, minute, half;
 
     /// <summary>"9:00 AM", "12:30 PM".</summary>

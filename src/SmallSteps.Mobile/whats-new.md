@@ -1,6 +1,6 @@
-- Glass: done habits turn darker with a green tick, and short notes now appear at the bottom
-- Glass: smoother scrolling and quicker taps; the add button hides while you scroll
-- Glass: Progress shows month names on 3 months and 1 year, and habits you're quitting in blue
-- Glass: "I slipped" asks when it happened: today, yesterday or another day
-- Glass: the You page has your profile, three totals and grouped settings; Light mode is a deeper green
-- Back on the name screen returns to sign in
+- Glass: done habits get an outline tick and keep their glass shape; smoother scrolling
+- Glass: a new habit glows where it lands; "Good night" after 9 PM
+- Glass: Progress has icons, clearer pie colours and 3 months shown month by month
+- Glass: quitting asks what it cost a day; Breathe guides in, hold and out
+- Glass: the time opens as a card (AM/PM first); sheets close when dragged down
+- Glass: Badges shows each habit's level; Habits as and Erase ask from the bottom

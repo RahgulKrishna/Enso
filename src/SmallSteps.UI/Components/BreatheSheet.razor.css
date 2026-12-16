@@ -23,16 +23,17 @@
     grid-area: 1 / 1;
 }
 
-/* the minute: a thin ring that fills once in 60 s */
-.b-minute {
+/* one breath is 15 s: in 4 s (0-26.7%), hold 4 s (to 53.3%), out 7 s (to 100%). The ring fills as you breathe in,
+   stays full while you hold, and empties as you breathe out; the ensō and its glow grow and settle with it. */
+.b-phase {
     width: 280px;
     height: 280px;
     transform: rotate(-90deg);
 }
 
-.b-minute circle {
+.b-phase circle {
     fill: none;
-    stroke-width: 3;
+    stroke-width: 4;
 }
 
 .b-track { stroke: var(--line); }
@@ -42,109 +43,60 @@
     stroke-linecap: round;
     stroke-dasharray: 842;
     stroke-dashoffset: 842;
-    animation: minute 60s linear forwards;
+    animation: b-ring 15s infinite;
 }
 
-@keyframes minute { to { stroke-dashoffset: 0; } }
+@keyframes b-ring {
+    0% { stroke-dashoffset: 842; animation-timing-function: ease-out; }
+    26.67% { stroke-dashoffset: 0; }
+    53.33% { stroke-dashoffset: 0; animation-timing-function: ease-in-out; }
+    100% { stroke-dashoffset: 842; }
+}
 
-/* a soft glow that fills in and out with the breath */
 .b-glow {
-    width: 200px;
-    height: 200px;
+    width: 220px;
+    height: 220px;
     border-radius: 50%;
     background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 70%);
-    animation: glow 10s ease-in-out infinite;
+    animation: b-glow 15s infinite;
+    will-change: transform, opacity;
 }
 
-@keyframes glow {
-    0% { transform: scale(.55); opacity: .35; }
-    40% { transform: scale(1.2); opacity: 1; }
-    100% { transform: scale(.55); opacity: .35; }
+@keyframes b-glow {
+    0% { transform: scale(.55); opacity: .3; animation-timing-function: ease-out; }
+    26.67% { transform: scale(1.15); opacity: 1; }
+    53.33% { transform: scale(1.15); opacity: 1; animation-timing-function: ease-in-out; }
+    100% { transform: scale(.55); opacity: .3; }
 }
 
-/* ripples going out while breathing in */
-.b-ripple {
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    opacity: 0;
-    animation: ripple 10s ease-out infinite;
-}
-
-.b-ripple.r2 { animation-delay: 1.2s; }
-.b-ripple.r3 { animation-delay: 2.4s; }
-
-@keyframes ripple {
-    0% { transform: scale(.7); opacity: .55; }
-    30% { transform: scale(1.65); opacity: 0; }
-    100% { transform: scale(1.65); opacity: 0; }
-}
-
-/* a dot that goes round once per breath */
-.b-orbit {
-    width: 236px;
-    height: 236px;
-    animation: orbit 10s linear infinite;
-}
-
-.b-orbit i {
-    position: absolute;
-    top: -5px;
-    left: 50%;
-    width: 10px;
-    height: 10px;
-    margin-left: -5px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 12px var(--accent);
-}
-
-@keyframes orbit { to { transform: rotate(360deg); } }
-
-.b-orbit { position: relative; }
-
-/* in for 4 s (grows), out for 6 s (settles) */
 .b-mark {
     color: var(--accent);
     line-height: 0;
-    animation: breath 10s ease-in-out infinite;
+    animation: b-breath 15s infinite;
+    will-change: transform;
 }
 
-@keyframes breath {
-    0% { transform: scale(.7); }
-    40% { transform: scale(1.25); }
-    100% { transform: scale(.7); }
+@keyframes b-breath {
+    0% { transform: scale(.68); animation-timing-function: ease-out; }
+    26.67% { transform: scale(1.22); }
+    53.33% { transform: scale(1.22); animation-timing-function: ease-in-out; }
+    100% { transform: scale(.68); }
 }
 
 .b-say {
-    position: relative;
-    height: 30px;
-    margin: 20px 0 0;
-    font-size: 24px;
-    font-weight: 600;
+    margin: 22px 0 0;
+    font-size: 26px;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    width: 100%;
 }
 
-.b-say span {
-    position: absolute;
-    inset: 0;
-    animation: 10s linear infinite;
-}
-
-.b-say .in { animation-name: say-in; }
-.b-say .out { animation-name: say-out; }
-
-@keyframes say-in {
-    0%, 38% { opacity: 1; }
-    42%, 100% { opacity: 0; }
-}
-
-@keyframes say-out {
-    0%, 38% { opacity: 0; }
-    42%, 96% { opacity: 1; }
-    100% { opacity: 0; }
+.b-count {
+    margin: 4px 0 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
 }
 
 .b-say.done { height: auto; }
@@ -162,9 +114,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .b-mark, .b-glow, .b-ripple, .b-orbit { animation: none; }
-    .b-ripple, .b-orbit { display: none; }
+    .b-mark, .b-glow, .b-run { animation: none; }
 }
 
 /* ---------- the glass look ---------- */
 html[data-skin="glass"] .breathe { background: var(--g-amb); }
+html[data-skin="glass"] .b-track { stroke: var(--g-trk); }
+html[data-skin="glass"] .b-run { stroke: var(--g-acc); }
+html[data-skin="glass"] .b-count { color: var(--g-acc); }
+html[data-skin="glass"] .b-say { color: var(--g-ink); }
+html[data-skin="glass"] .b-left { color: var(--g-mut); }
+

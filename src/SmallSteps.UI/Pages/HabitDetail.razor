@@ -61,11 +61,12 @@
                 <p class="g-qsub">Since @habit.QuitSince!.Value.ToString("d MMM", Culture) · Next goal: @next @(next == 1 ? "day" : "days")</p>
                 <div class="g-qtiles">
                     <button type="button" class="g a" @onclick="EditCost">
+                        <span class="g-tic"><Icon Name="coins" Size="16" Stroke="2.25" /></span>
                         <b>@(habit.CostPerDay > 0 ? Store.Money.Format(habit.Saved(Store.Today)) : "Add")</b>
                         <small>@(habit.CostPerDay > 0 ? "Saved" : "What it cost a day")</small>
                     </button>
-                    <div class="g"><b>@bestRun</b><small>Best run, days</small></div>
-                    <div class="g"><b>@(habit.Slips?.Count ?? 0)</b><small>Slips</small></div>
+                    <div class="g"><span class="g-tic"><Icon Name="trophy" Size="16" Stroke="2.25" /></span><b>@bestRun</b><small>Best run, days</small></div>
+                    <div class="g"><span class="g-tic"><Icon Name="rotate-ccw" Size="16" Stroke="2.25" /></span><b>@(habit.Slips?.Count ?? 0)</b><small>Slips</small></div>
                 </div>
                 @if (editingCost)
                 {

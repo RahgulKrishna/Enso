@@ -491,7 +491,7 @@ else
             if (Selected < today)
                 return left == 1 ? "1 wasn't done" : $"{left} weren't done";
             var hour = Store.Hour;
-            var when = hour >= 17 ? "this evening" : hour >= 12 ? "this afternoon" : hour >= 5 ? "this morning" : "tonight";
+            var when = hour >= 21 ? "tonight" : hour >= 17 ? "this evening" : hour >= 12 ? "this afternoon" : hour >= 5 ? "this morning" : "tonight";
             return $"{left} left {when}";
         }
     }

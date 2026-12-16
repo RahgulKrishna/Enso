@@ -161,7 +161,9 @@ public class QuitHabitTests : AppTestContext
         var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
 
         cut.Find(".breathe-btn").Click();
-        Assert.Equal("60 s", cut.Find(".b-left").TextContent);
+        Assert.Equal("Breathe in", cut.Find(".b-say").TextContent);
+        Assert.Equal("4", cut.Find(".b-count").TextContent);
+        Assert.Equal("Breath 1 of 4 · 60 s left", cut.Find(".b-left").TextContent);
         cut.Find(".b-close").Click();
         Assert.Empty(cut.FindAll(".breathe"));
     }

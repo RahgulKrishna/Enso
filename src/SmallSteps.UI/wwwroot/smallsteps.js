@@ -183,32 +183,84 @@ export function setSkin(skin) {
     scrollWatch(glass);
 }
 
-// The glass tab bar: + shows only at the top of a page; scrolled down, it slips away.
-let gScrollOn = false, gScrollRaf = 0;
+// The glass tab bar: + shows only at the top of a page; scrolled down, it slips away. While the page moves, the bar's
+// bend (an SVG filter the CPU redraws every frame) gives way to a plain blur, and comes back once the page is still.
+let gScrollOn = false, gScrollRaf = 0, gStill = 0;
 function gScroll() {
+    const root = document.documentElement;
+    if (!root.classList.contains('g-moving')) root.classList.add('g-moving');
+    clearTimeout(gStill);
+    gStill = setTimeout(() => root.classList.remove('g-moving'), 180);
     if (gScrollRaf) return;
     gScrollRaf = requestAnimationFrame(() => {
         gScrollRaf = 0;
-        const y = window.scrollY || document.documentElement.scrollTop || 0;
-        document.documentElement.classList.toggle('g-scrolled', y > 40);
+        const y = window.scrollY || root.scrollTop || 0;
+        root.classList.toggle('g-scrolled', y > 40);
     });
 }
 function scrollWatch(on) {
     if (on && !gScrollOn) { window.addEventListener('scroll', gScroll, { passive: true }); gScrollOn = true; gScroll(); }
-    else if (!on && gScrollOn) { window.removeEventListener('scroll', gScroll); gScrollOn = false; document.documentElement.classList.remove('g-scrolled'); }
+    else if (!on && gScrollOn) { window.removeEventListener('scroll', gScroll); gScrollOn = false; document.documentElement.classList.remove('g-scrolled', 'g-moving'); }
 }
 
-// A new habit lands on Today: scroll to its card and let it glow once.
+// A new habit lands on Today: scroll to its card and let it glow once. Today may still be drawing it (straight after
+// a reminder was set up, say), so it looks again for up to two seconds; and if the phone is showing something else
+// (the alarm permission screen), it waits until Ensō is back in front, so the glow isn't missed.
 export function land(id) {
+    if (document.visibilityState === 'hidden') {
+        document.addEventListener('visibilitychange', () => land(id), { once: true });
+        return;
+    }
     const key = CSS.escape(id);
-    const el = document.querySelector(`[data-land="${key}"]`) || document.querySelector(`.row[data-id="${key}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    el.classList.remove('landed');
-    void el.offsetWidth;
-    el.classList.add('landed');
-    setTimeout(() => el.classList.remove('landed'), 3200);
+    let tries = 0;
+    const go = () => {
+        const el = document.querySelector(`[data-land="${key}"]`) || document.querySelector(`.row[data-id="${key}"]`);
+        if (!el) { if (++tries < 40) setTimeout(go, 50); return; }
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.classList.remove('landed');
+        void el.offsetWidth;
+        el.classList.add('landed');
+        setTimeout(() => el.classList.remove('landed'), 3200);
+    };
+    go();
 }
+
+// A sheet from the bottom follows a finger dragged down from its top strip (the grab line and title), and closes past
+// a third of its height or on a quick flick, as a tap outside would; otherwise it springs back.
+(function sheetDrag() {
+    const sheets = '.g-sheet, .tw-sheet';
+    let sheet = null, y0 = 0, dy = 0, t0 = 0;
+    document.addEventListener('pointerdown', e => {
+        const s = e.target.closest && e.target.closest(sheets);
+        if (!s || e.button > 0 || e.target.closest('button, input, label, a, .wheel')) return;
+        if (e.clientY - s.getBoundingClientRect().top > 64) return; // only the top strip; chips and wheels keep working
+        sheet = s; y0 = e.clientY; dy = 0; t0 = performance.now();
+        s.classList.remove('settle');
+        s.classList.add('dragging');
+    }, { passive: true });
+    document.addEventListener('pointermove', e => {
+        if (!sheet) return;
+        dy = Math.max(0, e.clientY - y0);
+        sheet.style.translate = `0 ${dy}px`;
+    }, { passive: true });
+    const end = () => {
+        if (!sheet) return;
+        const s = sheet;
+        sheet = null;
+        s.classList.remove('dragging');
+        s.classList.add('settle');
+        const flick = dy > 30 && dy / Math.max(1, performance.now() - t0) > 0.5;
+        const bg = s.previousElementSibling;
+        if ((dy > s.offsetHeight / 3 || flick) && bg && /bg|backdrop/.test(bg.className)) {
+            s.style.translate = `0 ${s.offsetHeight}px`;
+            setTimeout(() => bg.click(), 180);
+        } else {
+            s.style.translate = '';
+        }
+    };
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+})();
 
 // Refraction: an SVG displacement map, built for the bar's size and corner radius, pushes the backdrop inward
 // near the edges. Only Chromium (the Android app's WebView) applies url() in backdrop-filter; elsewhere the CSS

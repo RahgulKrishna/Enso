@@ -1102,55 +1102,7 @@ html[data-skin="glass"] .g-quit-page .top { min-height: 0; padding-bottom: 24px;
 .g-breathe { color: var(--g-acc); }
 .g-breathe:active, .g-slip:active { transform: scale(.98); }
 
-/* "When did you slip?": a sheet from the bottom, over the page */
-.g-sheet-bg { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .45); animation: g-fade .25s ease; }
+/* the slip sheet's look (.g-sheet, .g-grab, .g-chips, .g-row2) is shared: it lives in glass.css */
 
-.g-sheet {
-    position: fixed;
-    left: 50%;
-    bottom: 0;
-    z-index: 1001;
-    width: min(100vw, var(--app-width));
-    transform: translateX(-50%);
-    box-sizing: border-box;
-    padding: 10px 20px calc(var(--safe-bottom) + 20px);
-    border-radius: 32px 32px 0 0;
-    background: var(--g-frost);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    box-shadow: var(--g-rimsh), 0 -12px 40px -12px rgba(0, 0, 0, .5);
-    color: var(--g-ink);
-    animation: g-sheet-up .32s cubic-bezier(.3, .8, .3, 1);
-}
-
-.g-grab { display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 14px; background: var(--g-fnt); opacity: .6; }
-.g-sheet h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
-.g-d { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--g-mut); }
-.g-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-
-.g-chips > button,
-.g-chips > label {
-    all: unset;
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding: 0 16px;
-    border-radius: 20px;
-    background: var(--g-gl2);
-    box-shadow: var(--g-rimsh);
-    font-size: 14.5px;
-    font-weight: 600;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.g-chips > .on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
-.g-chips input[type="date"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-
-.g-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
-.g-row2 .btn { width: 100%; margin: 0; }
-
-@keyframes g-sheet-up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
-@keyframes g-fade { from { opacity: 0; } }
+/* the three tiles: a small icon each, in the page's blue */
+.g-qtiles .g-tic { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 10px; background: color-mix(in srgb, var(--g-acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 24%, transparent); color: var(--g-acc); }

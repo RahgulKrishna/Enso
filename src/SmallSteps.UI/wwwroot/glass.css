@@ -57,11 +57,14 @@ html[data-skin="glass"] {
     --g-sel-ink: color-mix(in srgb, var(--g-acc) 55%, var(--g-ink));
     --g-frost: rgba(206, 224, 192, .8);
     --g-bar-bg: var(--g-gl);
-    --g-done-bg: rgba(24, 48, 14, .16);
+    --g-done-bg: rgba(24, 48, 14, .07);
     --g-pie1: #2E8B3A;
     --g-pie2: #138567;
     --g-pie3: #17879A;
     --g-pie4: #1B6FC0;
+    --g-pie5: #5B5FC7;
+    --g-pie6: #86A324;
+    --g-pie7: #A8812F;
     --g-pie-rest: color-mix(in srgb, var(--g-ink) 30%, transparent);
     --g-done-op: .5;
     --g-done-sat: .7;
@@ -145,11 +148,14 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-sel-ink: var(--g-ink);
     --g-frost: rgba(16, 22, 13, .72);
     --g-bar-bg: rgba(255, 255, 255, .08);
-    --g-done-bg: rgba(0, 0, 0, .34);
+    --g-done-bg: rgba(0, 0, 0, .24);
     --g-pie1: #A6D14A;
     --g-pie2: #7FE0C4;
     --g-pie3: #4FC3D9;
     --g-pie4: #62B8FF;
+    --g-pie5: #A3A8FF;
+    --g-pie6: #3FB57E;
+    --g-pie7: #E3CB82;
     --g-done-op: .5;
     --g-done-sat: .5;
     --g-bar-sh: inset 0 0 22px rgba(255, 255, 255, .06), inset 2px 2px 8px -4px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(0, 0, 0, .5), 0 16px 32px -10px rgba(0, 0, 0, .85);
@@ -210,11 +216,14 @@ html[data-skin="glass"][data-theme="dark"] {
         --g-sel-ink: var(--g-ink);
         --g-frost: rgba(16, 22, 13, .72);
     --g-bar-bg: rgba(255, 255, 255, .08);
-    --g-done-bg: rgba(0, 0, 0, .34);
+    --g-done-bg: rgba(0, 0, 0, .24);
     --g-pie1: #A6D14A;
     --g-pie2: #7FE0C4;
     --g-pie3: #4FC3D9;
     --g-pie4: #62B8FF;
+    --g-pie5: #A3A8FF;
+    --g-pie6: #3FB57E;
+    --g-pie7: #E3CB82;
     --g-done-op: .5;
     --g-done-sat: .5;
     --g-bar-sh: inset 0 0 22px rgba(255, 255, 255, .06), inset 2px 2px 8px -4px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(0, 0, 0, .5), 0 16px 32px -10px rgba(0, 0, 0, .85);
@@ -442,6 +451,104 @@ html[data-skin="glass"] .update button { color: var(--g-acc); }
 
 html[data-skin="glass"] .landed { animation: g-land .6s cubic-bezier(.2, .9, .3, 1) both, g-land-glow 2.6s ease .2s both; }
 
+/* in the list, a row sits inside one glass box that clips a glow, so the row itself lights up green */
+@keyframes g-land-row {
+    0%, 100% { background-color: transparent; box-shadow: inset 0 0 0 0 transparent; }
+    20%, 70% { background-color: color-mix(in srgb, var(--g-acc) 18%, transparent); box-shadow: inset 0 0 0 2px var(--g-acc); }
+}
+html[data-skin="glass"] .row.landed { border-radius: 18px; animation: g-land-row 2.8s ease both; }
+
 @media (prefers-reduced-motion: reduce) {
     html[data-skin="glass"] .landed { animation: g-land-glow 2.6s ease both; }
+    html[data-skin="glass"] .row.landed { animation: g-land-row 2.8s ease both; }
 }
+
+/* while the page scrolls: a plain blur under the floating bars (the bend is an SVG filter, redrawn on the CPU) */
+html.g-moving[data-skin="glass"] .lg-bend {
+    backdrop-filter: blur(8px) saturate(170%) brightness(1.06) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(170%) brightness(1.06) !important;
+}
+
+/* A sheet from the bottom, over the page ("When did you slip?", "Show habits as", "Erase everything?"). Drag its
+   top down, tap outside or Cancel to close it. */
+.g-sheet-bg { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .45); animation: g-fade .25s ease; }
+
+.g-sheet {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    z-index: 1001;
+    width: min(100vw, var(--app-width));
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    padding: 10px 20px calc(var(--safe-bottom) + 20px);
+    border-radius: 32px 32px 0 0;
+    background: var(--g-frost);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: var(--g-rimsh), 0 -12px 40px -12px rgba(0, 0, 0, .5);
+    color: var(--g-ink);
+    animation: g-sheet-up .32s cubic-bezier(.3, .8, .3, 1);
+}
+
+.g-grab { display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 14px; background: var(--g-fnt); opacity: .6; }
+.g-sheet h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.g-d { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--g-mut); }
+.g-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.g-chips > button,
+.g-chips > label {
+    all: unset;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 20px;
+    background: var(--g-gl2);
+    box-shadow: var(--g-rimsh);
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.g-chips > .on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
+.g-chips input[type="date"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.g-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.g-row2 .btn { width: 100%; margin: 0; }
+
+/* a list of choices in a sheet, one per row, the chosen one ticked */
+.g-opts { display: grid; gap: 8px; margin-top: 16px; }
+.g-opts > button {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 0 16px;
+    border-radius: 20px;
+    background: var(--g-gl2);
+    box-shadow: var(--g-rimsh);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.g-opts > button > span { flex: 1; }
+.g-opts > button small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--g-mut); }
+.g-opts > button .ok { color: var(--g-acc); opacity: 0; }
+.g-opts > button.on { box-shadow: inset 0 0 0 2px var(--g-acc); }
+.g-opts > button.on .ok { opacity: 1; }
+.g-opts > button:active { transform: scale(.98); }
+
+@keyframes g-sheet-up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+@keyframes g-fade { from { opacity: 0; } }
+
+/* any bottom sheet (glass or classic) while its top is dragged down, and as it springs back or slides away */
+.g-sheet, .tw-sheet { touch-action: none; }
+.g-sheet.dragging, .tw-sheet.dragging { animation: none; transition: none; }
+.g-sheet.settle, .tw-sheet.settle { animation: none; transition: translate .22s cubic-bezier(.3, .8, .3, 1); }
+

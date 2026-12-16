@@ -1,20 +1,19 @@
-@* One minute of slow breathing for a craving: the ensō grows as you breathe in (4 s) and settles as you breathe out
-   (6 s), six times. Cravings usually fade within a few minutes; this gets you through the first one. *@
+@* One minute of calm breathing for a craving, four rounds of 15 s: breathe in for 4 s (the ensō grows and the ring
+   fills), hold for 4 s (it stays), breathe out for 7 s (it settles and the ring empties). Each step counts down, so
+   there is one thing to follow. Cravings usually fade within a few minutes; this gets you through the first one. *@
 @implements IDisposable
 
 <div class="breathe" role="dialog" aria-modal="true" aria-label="Breathe for one minute">
     @if (left > 0)
     {
         <div class="b-circle" aria-hidden="true">
-            @* the minute going round; a glow and ripples that breathe with the ensō; a dot that travels with each breath *@
-            <svg class="b-minute" viewBox="0 0 280 280"><circle class="b-track" cx="140" cy="140" r="134" /><circle class="b-run" cx="140" cy="140" r="134" /></svg>
+            <svg class="b-phase" viewBox="0 0 280 280"><circle class="b-track" cx="140" cy="140" r="134" /><circle class="b-run" cx="140" cy="140" r="134" /></svg>
             <span class="b-glow"></span>
-            <span class="b-ripple"></span><span class="b-ripple r2"></span><span class="b-ripple r3"></span>
-            <span class="b-orbit"><i></i></span>
             <span class="b-mark"><Logo Size="140" /></span>
         </div>
-        <p class="b-say" aria-live="polite"><span class="in">Breathe in</span><span class="out">Breathe out</span></p>
-        <p class="b-left">@left s</p>
+        <p class="b-say" aria-live="polite">@Phase</p>
+        <p class="b-count" aria-hidden="true">@PhaseLeft</p>
+        <p class="b-left">Breath @Round of @Rounds · @left s left</p>
         <button type="button" class="btn btn-plain b-close" @onclick="CloseAsync">Stop</button>
     }
     else
@@ -29,7 +28,20 @@
 @code {
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private int left = 60;
+    private const int In = 4, Hold = 4, Out = 7, Cycle = In + Hold + Out, Rounds = 4;
+
+    private int left = Cycle * Rounds;
+
+    private int Elapsed => Cycle * Rounds - left;
+
+    private int InCycle => Elapsed % Cycle;
+
+    private int Round => Math.Min(Rounds, Elapsed / Cycle + 1);
+
+    private string Phase => InCycle < In ? "Breathe in" : InCycle < In + Hold ? "Hold" : "Breathe out";
+
+    /// <summary>Seconds left in this step: 4, 3, 2, 1.</summary>
+    private int PhaseLeft => InCycle < In ? In - InCycle : InCycle < In + Hold ? In + Hold - InCycle : Cycle - InCycle;
     private readonly CancellationTokenSource cts = new();
 
     protected override void OnInitialized() => _ = TickAsync();
