@@ -17,6 +17,7 @@
     <div class="tw-backdrop" @onclick="Cancel"></div>
     <div class="tw-pop" role="dialog" aria-label="@Title">
         <span class="tw-title">@Title</span>
+        <div class="tw-heads" aria-hidden="true"><span></span><span>H</span><i></i><span>M</span></div>
         <div class="tw-wheels">
             <span class="tw-band"></span>
             <Wheel Items="Halves" @bind-Index="half" Label="AM or PM" />

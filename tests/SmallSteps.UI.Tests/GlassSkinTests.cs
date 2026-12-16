@@ -260,13 +260,27 @@ public class GlassYouTests : AppTestContext
     }
 
     [Fact]
+    public void Perfect_days_chip_tells_its_story()
+    {
+        var cut = Render<Today>();
+
+        cut.Find(".g-pchip").Click();
+
+        Assert.Equal("Perfect days", cut.Find(".g-perfect h2").TextContent);
+        Assert.Contains("perfect", cut.Find(".g-pq").TextContent);
+        Assert.Contains("since you started on", cut.Find(".g-pq").TextContent);
+        Assert.Equal(["In a row now", "Best run", "Of your days"], cut.FindAll(".g-ptiles small").Select(s => s.TextContent));
+    }
+
+    [Fact]
     public void Badges_show_where_each_habit_stands()
     {
         var cut = Render<Badges>();
 
         Assert.Equal("Badges and levels", cut.Find("h1").TextContent);
         Assert.Equal(Store.Active.Count(h => !h.IsQuit), cut.FindAll(".g-mine .hb").Count);
-        Assert.Equal("Plum blossom · The first steps", cut.FindAll(".rank-sub")[0].TextContent);
+        Assert.Empty(cut.FindAll(".ranks")); // one name per level: no ranks on top
+        Assert.Equal(8, cut.FindAll("li.item").Count);
     }
 
     [Fact]

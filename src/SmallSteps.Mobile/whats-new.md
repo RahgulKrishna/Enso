@@ -1,6 +1,6 @@
-- Glass: done habits get an outline tick and keep their glass shape; smoother scrolling
-- Glass: a new habit glows where it lands; "Good night" after 9 PM
-- Glass: Progress has icons, clearer pie colours and 3 months shown month by month
-- Glass: quitting asks what it cost a day; Breathe guides in, hold and out
-- Glass: the time opens as a card (AM/PM first); sheets close when dragged down
-- Glass: Badges shows each habit's level; Habits as and Erase ask from the bottom
+- Glass: a new alarm screen in a colour you choose (You > Alarm colour)
+- Glass: done habits are shaded edge to edge in the list; smoother taps
+- Glass: tap Perfect days to see how many of your days were perfect
+- Glass: the time wheel ticks as it turns, with H and M above it
+- Glass: a new habit is scrolled into view; Next buttons are glass
+- Glass: pie colours are told apart; You shows check-ins of planned, all time

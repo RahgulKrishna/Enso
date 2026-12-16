@@ -15,7 +15,7 @@
             @if (Selected == Store.Today)
             {
                 var perfect = PerfectStreak;
-                <span class="g-pchip g" role="img" aria-label="@($"{perfect} perfect {(perfect == 1 ? "day" : "days")} in a row")">
+                <button type="button" class="g-pchip g" aria-haspopup="dialog" aria-label="@($"{perfect} perfect {(perfect == 1 ? "day" : "days")} in a row")" @onclick="() => perfectOpen = true">
                     @if (perfect > 0)
                     {
                         <StreakBadge Stage="Milestones.Stage(perfect)" Size="26" />
@@ -25,7 +25,7 @@
                         <span class="zero" aria-hidden="true"></span>
                     }
                     @perfect @(perfect == 1 ? "day" : "days")
-                </span>
+                </button>
             }
             else
             {
@@ -140,6 +140,27 @@
                         <button type="button" class="link" @onclick="() => reordering = true">Reorder</button>
                     </div>
                 }
+            }
+
+            @if (perfectOpen)
+            {
+                @* the chip's story: perfect days since the first day, the run now and the best run *@
+                var pd = PerfectDays();
+                <div class="g-sheet-bg" @onclick="() => perfectOpen = false"></div>
+                <div class="g-sheet g-perfect" role="dialog" aria-label="Perfect days">
+                    <span class="g-grab"></span>
+                    <h2>Perfect days</h2>
+                    <p class="g-d">A perfect day is one where every habit planned for it is done.</p>
+                    <blockquote class="g-pq">
+                        <b>@pd.Perfect</b> perfect @(pd.Perfect == 1 ? "day" : "days") out of <b>@pd.Days</b>
+                        <span>since you started on @pd.Start.ToString("d MMMM yyyy", Culture)</span>
+                    </blockquote>
+                    <div class="g-ptiles">
+                        <div class="g"><b>@PerfectStreak</b><small>In a row now</small></div>
+                        <div class="g"><b>@pd.Best</b><small>Best run</small></div>
+                        <div class="g"><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><small>Of your days</small></div>
+                    </div>
+                </div>
             }
 
             @if (Selected == Store.Today && Store.Quitting is { Count: > 0 } gquitting)
@@ -354,6 +375,33 @@ else
         : Selected.ToString("dddd", Culture);
 
     /// <summary>Days in a row with every habit done, up to today (or yesterday, while today is still open).</summary>
+    private bool perfectOpen;
+
+    /// <summary>
+    /// Since the first habit was added: the days with something to do (today once it's perfect, as on the chip), how
+    /// many were perfect, and the longest run of them in a row.
+    /// </summary>
+    private (DateOnly Start, int Days, int Perfect, int Best) PerfectDays()
+    {
+        var start = Summaries.TrackingStart(Store.Active.Where(h => !h.IsQuit).ToList()) ?? Store.Today;
+        int days = 0, perfect = 0, run = 0, best = 0;
+        for (var day = start; day <= Store.Today; day = day.AddDays(1))
+        {
+            var planned = Store.ScheduledOn(day).Any(h => !h.IsRestOn(day));
+            var done = AllDone(day);
+            if (planned && (day < Store.Today || done))
+                days++;
+            if (done)
+            {
+                perfect++;
+                best = Math.Max(best, ++run);
+            }
+            else if (day < Store.Today)
+                run = 0;
+        }
+        return (start, days, perfect, best);
+    }
+
     private int PerfectStreak
     {
         get
@@ -538,10 +586,10 @@ else
             try { await Browser.LandAsync(landing); }
             catch (Exception) { /* it's on the page either way */ }
         }
-        if ((picking || reordering) != backTaken)
+        if ((picking || reordering || perfectOpen) != backTaken)
         {
-            // while picking or reordering, the phone's Back ends that instead of leaving the app
-            backTaken = picking || reordering;
+            // while picking or reordering, or with the perfect days sheet open, the phone's Back ends that first
+            backTaken = picking || reordering || perfectOpen;
             selfRef ??= DotNetObjectReference.Create(this);
             try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
             catch (Exception) { /* Cancel still closes it */ }
@@ -558,6 +606,12 @@ else
     [JSInvokable]
     public Task OnBack() => InvokeAsync(() =>
     {
+        if (perfectOpen)
+        {
+            perfectOpen = false;
+            StateHasChanged();
+            return;
+        }
         StopPicking();
         reordering = false;
         StateHasChanged();

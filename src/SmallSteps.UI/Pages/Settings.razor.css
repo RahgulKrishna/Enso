@@ -161,3 +161,18 @@ html[data-skin="glass"] .group.access { border: none; box-shadow: var(--g-rimsh)
 
 html[data-skin="glass"] .sp p.gt { margin: 22px 0 10px 6px; font-size: 14px; font-weight: 600; color: var(--g-mut); }
 .g-ver { margin: 22px 0 0; text-align: center; font-size: 12.5px; font-weight: 500; color: var(--g-fnt); }
+
+/* the three numbers are all time; Progress shows one period at a time */
+.g-allt { margin: 14px 4px 0; font-size: 13px; font-weight: 600; color: var(--g-mut); }
+.g-allt + .g-tiles { margin-top: 8px; }
+.g-tiles b i { font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--g-mut); }
+
+/* Alarm colour: a dot in the row; in the sheet, six swatches, each a small alarm glow */
+.g-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+.g-swat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.g-swat > button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 20px; background: var(--g-gl2); box-shadow: var(--g-rimsh); font-size: 13.5px; font-weight: 600; color: var(--g-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.g-swat > button i { height: 52px; border-radius: 14px; background: radial-gradient(80% 90% at 50% 20%, var(--al), transparent), var(--g-page, #060B06); }
+.g-swat > button.on { box-shadow: inset 0 0 0 2px var(--g-acc); }
+.g-swat > button:active { transform: scale(.97); }
+.g-preview { width: 100%; margin-top: 18px; }
+.g-at { text-align: center; }

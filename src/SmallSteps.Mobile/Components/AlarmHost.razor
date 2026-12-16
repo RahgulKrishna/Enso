@@ -17,6 +17,7 @@
         loaded = true;
         Store.Wiped += OnWiped;
         Store.Changed += OnChanged;
+        Store.SkinChanged += OnChanged; // the alarm screen follows the look and its colour
         Alarms.MarkedDone += OnMarkedDone;
         Alarms.Changed += OnMarkedDone; // back in the app: anything answered while it was closed
         Sync();
@@ -77,6 +78,7 @@
     {
         Store.Wiped -= OnWiped;
         Store.Changed -= OnChanged;
+        Store.SkinChanged -= OnChanged;
         Alarms.MarkedDone -= OnMarkedDone;
         Alarms.Changed -= OnMarkedDone;
     }

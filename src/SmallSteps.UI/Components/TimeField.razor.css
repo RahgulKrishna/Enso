@@ -176,3 +176,8 @@ html[data-skin="glass"] .tw-pop .tw-set { background: var(--g-acc); color: var(-
 @keyframes tw-pop {
     from { opacity: 0; transform: translate(-50%, -50%) scale(.92); }
 }
+
+/* H and M over their wheels (the AM/PM wheel needs none) */
+.tw-heads { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--g-mut); }
+.tw-heads span { flex: 1; text-align: center; }
+.tw-heads i { width: 6px; }

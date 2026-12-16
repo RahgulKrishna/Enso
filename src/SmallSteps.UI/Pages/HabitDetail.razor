@@ -375,7 +375,7 @@
                     <div class="bd">
                         <Badge Milestone="m" Size="56" />
                         <span class="bd-name">@m.Name</span>
-                        <span class="bd-sub">@m.Rank</span>
+                        <span class="bd-sub">@(Store.Glass ? m.ColorName : m.Rank)</span>
                     </div>
                 }
             </div>

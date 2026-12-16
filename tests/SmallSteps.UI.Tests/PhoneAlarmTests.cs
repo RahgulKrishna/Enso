@@ -102,6 +102,21 @@ public class AlarmBookTests : AppTestContext
     }
 
     [Fact]
+    public async Task The_alarm_screen_gets_the_look_and_its_colour()
+    {
+        await Store.SetSkinAsync("glass");
+        await Store.SetAlarmColourAsync("indigo");
+
+        var json = JsonSerializer.Serialize(AlarmBook.From(Store), AlarmBookJson.Default.AlarmBook);
+        var look = JsonSerializer.Deserialize(json, AlarmBookJson.Default.AlarmBook)!.Look!;
+
+        Assert.Equal("glass", look.Skin);
+        Assert.Equal("indigo", look.Colour);
+        Assert.Equal("Indigo", AlarmColours.Of(look.Colour).Name);
+        Assert.Equal("Vermilion", AlarmColours.Of("no such colour").Name);
+    }
+
+    [Fact]
     public async Task Before_and_style_are_saved_with_the_habit()
     {
         var h = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(7, 0), remindBefore: 30, alarm: true);

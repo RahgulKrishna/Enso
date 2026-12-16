@@ -7,7 +7,7 @@
     <div class="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrate-title" @onclick="Close">
         <div class="card" @onclick:stopPropagation="true">
             <div class="badge-wrap"><Badge Milestone="s.Badge" Size="132" /></div>
-            <p class="rank">@s.Badge.Rank · @s.Badge.ColorName</p>
+            <p class="rank">@(Store.Glass ? $"{s.Badge.ColorName} colour" : $"{s.Badge.Rank} · {s.Badge.ColorName}")</p>
             <h2 id="celebrate-title">@s.Badge.Name</h2>
             <p class="what">@s.Badge.Days-day streak on @s.Habit.Name</p>
             @if (Milestones.Next(s.Badge.Days) is { } next)

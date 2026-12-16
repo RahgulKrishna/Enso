@@ -692,3 +692,14 @@ html[data-skin="glass"] .panel .days .day.on {
     color: var(--g-on);
     font-weight: 800;
 }
+
+/* the glass look: Next is a frosted glass pill (it floats over the page); only the last step, Add habit or Start
+   quitting, is solid green */
+html[data-skin="glass"] .add-btn.g-next,
+html[data-skin="glass"] .foot .btn-go.next {
+    background: var(--g-frost);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    color: var(--g-acc);
+    box-shadow: var(--g-rimsh), var(--g-gldrop);
+}

@@ -63,6 +63,19 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     private const string HabitsAsKey = "ss-habits-as";
 
+    /// <summary>The glass look's alarm colour (a key of <see cref="AlarmColours"/>). Kept on this device.</summary>
+    public string AlarmColour { get; private set; } = AlarmColours.Default;
+
+    private const string AlarmColourKey = "ss-alarm-colour";
+
+    public async Task SetAlarmColourAsync(string key)
+    {
+        AlarmColour = AlarmColours.Of(key).Key;
+        try { await browser.SaveAsync(AlarmColourKey, AlarmColour); }
+        catch (Exception) { /* used this time; the default again next start */ }
+        SkinChanged?.Invoke();
+    }
+
     public async Task SetHabitsAsAsync(string view)
     {
         HabitsAs = view == "list" ? "list" : "grid";
@@ -146,6 +159,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         {
             Skin = await browser.LoadAsync(SkinKey) == "glass" ? "glass" : "classic";
             HabitsAs = await browser.LoadAsync(HabitsAsKey) == "list" ? "list" : "grid";
+            AlarmColour = AlarmColours.Of(await browser.LoadAsync(AlarmColourKey)).Key;
         }
         catch (Exception) { /* storage unavailable: the classic look */ }
 

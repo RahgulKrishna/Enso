@@ -16,6 +16,8 @@
 </div>
 
 @code {
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
     /// <summary>Height of one row, in pixels (the CSS matches).</summary>
     public const double Row = 40;
 
@@ -79,6 +81,32 @@
         "ArrowUp" => Pick(Clamp(Index - 1)),
         _ => Task.CompletedTask,
     };
+
+    // the glass look: a soft click for each value that goes past the middle band, as on a phone's clock
+    private int heard = -1;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var now = Shown;
+        if (heard < 0 || firstRender)
+        {
+            heard = now;
+            return;
+        }
+        if (now == heard)
+            return;
+        var passed = Math.Abs(now - heard);
+        heard = now;
+        if (Services.GetService(typeof(HabitStore)) is HabitStore { Glass: true, SoundsOn: true }
+            && Services.GetService(typeof(IBrowser)) is IBrowser browser)
+            _ = Click(browser, passed);
+    }
+
+    private static async Task Click(IBrowser browser, int passed)
+    {
+        try { await browser.PlaySoundAsync(passed > 1 ? $"click{passed}" : "click"); }
+        catch (Exception) { /* sound is optional */ }
+    }
 
     private async Task Pick(int i)
     {

@@ -334,7 +334,8 @@ html[data-skin="glass"] .ring .track { stroke: var(--g-trk); }
 html[data-skin="glass"] .ring .fill { stroke: var(--g-v); }
 
 /* done: the row goes a shade darker and quiet; an outline tick in the card-visual mint says it at a glance */
-html[data-skin="glass"] .row.done { background: var(--g-done-bg); }
+/* the tint runs to the list box's edges: the row sits 14px in from them, so two side copies of it fill the gaps */
+html[data-skin="glass"] .row.done { background: var(--g-done-bg); box-shadow: -14px 0 0 0 var(--g-done-bg), 14px 0 0 0 var(--g-done-bg); }
 html[data-skin="glass"] .done .tile { background: var(--g-trk); box-shadow: none; color: var(--g-mut); }
 html[data-skin="glass"] .done .name { color: var(--g-mut); }
 html[data-skin="glass"] .done .main { opacity: 1; filter: none; }

@@ -39,9 +39,14 @@
                 <button type="button" @onclick='() => Go("settings/permissions")'>Allow</button>
             </div>
         }
+        @* all time, since the first habit (Progress shows one period at a time) *@
+        @if (since is { } first)
+        {
+            <p class="g-allt">All time · since @first.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</p>
+        }
         <div class="g-tiles">
-            <div class="g"><b>@checkIns.ToString("N0")</b><small>Check-ins</small></div>
-            <div class="g a"><b>@bestStreak</b><small>Best streak</small></div>
+            <button type="button" class="g" @onclick='() => Go("summary")'><b>@checkIns.ToString("N0")<i>/@planned.ToString("N0")</i></b><small>Check-ins</small></button>
+            <button type="button" class="g a" @onclick='() => Go("badges")'><b>@bestStreak</b><small>Best streak</small></button>
             <button type="button" class="g" @onclick='() => Go("badges")'>
                 <b style="@(topLevel is { } tl ? $"color:{tl.Color}" : "")">@(topLevel?.Name ?? "–")</b><small>Top level</small>
             </button>
@@ -70,6 +75,10 @@
                 <button type="button" class="it phone-permissions" @onclick='() => Go("settings/permissions")'>
                     <span class="it-left"><span class="ic"><Icon Name="shield-check" Size="18" /></span>Permissions</span>
                     <span class="it-right"><span class="val">@(missing > 0 ? $"{missing} needed" : "All allowed")</span><span class="chev">›</span></span>
+                </button>
+                <button type="button" class="it alarm-colour" aria-haspopup="dialog" @onclick="() => alarmOpen = true">
+                    <span class="it-left"><span class="ic"><Icon Name="alarm-clock" Size="18" /></span>Alarm colour</span>
+                    <span class="it-right"><span class="val"><i class="g-dot" style="background:@AlarmColours.Of(Store.AlarmColour).Base"></i>@AlarmColours.Of(Store.AlarmColour).Name</span><span class="chev">›</span></span>
                 </button>
                 <button type="button" class="it phone-logs" @onclick='() => Go("reminder-logs")'>
                     <span class="it-left"><span class="ic"><Icon Name="list-checks" Size="18" /></span>Reminder logs</span>
@@ -135,6 +144,30 @@
         @if (About is { } ab)
         {
             <p class="g-ver">Ensō @ab.Version</p>
+        }
+        @if (alarmOpen && Phone is { } alarmPhone)
+        {
+            @* the alarm's own colour, so an alarm never looks like the rest of the app *@
+            <div class="g-sheet-bg" @onclick="() => alarmOpen = false"></div>
+            <div class="g-sheet alarm-colour-sheet" role="dialog" aria-label="Alarm colour">
+                <span class="g-grab"></span>
+                <h2>Alarm colour</h2>
+                <p class="g-d">Alarms use their own colour, so they never look like the rest of the app.</p>
+                <div class="g-swat" role="radiogroup">
+                    @foreach (var c in AlarmColours.All)
+                    {
+                        var on = c.Key == Store.AlarmColour;
+                        <button type="button" role="radio" class="@(on ? "on" : "")" aria-checked="@(on ? "true" : "false")" @onclick="() => Store.SetAlarmColourAsync(c.Key)">
+                            <i style="--al:@c.Base"></i>@c.Name
+                        </button>
+                    }
+                </div>
+                <button type="button" class="btn btn-go g-preview" @onclick="() => PreviewAlarm(alarmPhone)">Preview the alarm</button>
+                @if (previewAt is { } at)
+                {
+                    <p class="g-d g-at">A test alarm rings at @at. Lock the phone to see it as it comes.</p>
+                }
+            </div>
         }
         @if (habitsAsOpen)
         {
@@ -318,7 +351,8 @@
     }
 
     // the glass look's three numbers: check-ins all time, the best streak of any habit, and the level it reached
-    private int checkIns, bestStreak;
+    private int checkIns, planned, bestStreak;
+    private DateOnly? since;
     private Milestone? topLevel;
 
     protected override void OnParametersSet() => Count();
@@ -328,13 +362,23 @@
         if (!Store.Glass)
             return;
         var habits = Store.Active.Where(h => !h.IsQuit).ToList();
-        checkIns = habits.Count == 0 ? 0 : Summaries.AllTime(habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress).Total.Done;
+        var all = habits.Count == 0 ? null : Summaries.AllTime(habits, Store.Today, Store.CheckIns, Store.WeekStart, Store.Progress);
+        checkIns = all?.Total.Done ?? 0;
+        planned = all?.Total.Scheduled ?? 0;
+        since = Summaries.TrackingStart(habits);
         bestStreak = habits.Count == 0 ? 0 : habits.Max(Store.BestStreak);
         topLevel = Milestones.Earned(bestStreak);
     }
 
-    // "Habits as": the sheet, and the phone's Back closes it first
-    private bool habitsAsOpen, backTaken;
+    // "Habits as" and "Alarm colour": sheets, and the phone's Back closes them first
+    private bool habitsAsOpen, alarmOpen, backTaken;
+    private string? previewAt;
+
+    private void PreviewAlarm(IPhoneAlarms phone)
+    {
+        phone.Test(alarm: true);
+        previewAt = AlarmText.Clock(TimeOnly.FromDateTime(Time.GetLocalNow().DateTime.AddMinutes(1)));
+    }
     private DotNetObjectReference<Settings>? selfRef;
 
     private async Task HabitsAsAsync(string how)
@@ -345,9 +389,10 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (habitsAsOpen == backTaken)
+        var open = habitsAsOpen || alarmOpen;
+        if (open == backTaken)
             return;
-        backTaken = habitsAsOpen;
+        backTaken = open;
         selfRef ??= DotNetObjectReference.Create(this);
         try { await Browser.SetBackAsync(backTaken ? selfRef : null); }
         catch (Exception) { /* a tap outside still closes it */ }
@@ -356,7 +401,7 @@
     [JSInvokable]
     public Task OnBack() => InvokeAsync(() =>
     {
-        habitsAsOpen = false;
+        habitsAsOpen = alarmOpen = false;
         StateHasChanged();
     });
 

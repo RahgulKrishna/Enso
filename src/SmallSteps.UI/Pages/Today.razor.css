@@ -241,6 +241,10 @@
 .g-date { font-size: 14px; font-weight: 600; color: var(--g-mut); }
 
 .g-pchip {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     height: 34px;
     padding: 0 12px 0 5px;
     border-radius: 17px;
@@ -384,3 +388,15 @@ html[data-skin="glass"] .pick-bar {
 }
 
 html[data-skin="glass"] .pick-delete-yes { background: var(--g-danger); }
+
+.g-pchip:active { transform: scale(.95); }
+
+/* the perfect days sheet: the count as a quote, then three numbers */
+.g-pq { margin: 18px 0 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--g-acc); font-size: 20px; font-weight: 600; line-height: 1.35; letter-spacing: -.02em; color: var(--g-ink); }
+.g-pq b { color: var(--g-acc); font-weight: 800; }
+.g-pq span { display: block; margin-top: 4px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--g-mut); }
+.g-ptiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+.g-ptiles .g { border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.g-ptiles b { font-size: 22px; font-weight: 800; letter-spacing: -.03em; color: var(--g-ink); }
+.g-ptiles small { font-size: 12.5px; font-weight: 500; color: var(--g-mut); }
+

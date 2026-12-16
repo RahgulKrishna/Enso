@@ -45,15 +45,19 @@ else
 </section>
 }
 
-<p class="gt">Ranks</p>
-<div class="ranks">
-    @foreach (var (rank, meaning) in Ranks)
-    {
-        <div class="rank"><span class="rank-name">@rank</span><span class="rank-sub">@meaning</span></div>
-    }
-</div>
+@if (!Store.Glass)
+{
+    @* the glass look has one name per level (Seed, Root…) and its colour; ranks were a third name, so they're left out *@
+    <p class="gt">Ranks</p>
+    <div class="ranks">
+        @foreach (var (rank, meaning) in Ranks)
+        {
+            <div class="rank"><span class="rank-name">@rank</span><span class="rank-sub">@meaning</span></div>
+        }
+    </div>
+}
 
-<p class="gt">The eight badges</p>
+<p class="gt">@(Store.Glass ? "The eight levels" : "The eight badges")</p>
 <ul class="list">
     @foreach (var m in Milestones.All)
     {
@@ -62,7 +66,7 @@ else
             <Badge Milestone="m" Size="52" />
             <span class="item-text">
                 <span class="item-name">@m.Name <span class="days">@m.Days days</span></span>
-                <span class="item-sub">@m.Rank rank · @m.ColorName colour</span>
+                <span class="item-sub">@(Store.Glass ? $"{m.ColorName} colour" : $"{m.Rank} rank · {m.ColorName} colour")</span>
                 @if (by.Count > 0)
                 {
                     <span class="item-won">Earned: @string.Join(", ", by)</span>

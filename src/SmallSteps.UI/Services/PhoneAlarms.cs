@@ -135,9 +135,12 @@ public sealed class AlarmBook
     /// <summary>Habit id → current streak, for the notification text.</summary>
     public Dictionary<string, int> Streaks { get; set; } = [];
 
+    /// <summary>How the alarm screen looks: the app's look, the alarm colour and light or dark. Null in older books.</summary>
+    public AlarmLook? Look { get; set; }
+
     public static AlarmBook From(HabitStore store)
     {
-        var book = new AlarmBook();
+        var book = new AlarmBook { Look = new AlarmLook { Skin = store.Skin, Colour = store.AlarmColour, Theme = store.Theme } };
         var today = store.Today;
         foreach (var h in store.Active.Where(h => h.Reminder is not null))
         {
@@ -162,6 +165,19 @@ public sealed class AlarmBook
         var done = Done.GetValueOrDefault(habitId) ?? [];
         return AlarmTimes.Next(habit, now, d => done.Contains(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
     }
+}
+
+/// <summary>
+/// What the phone's own alarm screen needs to look like the app: <see cref="Skin"/> "classic" or "glass", the glass
+/// alarm colour, and the theme ("system", "light" or "dark").
+/// </summary>
+public sealed class AlarmLook
+{
+    public string Skin { get; set; } = "classic";
+
+    public string Colour { get; set; } = AlarmColours.Default;
+
+    public string Theme { get; set; } = "system";
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

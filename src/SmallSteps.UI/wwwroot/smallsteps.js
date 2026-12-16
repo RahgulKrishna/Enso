@@ -80,6 +80,18 @@ const sounds = {
 };
 
 export function play(kind) {
+    // the time wheel: one short click per value going past ("click3" = three, a little apart), like a clock's dial
+    const turned = /^click(\d*)$/.exec(kind);
+    if (turned) {
+        try {
+            const a = audio();
+            const n = Math.min(8, Math.max(1, +turned[1] || 1));
+            for (let i = 0; i < n; i++)
+                if (a) tone(a, { type: 'square', from: 2300, to: 1700, start: i * 0.035, length: 0.016, volume: 0.045 });
+            if (navigator.vibrate) navigator.vibrate(4);
+        } catch { /* sound is a nicety */ }
+        return;
+    }
     try {
         const a = audio();
         if (a && sounds[kind]) sounds[kind](a);
@@ -216,7 +228,15 @@ export function land(id) {
     const go = () => {
         const el = document.querySelector(`[data-land="${key}"]`) || document.querySelector(`.row[data-id="${key}"]`);
         if (!el) { if (++tries < 40) setTimeout(go, 50); return; }
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        // Blazor puts the page back at the top after a navigation, once its next render is done; scroll after that,
+        // and look again a moment later in case a late render moved it back
+        const show = () => el.isConnected && el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        requestAnimationFrame(() => requestAnimationFrame(show));
+        setTimeout(() => {
+            if (!el.isConnected) return;
+            const r = el.getBoundingClientRect();
+            if (r.top < 0 || r.bottom > window.innerHeight - 90) show();
+        }, 600);
         el.classList.remove('landed');
         void el.offsetWidth;
         el.classList.add('landed');
@@ -317,6 +337,18 @@ function lgApply() {
 
 function lgSoon() { clearTimeout(lgTimer); lgTimer = setTimeout(lgApply, 120); }
 
+// The page changed (every tap re-renders part of it): only a bar that wasn't bent yet needs work. This reads no
+// sizes, so a tap never makes the phone lay the page out again; sizes are the ResizeObserver's job.
+let lgLook = 0;
+function lgNew() {
+    if (lgLook) return;
+    lgLook = requestAnimationFrame(() => {
+        lgLook = 0;
+        for (const el of document.querySelectorAll('.lg-bend'))
+            if (!el.dataset.lgSeen) { lgSoon(); return; }
+    });
+}
+
 function refraction(on) {
     if (!on) {
         lgObserver?.disconnect();
@@ -331,7 +363,7 @@ function refraction(on) {
     if (lgObserver || typeof ResizeObserver === 'undefined') { lgSoon(); return; }
     lgResize = new ResizeObserver(lgSoon);
     // the tab bar comes and goes with the page: bend each new one
-    lgObserver = new MutationObserver(lgSoon);
+    lgObserver = new MutationObserver(lgNew);
     lgObserver.observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
     lgSoon();
 }
