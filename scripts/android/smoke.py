@@ -73,8 +73,9 @@ def screen_size() -> tuple[int, int]:
     return _size
 
 
-def find(label: str, xml: str) -> tuple[int, int, int, int] | None:
-    """Bounds of the first element whose text starts with the label ("You$": whose text is exactly "You")."""
+def find(label: str, xml: str, sized: bool = True) -> tuple[int, int, int, int] | None:
+    """Bounds of the first element whose text starts with the label ("You$": whose text is exactly "You").
+    Off the screen a web element's box shrinks to nothing at the edge it's past; sized=False returns that box too."""
     exact = label.endswith("$")
     label = label.rstrip("$")
     for m in re.finditer(r"<node [^>]*>", xml):
@@ -84,7 +85,7 @@ def find(label: str, xml: str) -> tuple[int, int, int, int] | None:
         text = t.group(1).strip().lower() if t else ""
         if t and b and (text == label.lower() if exact else text.startswith(label.lower())):
             x1, y1, x2, y2 = map(int, b.groups())
-            if x2 > x1 and y2 > y1:
+            if not sized or (x2 > x1 and y2 > y1):
                 return x1, y1, x2, y2
     return None
 
@@ -105,14 +106,19 @@ def tap(label: str, xml: str | None = None) -> bool:
     width, height = screen_size()
     last = None
     misses = 0
-    for _ in range(12):
+    for _ in range(20):
         b = find(label, xml)
         if b is None:
-            # far below the screen it has no size, so it isn't listed: scroll down and look again
+            # Off the screen it has no size, so it isn't listed. It's usually below, but Back puts a page back where
+            # it was scrolled to, which can leave it above. Its empty box sits at the edge it's past: scroll that way.
+            # With no box to go by, look down four times, then up.
             misses += 1
-            if misses > 4:
+            if misses > 10:
                 return False
-            adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.7)), str(width // 2), str(int(height * 0.3)), "400")
+            edge = find(label, xml, sized=False)
+            up = edge[1] < height // 2 if edge else misses > 4
+            start, end = (int(height * 0.3), int(height * 0.7)) if up else (int(height * 0.7), int(height * 0.3))
+            adb("shell", "input", "swipe", str(width // 2), str(start), str(width // 2), str(end), "400")
             time.sleep(1)
             xml = screen()
             continue
@@ -561,11 +567,13 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Erase everything", seconds=10)
         erased = found is not None and tap("Erase everything", xml)
         time.sleep(2)
+        # Back puts Settings back where it was scrolled to (down at Backup and data), so Reminder logs is above the
+        # screen now: tap() scrolls up to it
         back()
         found, xml = wait_for("Reminder logs", "Something went wrong", seconds=15)
         time.sleep(2)  # the "erased" pill and the page settle first, or the tap lands on nothing
         found, xml = wait_for("Reminder logs", "Something went wrong", seconds=10)
-        row = find("Reminder logs", xml)
+        row = find("Reminder logs", xml, sized=False)
         tap("Reminder logs", xml)
         time.sleep(3)
         after = " | ".join(texts(screen()))[:400]
@@ -579,10 +587,6 @@ if found in ("Use without an account", "Continue with Google"):
         step("Erase all data also clears the reminder logs", found == "No reminders today", xml,
              f"Erased: {erased}." + ("" if found else f"\nRow at {row}, screen {screen_size()}. 3 s after the tap: {after}. "
                                      f"Focus: {' '.join(focus)}\nApp log:\n" + app_errors()[-2000:]))
-        if found != "No reminders today":
-            # Since v1.1.47 the emulator stays on Settings after this tap, though the same page opens fine earlier in
-            # the run and on the web after an erase. Kept as a warning, with the details above, until it's understood.
-            failures.pop()
 
 errors = app_errors()
 js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]
