@@ -266,7 +266,7 @@
 }
 
 .today-tap.done .tt-ring ::deep .tt-check {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 .dots i.part, .legend i.part {
@@ -802,14 +802,14 @@
 .saved-v {
     font-size: 20px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-variant-numeric: tabular-nums;
 }
 
 .saved-add {
     font-size: 15px;
     font-weight: 500;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 /* what it cost a day: its own card, the amount large */
@@ -837,7 +837,7 @@
 .cost-sym {
     font-size: 26px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 .cost-field input {
@@ -918,7 +918,7 @@
 
 .year-k { font-weight: 600; }
 
-.year-left { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.year-left { color: var(--accent-ink, var(--accent)); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .year-score {
     display: flex;
@@ -1071,7 +1071,7 @@ html[data-skin="glass"] .g-quit-page .top { min-height: 0; padding-bottom: 24px;
 .g-qtiles > * { all: unset; box-sizing: border-box; border-radius: 22px; padding: 14px; min-width: 0; }
 .g-qtiles > button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .g-qtiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.05; letter-spacing: -.04em; color: var(--g-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.g-qtiles .a b { color: var(--g-acc); }
+.g-qtiles .a b { color: var(--g-acc-ink); }
 .g-qtiles small { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--g-mut); }
 
 .g-qsec { margin-top: 24px; }
@@ -1099,10 +1099,10 @@ html[data-skin="glass"] .g-quit-page .top { min-height: 0; padding-bottom: 24px;
     -webkit-tap-highlight-color: transparent;
 }
 
-.g-breathe { color: var(--g-acc); }
+.g-breathe { color: var(--g-acc-ink); }
 .g-breathe:active, .g-slip:active { transform: scale(.98); }
 
 /* the slip sheet's look (.g-sheet, .g-grab, .g-chips, .g-row2) is shared: it lives in glass.css */
 
 /* the three tiles: a small icon each, in the page's blue */
-.g-qtiles .g-tic { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 10px; background: color-mix(in srgb, var(--g-acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 24%, transparent); color: var(--g-acc); }
+.g-qtiles .g-tic { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 10px; background: color-mix(in srgb, var(--g-acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 24%, transparent); color: var(--g-acc-ink); }

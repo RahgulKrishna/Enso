@@ -70,7 +70,7 @@
 }
 
 .b-mark {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     line-height: 0;
     animation: b-breath 15s infinite;
     will-change: transform;
@@ -95,7 +95,7 @@
     font-size: 44px;
     font-weight: 800;
     line-height: 1;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-variant-numeric: tabular-nums;
 }
 
@@ -121,7 +121,7 @@
 html[data-skin="glass"] .breathe { background: var(--g-amb); }
 html[data-skin="glass"] .b-track { stroke: var(--g-trk); }
 html[data-skin="glass"] .b-run { stroke: var(--g-acc); }
-html[data-skin="glass"] .b-count { color: var(--g-acc); }
+html[data-skin="glass"] .b-count { color: var(--g-acc-ink); }
 html[data-skin="glass"] .b-say { color: var(--g-ink); }
 html[data-skin="glass"] .b-left { color: var(--g-mut); }
 

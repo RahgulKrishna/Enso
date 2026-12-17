@@ -93,7 +93,7 @@
 
 .item-won {
     font-size: 13px;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 /* ---------- the glass look ---------- */

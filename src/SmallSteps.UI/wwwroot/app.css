@@ -174,7 +174,7 @@ h1:focus { outline: none; }
 }
 
 /* The accent green on a word or number: a date line, your name, a streak. */
-.accent, .eyebrow.accent { color: var(--accent); }
+.accent, .eyebrow.accent { color: var(--accent-ink, var(--accent)); }
 
 /* habits to quit: everything inside takes the blue in place of the green */
 .quit-scope { --accent: var(--quit); --on-accent: var(--on-quit); }

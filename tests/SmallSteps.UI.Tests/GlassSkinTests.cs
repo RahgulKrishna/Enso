@@ -243,7 +243,29 @@ public class GlassYouTests : AppTestContext
         Assert.Equal("You", cut.Find("h1").TextContent);
         Assert.NotNull(cut.Find(".g-prof"));
         Assert.Equal(["Check-ins", "Best streak", "Top level"], cut.FindAll(".g-tiles small").Select(s => s.TextContent));
+        Assert.Equal(3, cut.FindAll(".g-tiles .of").Count); // every tile has its small middle line, so the three line up
+        Assert.StartsWith("of ", cut.Find(".g-tiles .of").TextContent); // check-ins out of the days planned
         Assert.Equal(["Look", "Reminders", "Preferences", "Habits", "General"], cut.FindAll("p.gt").Select(s => s.TextContent));
+    }
+
+    [Fact]
+    public async Task A_long_level_name_gets_a_smaller_size()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, SmallSteps.Core.Habit.EveryDay);
+        var data = SmallSteps.UI.Services.HabitStore.Parse(Store.ExportJson())!;
+        data.Habits.Single(x => x.Id == read.Id).CreatedOn = Store.Today.AddDays(-215).ToString("yyyy-MM-dd");
+        await Store.ReplaceAsync(data);
+        for (var d = 0; d < 210; d++)
+            await Store.SetCountAsync(read.Id, Store.Today.AddDays(-d), 1);
+
+        var cut = Render<Settings>();
+
+        var tiles = cut.FindAll(".g-tiles b");
+        Assert.Equal("Mountain", tiles[2].TextContent);
+        Assert.Contains("s", tiles[2].ClassList);   // 8 letters: the small size, so it fits a third of the phone
+        Assert.Equal("210", tiles[1].TextContent);
+        Assert.Empty(tiles[1].ClassList);           // 3 digits keep the large size
+        Assert.Equal("200+ days", cut.FindAll(".g-tiles .of")[2].TextContent);
     }
 
     [Fact]

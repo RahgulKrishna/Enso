@@ -55,4 +55,4 @@ html[data-skin="glass"] .undo {
     color: var(--g-ink);
     border-radius: 24px;
 }
-html[data-skin="glass"] .undo-btn { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc); }
+html[data-skin="glass"] .undo-btn { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc-ink); }

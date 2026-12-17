@@ -83,7 +83,7 @@
 }
 
 .tw-set {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-weight: 600;
 }
 
@@ -134,7 +134,7 @@ html[data-skin="glass"] .tw-sheet {
     border-radius: 32px 32px 0 0;
 }
 html[data-skin="glass"] .tw-band { background: color-mix(in srgb, var(--g-acc) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-acc) 40%, transparent); }
-html[data-skin="glass"] .tw-set { color: var(--g-acc); }
+html[data-skin="glass"] .tw-set { color: var(--g-acc-ink); }
 
 /* the glass look: a glass card in the middle of the screen; AM/PM, hour, minute; Cancel and Set at the bottom */
 .tw-pop {

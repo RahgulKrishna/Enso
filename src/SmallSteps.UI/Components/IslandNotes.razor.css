@@ -7,16 +7,16 @@
 
 .note-tick {
     display: inline-flex;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 /* the habit, and its icon, in green; the rest in the pill's own colour */
 .note-icon {
     display: inline-flex;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 .note-lead {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     font-weight: 600;
 }

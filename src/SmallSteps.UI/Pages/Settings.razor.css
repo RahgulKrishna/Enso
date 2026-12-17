@@ -150,13 +150,13 @@ html[data-skin="glass"] .group.access { border: none; box-shadow: var(--g-rimsh)
 .g-warn { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgba(240, 166, 58, .18); color: #F0A63A; }
 .g-alert .t b { display: block; font-size: 15px; font-weight: 700; }
 .g-alert .t span { font-size: 13px; font-weight: 500; color: var(--g-mut); }
-.g-alert button { all: unset; flex: none; height: 36px; padding: 0 16px; border-radius: 18px; background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc); font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.g-alert button { all: unset; flex: none; height: 36px; padding: 0 16px; border-radius: 18px; background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc-ink); font-size: 13.5px; font-weight: 700; cursor: pointer; }
 
 .g-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 6px; }
-.g-tiles > * { all: unset; box-sizing: border-box; min-width: 0; padding: 14px; border-radius: 22px; color: var(--g-ink); }
+.g-tiles > * { all: unset; box-sizing: border-box; min-width: 0; padding: 14px 12px; border-radius: 22px; color: var(--g-ink); }
 .g-tiles > button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.g-tiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.05; letter-spacing: -.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.g-tiles .a b { color: var(--g-acc); }
+.g-tiles b { display: block; font-size: 22px; font-weight: 800; line-height: 23px; /* the same height at every size, so the tiles line up */ letter-spacing: -.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-tiles .a b { color: var(--g-acc-ink); }
 .g-tiles small { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 500; color: var(--g-mut); }
 
 html[data-skin="glass"] .sp p.gt { margin: 22px 0 10px 6px; font-size: 14px; font-weight: 600; color: var(--g-mut); }
@@ -165,7 +165,9 @@ html[data-skin="glass"] .sp p.gt { margin: 22px 0 10px 6px; font-size: 14px; fon
 /* the three numbers are all time; Progress shows one period at a time */
 .g-allt { margin: 14px 4px 0; font-size: 13px; font-weight: 600; color: var(--g-mut); }
 .g-allt + .g-tiles { margin-top: 8px; }
-.g-tiles b i { font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--g-mut); }
+.g-tiles b.m { font-size: 18px; }
+.g-tiles b.s { font-size: 15px; letter-spacing: -.03em; }
+.g-tiles .of { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--g-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Alarm colour: a dot in the row; in the sheet, six swatches, each a small alarm glow */
 .g-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }

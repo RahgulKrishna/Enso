@@ -29,7 +29,7 @@
 }
 
 .tabbar ::deep .tab.active {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
 }
 
 /* "You": a round photo (or initials, or a person) the size of the other icons; a ring when it's the open tab */
@@ -101,7 +101,7 @@
 .gbar ::deep .gtab.active {
     background: var(--g-sel-bg);
     box-shadow: var(--g-sel-sh);
-    color: var(--g-acc);
+    color: var(--g-acc-ink);
 }
 
 .gbar .me {

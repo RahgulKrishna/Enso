@@ -68,8 +68,8 @@
     text-overflow: ellipsis;
 }
 
-.me.up { color: var(--g-acc); font-weight: 600; }
-.me.dn { color: var(--g-acc); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.me.up { color: var(--g-acc-ink); font-weight: 600; }
+.me.dn { color: var(--g-acc-ink); font-weight: 700; display: flex; align-items: center; gap: 4px; }
 
 /* the action: an empty ring to tick, + to add one, a filled tick when done */
 .mk {
@@ -215,7 +215,7 @@ html[data-skin="glass"] .gc.d { background: linear-gradient(var(--g-done-bg), va
 /* a habit to quit: days free, and the way to the next goal */
 .qtx { left: 70px; right: 110px; bottom: auto; top: 24px; }
 .qn { position: absolute; right: 18px; top: 18px; text-align: right; pointer-events: none; }
-.qn b { display: block; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--g-acc); }
+.qn b { display: block; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--g-acc-ink); }
 .qn span { display: block; font-size: 12.5px; font-weight: 600; color: var(--g-mut); margin-top: 4px; }
 .qbar { position: absolute; left: 70px; right: 18px; bottom: 16px; height: 6px; border-radius: 3px; background: var(--g-trk); overflow: hidden; pointer-events: none; }
 .qbar em { display: block; height: 100%; background: var(--g-acc); border-radius: 3px; }

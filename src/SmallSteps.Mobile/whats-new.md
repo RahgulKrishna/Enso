@@ -1,6 +1,4 @@
-- Glass: a new alarm screen in a colour you choose (You > Alarm colour)
-- Glass: done habits are shaded edge to edge in the list; smoother taps
-- Glass: tap Perfect days to see how many of your days were perfect
-- Glass: the time wheel ticks as it turns, with H and M above it
-- Glass: a new habit is scrolled into view; Next buttons are glass
-- Glass: pie colours are told apart; You shows check-ins of planned, all time
+- Glass: green, blue and red words are darker in light mode, so they read clearly
+- Glass: You tiles fit any number or level name; each shows a small line, like "of 800"
+- Glass: easier to tap: past days on a habit, Select, Reorder, Back, the view switch
+- Glass: chart labels and weekday letters are easier to read

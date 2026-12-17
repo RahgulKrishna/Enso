@@ -132,7 +132,7 @@
 }
 
 .tok.done {
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     padding: 0 1px;
     margin: 0;
     cursor: pointer;
@@ -602,7 +602,7 @@ html[data-skin="glass"] .tok.now {
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
 }
-html[data-skin="glass"] .tok.done { color: var(--g-acc); }
+html[data-skin="glass"] .tok.done { color: var(--g-acc-ink); }
 html[data-skin="glass"] .tok.pending { color: var(--g-fnt); border-bottom-color: var(--g-fnt); }
 
 html[data-skin="glass"] .panel {
@@ -654,7 +654,7 @@ html[data-skin="glass"] .panel .seg.four { background: none; box-shadow: none; p
 html[data-skin="glass"] .seg.four button { height: 40px; border-radius: 20px; background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-ink); white-space: nowrap; }
 html[data-skin="glass"] .seg.four button.on { background: var(--g-sel-bg); box-shadow: var(--g-sel-sh); color: var(--g-sel-ink); }
 
-html[data-skin="glass"] .allow { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc); }
+html[data-skin="glass"] .allow { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc-ink); }
 
 html[data-skin="glass"] .foot { background: none; }
 
@@ -675,7 +675,7 @@ html[data-skin="glass"] .add-btn[disabled] { background: var(--g-gl2); color: va
 .g-cost input { all: unset; flex: 1; min-width: 0; font-size: 32px; font-weight: 800; letter-spacing: -.03em; color: var(--g-ink); }
 .g-cost input::placeholder { color: var(--g-fnt); }
 .g-cost .per { font-size: 15px; font-weight: 600; color: var(--g-mut); }
-.g-save { color: var(--g-acc); font-weight: 700; }
+.g-save { color: var(--g-acc-ink); font-weight: 700; }
 
 /* which days: a chosen day is a solid green circle with a tick of contrast; a day left out is only a thin ring with a
    faint letter, so Weekdays (no Sat, Sun) reads at once against the green page */
@@ -700,6 +700,6 @@ html[data-skin="glass"] .foot .btn-go.next {
     background: var(--g-frost);
     backdrop-filter: blur(18px) saturate(170%);
     -webkit-backdrop-filter: blur(18px) saturate(170%);
-    color: var(--g-acc);
+    color: var(--g-acc-ink);
     box-shadow: var(--g-rimsh), var(--g-gldrop);
 }

@@ -93,7 +93,7 @@
     white-space: nowrap;
 }
 
-.sp ::deep .val.accent { color: var(--accent); }
+.sp ::deep .val.accent { color: var(--accent-ink, var(--accent)); }
 
 .sp ::deep .chev {
     color: var(--sub);
@@ -188,7 +188,7 @@ html[data-skin="glass"] .sp ::deep .pill,
 html[data-skin="glass"] .sp ::deep .pill.go {
     background: var(--g-gl2);
     box-shadow: var(--g-rimsh);
-    color: var(--g-acc);
+    color: var(--g-acc-ink);
     font-weight: 700;
 }
 

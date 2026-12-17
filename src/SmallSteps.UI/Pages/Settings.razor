@@ -45,10 +45,10 @@
             <p class="g-allt">All time · since @first.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</p>
         }
         <div class="g-tiles">
-            <button type="button" class="g" @onclick='() => Go("summary")'><b>@checkIns.ToString("N0")<i>/@planned.ToString("N0")</i></b><small>Check-ins</small></button>
-            <button type="button" class="g a" @onclick='() => Go("badges")'><b>@bestStreak</b><small>Best streak</small></button>
+            <button type="button" class="g" @onclick='() => Go("summary")'><b class="@Fit(checkIns.ToString("N0"))">@checkIns.ToString("N0")</b><span class="of">of @planned.ToString("N0")</span><small>Check-ins</small></button>
+            <button type="button" class="g a" @onclick='() => Go("badges")'><b class="@Fit(bestStreak.ToString("N0"))">@bestStreak.ToString("N0")</b><span class="of">@(bestStreak == 1 ? "day" : "days")</span><small>Best streak</small></button>
             <button type="button" class="g" @onclick='() => Go("badges")'>
-                <b style="@(topLevel is { } tl ? $"color:{tl.Color}" : "")">@(topLevel?.Name ?? "–")</b><small>Top level</small>
+                <b class="@Fit(topLevel?.Name ?? "–")" style="@(topLevel is { } tl ? $"color:{tl.Color}" : "")">@(topLevel?.Name ?? "–")</b><span class="of">@(topLevel is { } lv ? $"{lv.Days}+ days" : $"First at {Milestones.All[0].Days} days")</span><small>Top level</small>
             </button>
         </div>
 
@@ -373,6 +373,9 @@
     // "Habits as" and "Alarm colour": sheets, and the phone's Back closes them first
     private bool habitsAsOpen, alarmOpen, backTaken;
     private string? previewAt;
+
+    /// <summary>A tile's big word gets smaller as it gets longer, so "12,345" or "Mountain" fits a third of a phone.</summary>
+    private static string Fit(string text) => text.Length switch { <= 4 => "", <= 6 => "m", _ => "s" };
 
     private void PreviewAlarm(IPhoneAlarms phone)
     {

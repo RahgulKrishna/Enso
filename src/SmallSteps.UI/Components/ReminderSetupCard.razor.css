@@ -226,4 +226,4 @@ html[data-skin="glass"] .rs {
     border-radius: 26px;
 }
 html[data-skin="glass"] .ok .mark { background: var(--g-acc); color: var(--g-on); }
-html[data-skin="glass"] .rs-pill { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc); }
+html[data-skin="glass"] .rs-pill { background: var(--g-gl2); box-shadow: var(--g-rimsh); color: var(--g-acc-ink); }

@@ -9,20 +9,24 @@
 html[data-skin="glass"] {
     --g-ink: #111A0A;
     --g-mut: rgba(17, 26, 10, .74);
-    --g-fnt: rgba(17, 26, 10, .55);
+    --g-fnt: rgba(17, 26, 10, .66);   /* the lightest words still read 4.5:1 on the green page */
     --g-on: #ffffff;
     --g-gl: rgba(255, 255, 255, .17);
     --g-gl2: rgba(255, 255, 255, .3);
     --g-trk: rgba(17, 26, 10, .09);
     --g-edge: rgba(30, 72, 14, .15);
     --g-acc: #2E8B3A;
+    --g-disc: #267A33;
+    --g-acc-ink: #17531F;    /* green words: the fill green is too light to read on the green page (2.6:1); this is 5.4:1 */
     --g-acc2: #7CC46F;
     --g-dn: rgba(80, 170, 70, .17);
     --g-dnedge: rgba(46, 139, 58, .3);
     --g-danger: #C9372C;
+    --g-danger-ink: #8E241C;  /* red words on the green page, 4.5:1 and up */
     --g-sheet: rgba(246, 250, 240, .9);
     --g-page: #B4D09F;
     --g-quit: #1D7FA6;
+    --g-quit-ink: #0F5470;   /* blue words, as --g-acc-ink */
     --g-quit2: #7CC6E2;
     --g-v: #138567;          /* card visuals: mint */
     --g-v2: #62C4A6;
@@ -33,6 +37,7 @@ html[data-skin="glass"] {
     --g-it-edge: inset 0 0 0 1px rgba(46, 139, 58, .16);
     --g-t-hi: #2E8B3A;
     --g-t-md: #B7791F;
+    --g-t-md-ink: #6E4A0E;
     --g-t-lo: #C9372C;
     --g-amb: radial-gradient(110% 58% at 0% 0%, #84bd4c 0%, transparent 60%),
              radial-gradient(95% 56% at 100% 38%, #5bb490 0%, transparent 62%),
@@ -82,9 +87,10 @@ html[data-skin="glass"] {
     --danger: var(--g-danger);
     --go: var(--g-acc);
     --go-fill: var(--g-acc);
-    --up: var(--g-acc);
-    --down: var(--g-danger);
+    --up: var(--g-acc-ink);
+    --down: var(--g-danger-ink);
     --accent: var(--g-acc);
+    --accent-ink: var(--g-acc-ink); /* words in the accent (Classic has none, so its rules fall back to --accent) */
     --on-accent: var(--g-on);
     --quit: var(--g-quit);
     --on-quit: #ffffff;
@@ -110,13 +116,17 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-trk: rgba(255, 255, 255, .1);
     --g-edge: rgba(255, 255, 255, .13);
     --g-acc: #A6D14A;
+    --g-acc-ink: #A6D14A;
+    --g-disc: #A6D14A;
     --g-acc2: #DDF5A0;
     --g-dn: rgba(120, 170, 40, .24);
     --g-dnedge: rgba(186, 230, 96, .34);
     --g-danger: #FF6B5E;
+    --g-danger-ink: #FF6B5E;
     --g-sheet: rgba(22, 30, 18, .9);
     --g-page: #060B06;
     --g-quit: #6CC8E8;
+    --g-quit-ink: #6CC8E8;
     --g-quit2: #CBEFFB;
     --g-v: #7FE0C4;
     --g-v2: #CFF6EA;
@@ -127,6 +137,7 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-it-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .13);
     --g-t-hi: #A6D14A;
     --g-t-md: #F2C14E;
+    --g-t-md-ink: #F2C14E;
     --g-t-lo: #FF6B5E;
     --g-amb: radial-gradient(120% 60% at 0% 0%, #2f5a12 0%, transparent 55%),
              radial-gradient(90% 55% at 100% 45%, #0f4a33 0%, transparent 60%),
@@ -178,13 +189,17 @@ html[data-skin="glass"][data-theme="dark"] {
         --g-trk: rgba(255, 255, 255, .1);
         --g-edge: rgba(255, 255, 255, .13);
         --g-acc: #A6D14A;
+        --g-acc-ink: #A6D14A;
+        --g-disc: #A6D14A;
         --g-acc2: #DDF5A0;
         --g-dn: rgba(120, 170, 40, .24);
         --g-dnedge: rgba(186, 230, 96, .34);
         --g-danger: #FF6B5E;
+        --g-danger-ink: #FF6B5E;
         --g-sheet: rgba(22, 30, 18, .9);
         --g-page: #060B06;
         --g-quit: #6CC8E8;
+        --g-quit-ink: #6CC8E8;
         --g-quit2: #CBEFFB;
         --g-v: #7FE0C4;
         --g-v2: #CFF6EA;
@@ -195,6 +210,7 @@ html[data-skin="glass"][data-theme="dark"] {
         --g-it-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .13);
         --g-t-hi: #A6D14A;
         --g-t-md: #F2C14E;
+        --g-t-md-ink: #F2C14E;
         --g-t-lo: #FF6B5E;
         --g-amb: radial-gradient(120% 60% at 0% 0%, #2f5a12 0%, transparent 55%),
                  radial-gradient(90% 55% at 100% 45%, #0f4a33 0%, transparent 60%),
@@ -240,6 +256,10 @@ html[data-skin="glass"][data-theme="dark"] {
 html[data-skin="glass"] .quit-scope,
 html[data-skin="glass"] .g-quit {
     --g-acc: var(--g-quit);
+    --g-acc-ink: var(--g-quit-ink);
+    --g-disc: var(--g-quit);
+    --accent-ink: var(--g-quit-ink);
+    --up: var(--g-quit-ink);
     --g-acc2: var(--g-quit2);
     --g-v: var(--g-quit);
     --g-v2: var(--g-quit2);
@@ -429,7 +449,18 @@ html[data-skin="glass"] .switch:checked {
 
 html[data-skin="glass"] .switch:checked::after { background: #fff; }
 
-html[data-skin="glass"] .link { color: var(--g-acc); }
+html[data-skin="glass"] .link { color: var(--g-acc-ink); }
+
+/* Touch areas: small controls keep their look but take a taller invisible area round them, close to Android's 48 dp */
+html[data-skin="glass"] :is(.link, .nav-link, .rest-link, .g-pchip, .g-vt button, .dots .cell) { position: relative; }
+html[data-skin="glass"] :is(.link, .nav-link, .rest-link, .g-pchip, .g-vt button, .dots .cell)::before { content: ""; position: absolute; }
+html[data-skin="glass"] .link::before { inset: -11px -6px; }
+html[data-skin="glass"] .nav-link::before { inset: -6px -4px; }
+html[data-skin="glass"] .rest-link::before { inset: -8px 0 -14px; }
+html[data-skin="glass"] .g-pchip::before { inset: -7px -2px; }
+html[data-skin="glass"] .g-vt button::before { inset: -9px -1px; }
+html[data-skin="glass"] .dots { row-gap: 14px; }
+html[data-skin="glass"] .dots .cell::before { inset: -7px -11px; }
 
 /* the new-version bar and the loading screen sit on the glass too */
 html[data-skin="glass"] .update {
@@ -440,7 +471,7 @@ html[data-skin="glass"] .update {
     box-shadow: var(--g-rimsh), var(--g-gldrop);
 }
 
-html[data-skin="glass"] .update button { color: var(--g-acc); }
+html[data-skin="glass"] .update button { color: var(--g-acc-ink); }
 
 /* a habit just added lands with a green glow */
 @keyframes g-land { 0% { transform: scale(.86); opacity: 0; } 55% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
@@ -539,7 +570,7 @@ html.g-moving[data-skin="glass"] .lg-bend {
 }
 .g-opts > button > span { flex: 1; }
 .g-opts > button small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--g-mut); }
-.g-opts > button .ok { color: var(--g-acc); opacity: 0; }
+.g-opts > button .ok { color: var(--g-acc-ink); opacity: 0; }
 .g-opts > button.on { box-shadow: inset 0 0 0 2px var(--g-acc); }
 .g-opts > button.on .ok { opacity: 1; }
 .g-opts > button:active { transform: scale(.98); }

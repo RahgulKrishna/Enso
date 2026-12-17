@@ -379,9 +379,9 @@ html[data-skin="glass"] .track span { background: color-mix(in srgb, var(--g-ink
 html[data-skin="glass"] .hb.t-hi .track span { background: var(--g-t-hi); }
 html[data-skin="glass"] .hb.t-md .track span { background: var(--g-t-md); }
 html[data-skin="glass"] .hb.t-lo .track span { background: var(--g-t-lo); }
-html[data-skin="glass"] .hb.t-hi .r { color: var(--g-t-hi); }
-html[data-skin="glass"] .hb.t-md .r { color: var(--g-t-md); }
-html[data-skin="glass"] .hb.t-lo .r { color: var(--g-t-lo); }
+html[data-skin="glass"] .hb.t-hi .r { color: var(--g-acc-ink); }
+html[data-skin="glass"] .hb.t-md .r { color: var(--g-t-md-ink); }
+html[data-skin="glass"] .hb.t-lo .r { color: var(--g-danger-ink); }
 html[data-skin="glass"] .r small { color: var(--g-mut); }
 
 .g-tleg { display: flex; gap: 14px; padding: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--g-mut); }
@@ -419,7 +419,7 @@ html[data-skin="glass"] .quitting {
 .g-qrow .track { display: block; height: 6px; border-radius: 3px; background: var(--g-trk); margin-top: 7px; overflow: hidden; }
 html[data-skin="glass"] .g-qrow .track span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--g-quit), var(--g-quit2)); }
 .g-qrow .r { flex: none; min-width: 58px; text-align: right; }
-.g-qrow .r b { display: block; font-size: 22px; font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--g-quit); }
+.g-qrow .r b { display: block; font-size: 22px; font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--g-quit-ink); }
 .g-qrow .r small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--g-mut); }
 
 /* by month: a bar each, in green */
@@ -444,7 +444,7 @@ html[data-skin="glass"] .alltime b { color: var(--g-ink); font-size: 15px; font-
 
 /* the three numbers on top: a small icon each */
 .g-sic { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 10px; background: var(--g-it-bg); box-shadow: var(--g-it-edge); color: var(--g-ico); }
-.g-sic.a { color: var(--g-acc); }
+.g-sic.a { color: var(--g-acc-ink); }
 
 /* hardest day: a little calendar page with the day's first letter */
 .g-cal-ic { position: relative; }
