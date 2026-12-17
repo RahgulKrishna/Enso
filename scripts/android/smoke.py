@@ -75,7 +75,7 @@ def screen_size() -> tuple[int, int]:
 
 def find(label: str, xml: str, sized: bool = True) -> tuple[int, int, int, int] | None:
     """Bounds of the first element whose text starts with the label ("You$": whose text is exactly "You").
-    Off the screen a web element's box shrinks to nothing at the edge it's past; sized=False returns that box too."""
+    Off the screen a web element's box can shrink to nothing; sized=False returns that box too (for reports)."""
     exact = label.endswith("$")
     label = label.rstrip("$")
     for m in re.finditer(r"<node [^>]*>", xml):
@@ -88,6 +88,11 @@ def find(label: str, xml: str, sized: bool = True) -> tuple[int, int, int, int] 
             if not sized or (x2 > x1 and y2 > y1):
                 return x1, y1, x2, y2
     return None
+
+
+def placed(xml: str) -> list[tuple[str, str]]:
+    """Every text on the screen with its box: the same list before and after a swipe means the page didn't move."""
+    return re.findall(r'<node [^>]*?(?:text|content-desc)="([^"]+)"[^>]*?bounds="([^"]*)"', xml)
 
 
 def hide_keyboard() -> None:
@@ -106,21 +111,24 @@ def tap(label: str, xml: str | None = None) -> bool:
     width, height = screen_size()
     last = None
     misses = 0
-    for _ in range(20):
+    up = False
+    for _ in range(24):
         b = find(label, xml)
         if b is None:
-            # Off the screen it has no size, so it isn't listed. It's usually below, but Back puts a page back where
-            # it was scrolled to, which can leave it above. Its empty box sits at the edge it's past: scroll that way.
-            # With no box to go by, look down four times, then up.
+            # Off the screen it has no size, so it isn't listed. It's usually below: look down. Back puts a page back
+            # where it was scrolled to, which can leave it above, so once a swipe stops moving the page (its end), look
+            # up instead. Where an off-screen element's empty box sits isn't reliable, so it isn't used.
             misses += 1
-            if misses > 10:
+            if misses > 12:
                 return False
-            edge = find(label, xml, sized=False)
-            up = edge[1] < height // 2 if edge else misses > 4
             start, end = (int(height * 0.3), int(height * 0.7)) if up else (int(height * 0.7), int(height * 0.3))
             adb("shell", "input", "swipe", str(width // 2), str(start), str(width // 2), str(end), "400")
             time.sleep(1)
-            xml = screen()
+            before, xml = xml, screen()
+            if placed(xml) == placed(before):
+                if up:
+                    return False  # both ends reached
+                up = True
             continue
         x1, y1, x2, y2 = b
         cy = (y1 + y2) // 2
