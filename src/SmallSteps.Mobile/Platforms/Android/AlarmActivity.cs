@@ -586,7 +586,7 @@ public sealed class AlarmActivity : Activity
     /// <summary>The slider's knob: two arrows at rest; a tick or a cross once letting go would answer.</summary>
     private sealed class KnobView : View
     {
-        private static readonly Path Left = ParsePath(LeftPath), Right = ParsePath(RightPath), Check = ParsePath(CheckPath), Cross = ParsePath(CrossPath);
+        private static readonly Path ArrowLeft = ParsePath(LeftPath), ArrowRight = ParsePath(RightPath), Check = ParsePath(CheckPath), Cross = ParsePath(CrossPath);
         private readonly Palette _p;
         private readonly Paint _disc = new(PaintFlags.AntiAlias);
         private readonly Paint? _rim;
@@ -637,8 +637,8 @@ public sealed class AlarmActivity : Activity
                 return;
             }
             var apart = Dp(Context!, 11);
-            DrawIcon(canvas, Left, c - apart, c, Dp(Context!, 19), 3f, _line);
-            DrawIcon(canvas, Right, c + apart, c, Dp(Context!, 19), 3f, _line);
+            DrawIcon(canvas, ArrowLeft, c - apart, c, Dp(Context!, 19), 3f, _line);
+            DrawIcon(canvas, ArrowRight, c + apart, c, Dp(Context!, 19), 3f, _line);
         }
     }
 
@@ -811,9 +811,9 @@ public sealed class AlarmActivity : Activity
         {
             base.OnSizeChanged(w, h, oldw, oldh);
             _shownDx = float.NaN; // the gradients are as large as the track
-            _track.SetShader(_p.Full
-                ? new LinearGradient(0, 0, 0, h, Fade(.16f, Color.Black), Fade(.16f, Color.Black), Shader.TileMode.Clamp!)
-                : new LinearGradient(0, 0, 0, h, Fade(.13f, Color.White), Fade(.05f, Color.White), Shader.TileMode.Clamp!));
+            // the colours as an array: two single ints would go to Android's newer "long" colours, which crashes
+            var (top, bottom) = _p.Full ? (Fade(.16f, Color.Black), Fade(.16f, Color.Black)) : (Fade(.13f, Color.White), Fade(.05f, Color.White));
+            _track.SetShader(new LinearGradient(0, 0, 0, h, new int[] { top, bottom }, new float[] { 0f, 1f }, Shader.TileMode.Clamp!));
             _rim.SetShader(Rim(w, h));
         }
     }

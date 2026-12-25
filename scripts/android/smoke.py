@@ -573,6 +573,33 @@ if found in ("Use without an account", "Continue with Google"):
              f"its own: {own_screen}. {opened_in}. Answered: {answered}. Ensō cards after: {' / '.join(cards) or 'none'}. "
              f"In front while ringing: {' / '.join(ringing)[:160]}; after: {' / '.join(top)[:160]}")
 
+        # the other styles and the round buttons: chosen in You → Alarm screen, then a test alarm for each
+        for style, reply, button in (("Ensō", "Buttons", "I will"), ("Full colour", "Slide", "Not today")):
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            found, xml = wait_for("Today", "Something went wrong", seconds=30)
+            tap("You$", xml)
+            found, xml = wait_for("Alarm screen", "Something went wrong", seconds=20)
+            tap("Alarm screen", xml)
+            found, xml = wait_for("Full colour", "Something went wrong", seconds=20)
+            chose = tap(style + "$", xml) and tap(reply + "$")
+            time.sleep(1)
+            chose = tap("Preview the alarm") and chose
+            time.sleep(1)
+            adb("shell", "input", "keyevent", "3")  # home, so only the alarm itself can show its words
+            adb("logcat", "-c")
+            rang, xml = wait_for("Remind me in", seconds=120)
+            shot("alarm-" + ("enso" if reply == "Buttons" else "full"))
+            answered = rang is not None and tap(button + "$", xml)
+            time.sleep(3)
+            gone = not any("AlarmActivity" in line for line in adb("shell", "dumpsys", "activity", "activities").splitlines()
+                           if "ResumedActivity" in line)
+            step(f"Alarm screen: {style} with {reply} opens and is answered", bool(chose and answered and gone), xml,
+                 f"Chosen: {chose}. Shown: {rang is not None}. Answered: {answered}. Closed: {gone}\n{app_errors()[-1500:]}")
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            wait_for("Alarm screen", "Today", seconds=20)
+            back()
+            time.sleep(1)
+
         # Erase all data takes the reminder logs with it: they were about habits that are gone
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "Something went wrong", seconds=30)
