@@ -46,6 +46,10 @@ public sealed class CloudSync
     public event Action? Changed;
 
     public CloudUser? User { get; private set; }
+
+    /// <summary>The account's photo: the copy kept on this device, there before Google answers, else Google's own.</summary>
+    public string? Photo => _store.AccountPhoto ?? User?.Photo;
+
     public SyncState State { get; private set; } = SyncState.SignedOut;
 
     /// <summary>False until the Firebase SDK has loaded (or when it can't, e.g. offline).</summary>
@@ -99,6 +103,7 @@ public sealed class CloudSync
         _pendingUpload?.Cancel();
         await _cloud.SignOutAsync();
         User = null; // before the reset, so the emptied device is never uploaded over the account
+        await _store.SetAccountPhotoAsync(null);
         _applyingRemote = true;
         try { await _store.ResetAsync(); }
         finally { _applyingRemote = false; }
@@ -110,9 +115,11 @@ public sealed class CloudSync
         User = user;
         if (user is null)
         {
+            await _store.SetAccountPhotoAsync(null);
             SetState(SyncState.SignedOut);
             return;
         }
+        _ = KeepPhotoAsync(user);
 
         SetState(SyncState.Connecting);
 
@@ -162,6 +169,25 @@ public sealed class CloudSync
         // greet them by their Google first name unless they already chose a name (this change syncs too)
         if (string.IsNullOrWhiteSpace(_store.Name) && user.GivenName is { } given)
             await _store.SetNameAsync(given);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Keeps the account's photo on the device, and follows it when it changes.</summary>
+    private async Task KeepPhotoAsync(CloudUser user)
+    {
+        if (string.IsNullOrEmpty(user.Photo) || (_store.LinkedUid is { } linked && linked != user.Uid))
+            await _store.SetAccountPhotoAsync(null); // none, or another account's
+        if (string.IsNullOrEmpty(user.Photo))
+            return;
+        string? photo = null;
+        try { photo = await _cloud.PhotoAsync(user.Photo); }
+        catch (Exception) { /* its address is kept instead */ }
+        if (User != user)
+            return; // signed out meanwhile
+        photo ??= _store.AccountPhoto ?? user.Photo;
+        if (photo == _store.AccountPhoto)
+            return;
+        await _store.SetAccountPhotoAsync(photo);
         Changed?.Invoke();
     }
 

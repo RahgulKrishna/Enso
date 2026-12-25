@@ -404,4 +404,24 @@ public class BrandTests : AppTestContext
         Assert.Equal("Small steps, full circle.", cut.Find(".hero-tag").TextContent);
         Assert.NotNull(cut.Find("svg.logo[aria-label='Ensō']"));
     }
+
+    [Fact]
+    public async Task The_account_photo_is_there_at_the_next_start_before_Google_answers()
+    {
+        Cloud.Account = new CloudUser("uid-1", "Arun Kumar", "a@example.com", "https://photos.example/a.jpg");
+        Cloud.PhotoData = "data:image/jpeg;base64,AAAA";
+        await Sync.SignInAsync();
+        Assert.Equal("data:image/jpeg;base64,AAAA", Sync.Photo);
+
+        // the next start: the device copy is loaded, nobody is signed in yet
+        var store = new HabitStore(Clock, Browser);
+        var sync = new CloudSync(store, new FakeCloud());
+        await store.EnsureLoadedAsync();
+        Assert.Null(sync.User);
+        Assert.Equal("data:image/jpeg;base64,AAAA", sync.Photo);
+
+        await Sync.SignOutAsync(); // leaves nothing of the account behind
+        Assert.Null(Sync.Photo);
+        Assert.Equal("", Browser.Storage["ss-account-photo"]);
+    }
 }

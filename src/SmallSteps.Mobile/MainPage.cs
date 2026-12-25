@@ -28,6 +28,7 @@ public sealed class MainPage : ContentPage
                 web.OverScrollMode = Android.Views.OverScrollMode.Never; // no stretch when a page is pulled past its end
                 web.SetBackgroundColor(Android.Graphics.Color.Transparent);
                 SystemBars.Watch(web);
+                LaunchScreen.Watch(web);
             }
         };
 #endif

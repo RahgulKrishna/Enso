@@ -41,15 +41,19 @@
         }
     </div>
 
-    <p class="note">Press a volume button to silence the alarm. The screen stays, so you can still answer.</p>
+    @* the same place says when the test comes, so nothing moves and it's in view *@
+    @if (previewAt is { } at)
+    {
+        <p class="note at" role="status">A test alarm comes at @at. Lock the phone to see it as it comes.</p>
+    }
+    else
+    {
+        <p class="note">Press a volume button to silence the alarm. The screen stays, so you can still answer.</p>
+    }
 
     @if (Phone is { } phone)
     {
         <button type="button" class="btn btn-go try" @onclick="() => Preview(phone)">Preview the alarm</button>
-        @if (previewAt is { } at)
-        {
-            <p class="note at" role="status">A test alarm comes at @at. Lock the phone to see it as it comes.</p>
-        }
     }
 </SettingsPage>
 

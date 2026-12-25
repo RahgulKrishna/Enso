@@ -190,6 +190,23 @@ export async function testNotification() {
     }
 }
 
+// The account's photo as a data: URL, small enough to keep on the device (null when it can't be read).
+export async function photo(url) {
+    try {
+        const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+        const blob = response.ok ? await response.blob() : null;
+        if (!blob || !blob.type.startsWith('image/') || blob.size > 200_000) return null;
+        return await new Promise((done, failed) => {
+            const reader = new FileReader();
+            reader.onload = () => done(reader.result);
+            reader.onerror = failed;
+            reader.readAsDataURL(blob);
+        });
+    } catch {
+        return null;
+    }
+}
+
 // When a reminder last reached this device: sw-push.js writes it on every push.
 export async function lastReminder() {
     try {

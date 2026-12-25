@@ -142,23 +142,6 @@
                 }
             }
 
-            @if (perfectOpen)
-            {
-                @* the chip's story: perfect days since the first day, the run now and the best run *@
-                var pd = PerfectDays();
-                <div class="g-sheet-bg" @onclick="() => perfectOpen = false"></div>
-                <div class="g-sheet g-perfect" role="dialog" aria-label="Perfect days">
-                    <span class="g-grab"></span>
-                    <h2>Perfect days</h2>
-                    <p class="g-d">A perfect day is one where every habit planned for it is done.</p>
-                    <ul class="g-pnums">
-                        <li><b>@PerfectStreak</b><span>@(PerfectStreak == 1 ? "Day" : "Days") in a row now<small>Starts again after a day with a habit missed</small></span></li>
-                        <li><b>@pd.Best</b><span>Longest run<small>Your most perfect days in a row so far</small></span></li>
-                        <li><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><span>Days that were perfect<small>@pd.Perfect of @pd.Days @(pd.Days == 1 ? "day" : "days") since @pd.Start.ToString("d MMMM yyyy", Culture)</small></span></li>
-                    </ul>
-                </div>
-            }
-
             @if (Selected == Store.Today && Store.Quitting is { Count: > 0 } gquitting)
             {
                 <p class="g-grp quit-scope"><Icon Name="shield" Size="15" Stroke="2" /> Quitting</p>
@@ -171,6 +154,23 @@
                 </section>
             }
         }
+    }
+
+    @if (perfectOpen)
+    {
+        @* on every kind of day, one with nothing planned too; the chip's story: perfect days since the first day, the run now and the best run *@
+        var pd = PerfectDays();
+        <div class="g-sheet-bg" @onclick="() => perfectOpen = false"></div>
+        <div class="g-sheet g-perfect" role="dialog" aria-label="Perfect days">
+            <span class="g-grab"></span>
+            <h2>Perfect days</h2>
+            <p class="g-d">A perfect day is one where every habit planned for it is done.</p>
+            <ul class="g-pnums">
+                <li><b>@PerfectStreak</b><span>@(PerfectStreak == 1 ? "Day" : "Days") in a row now<small>Miss one habit and it goes back to 0</small></span></li>
+                <li><b>@pd.Best</b><span>Best<small>Your most perfect days in a row</small></span></li>
+                <li><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><span>Days that were perfect<small>@pd.Perfect of @pd.Days @(pd.Days == 1 ? "day" : "days") since @pd.Start.ToString("d MMMM yyyy", Culture)</small></span></li>
+            </ul>
+        </div>
     }
 }
 else
@@ -370,7 +370,6 @@ else
         : Selected == Store.Today.AddDays(-1) ? "Yesterday"
         : Selected.ToString("dddd", Culture);
 
-    /// <summary>Days in a row with every habit done, up to today (or yesterday, while today is still open).</summary>
     private bool perfectOpen;
 
     /// <summary>
@@ -383,7 +382,7 @@ else
         int days = 0, perfect = 0, run = 0, best = 0;
         for (var day = start; day <= Store.Today; day = day.AddDays(1))
         {
-            var planned = Store.ScheduledOn(day).Any(h => !h.IsRestOn(day));
+            var planned = Planned(day);
             var done = AllDone(day);
             if (planned && (day < Store.Today || done))
                 days++;
@@ -392,28 +391,35 @@ else
                 perfect++;
                 best = Math.Max(best, ++run);
             }
-            else if (day < Store.Today)
+            else if (planned && day < Store.Today)
                 run = 0;
         }
         return (start, days, perfect, best);
     }
 
+    /// <summary>
+    /// Days in a row with every habit done, up to today (or yesterday, while today is still open). A day with nothing
+    /// planned, or only rest, is passed over: it neither counts nor ends the run.
+    /// </summary>
     private int PerfectStreak
     {
         get
         {
-            var day = Store.Today;
-            if (!AllDone(day))
-                day = day.AddDays(-1);
+            var start = Summaries.TrackingStart(Store.Active.Where(h => !h.IsQuit).ToList()) ?? Store.Today;
             var n = 0;
-            while (n < 3660 && AllDone(day))
+            for (var day = Store.Today; day >= start; day = day.AddDays(-1))
             {
-                n++;
-                day = day.AddDays(-1);
+                if (AllDone(day))
+                    n++;
+                else if (day < Store.Today && Planned(day))
+                    break;
             }
             return n;
         }
     }
+
+    /// <summary>Something was to be done that day: a habit due and not on a rest day.</summary>
+    private bool Planned(DateOnly day) => Store.ScheduledOn(day).Any(h => !h.IsRestOn(day));
 
     /// <summary>Today's next habit with a time still ahead (not a repeating one), if it isn't done yet.</summary>
     private Habit? UpNextHabit

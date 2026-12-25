@@ -5,7 +5,7 @@ using Android.OS;
 
 namespace SmallSteps.Mobile;
 
-[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
+[Activity(Theme = "@style/EnsoLaunch", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode |
                            ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
@@ -14,6 +14,7 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
         SystemBars.EdgeToEdge(this);
+        LaunchScreen.Show(this);
         if (savedInstanceState is null) // not when Android rebuilds the screen: it was handled then
             AndroidPhoneAlarms.Instance.FromOldNotification(Intent);
     }

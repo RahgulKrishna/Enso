@@ -60,6 +60,9 @@ public interface ICloud
 
     Task WatchAsync(string uid);
 
+    /// <summary>The photo itself as a data: URL, so it can be kept on the device; null when it couldn't be read.</summary>
+    Task<string?> PhotoAsync(string url) => Task.FromResult<string?>(null);
+
     /// <summary>"on", "off", "denied", "install" (iPhone, not on the Home Screen), "unsupported" or "not-configured".</summary>
     Task<string> RemindersStatusAsync();
 
@@ -127,6 +130,8 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSig
         await (await Module).InvokeVoidAsync("save", uid, json, updatedAt);
 
     public async Task WatchAsync(string uid) => await (await Module).InvokeVoidAsync("watch", uid);
+
+    public async Task<string?> PhotoAsync(string url) => await (await Module).InvokeAsync<string?>("photo", url);
 
     public async Task<string> RemindersStatusAsync() => await (await Module).InvokeAsync<string>("remindersStatus");
 

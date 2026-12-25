@@ -1,30 +1,35 @@
-/* "4 of 6 allowed": a bar per permission, white when allowed. */
-.group.summary { padding: 14px 16px; }
+/* "4 of 6 allowed": a ring that fills, with a tick once all are allowed. */
+.group.summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+}
+
+.sum-ring { flex: none; fill: none; stroke-width: 5; stroke-linecap: round; }
+.sum-ring .rail { stroke: var(--fill-2); }
+.sum-ring .part { stroke: var(--prog, var(--accent)); }
+.sum-ring .tick { stroke: var(--prog, var(--accent)); stroke-width: 3; stroke-linejoin: round; }
+
+.sum-n {
+    position: absolute;
+    left: 16px;
+    width: 48px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+}
 
 .sum-title {
     margin: 0;
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 600;
 }
 
-.bars {
-    display: flex;
-    gap: 4px;
-    margin: 10px 0 9px;
-}
-
-.bars span {
-    flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--fill-2);
-}
-
-.bars span.on { background: var(--accent); }
-
 .sum-text {
-    margin: 0;
-    font-size: 13px;
+    margin: 2px 0 0;
+    font-size: 12px;
     color: var(--sub);
 }
 

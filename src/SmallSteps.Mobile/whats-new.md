@@ -1,4 +1,4 @@
-- New alarm screen: pick a style, how you answer and a colour in You, Alarm screen
-- Press a volume button to silence the alarm, as with a call
-- Classic: black and white, with green only in your progress
-- Smoother opening, clearer Perfect days, and a simpler tour
+- Alarm: the Poster time fills the screen, and each answer gets its own message
+- Opens with one ensō, and your profile photo is there at once
+- Perfect days: a day with nothing planned no longer ends your run
+- Permissions: a ring shows how many are allowed

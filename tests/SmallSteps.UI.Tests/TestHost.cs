@@ -68,6 +68,10 @@ public sealed class FakeCloud : ICloud
 
     public Task WatchAsync(string uid) => Task.CompletedTask;
 
+    /// <summary>What the photo's address holds (null: it can't be read).</summary>
+    public string? PhotoData { get; set; }
+    public Task<string?> PhotoAsync(string url) => Task.FromResult(PhotoData);
+
     public string RemindersState { get; set; } = "off";
     public string ReminderAnswer { get; set; } = "on";
     public List<string> ReminderDevices { get; } = [];

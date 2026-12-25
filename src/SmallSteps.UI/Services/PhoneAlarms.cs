@@ -186,10 +186,13 @@ public sealed class AlarmLook
 [JsonSerializable(typeof(WidgetBook))]
 public sealed partial class AlarmBookJson : JsonSerializerContext;
 
+/// <summary>What the alarm screen says once it's answered: large words, and a line under them.</summary>
+public sealed record AlarmReply(string Words, string Line);
+
 /// <summary>The words on the alarm screen and in the notification.</summary>
 public static class AlarmText
 {
-    // habit names that start with a doing word read as "Time to Read"; the rest as "Time for Gym"
+    // habit names that start with a doing word read as "You need to Read"; the rest as "You need to do Gym"
     private static readonly HashSet<string> Verbs = new(StringComparer.OrdinalIgnoreCase)
     {
         "read", "drink", "walk", "run", "cycle", "meditate", "stretch", "eat", "journal", "study", "sleep", "call",
@@ -197,22 +200,35 @@ public static class AlarmText
         "brush", "floss", "plan", "review", "water", "wake", "work", "code", "draw", "paint", "sing", "dance",
     };
 
-    /// <summary>"Time to Read", "Time for Gym": the habit's name is kept as it was typed.</summary>
-    public static string Title(string name) => StartsWithVerb(name) ? $"Time to {name.Trim()}" : $"Time for {name.Trim()}";
+    /// <summary>"You need to Read", "You need to do Gym": the habit's name is kept as it was typed.</summary>
+    public static string Title(string name) => $"{Lead(name)} {name.Trim()}";
 
     /// <summary>The small line over the habit's name on the alarm screen: "You need to" (Read), "You need to do" (Gym).</summary>
     public static string Lead(string name) => StartsWithVerb(name) ? "You need to" : "You need to do";
 
     private static bool StartsWithVerb(string name) => Verbs.Contains(name.Trim().Split(' ', 2)[0]);
 
-    /// <summary>Shown for a moment once the alarm is answered, so it's clear what the answer did.</summary>
-    public static string Answered(Habit habit, bool will) =>
-        habit.Id == TestId ? "Reminders work"
-        : !will ? "Skipped for today"
-        : habit.Target > 1 ? $"One more for {habit.Name}"
-        : $"{habit.Name} is ticked for today";
+    private static readonly string[] Cheers = ["Awesome!", "You showed up.", "That's the spirit.", "One step closer.", "Well done."];
+    private static readonly string[] Comforts = ["That's okay.", "No worries.", "Be kind to yourself."];
 
-    public static string Snoozed(int minutes) => $"Reminds you in {minutes} min";
+    /// <summary>
+    /// Fills the screen for a moment once the alarm is answered: a few warm words that change from day to day, and under
+    /// them what the answer did.
+    /// </summary>
+    public static AlarmReply Answered(Habit habit, bool will, int streak, DateOnly today)
+    {
+        var words = will ? Cheers : Comforts;
+        return new(words[today.DayNumber % words.Length],
+            habit.Id == TestId ? "This was a test, so nothing changed"
+            : !will ? $"{habit.Name} is skipped for today"
+            : habit.Target > 1 ? $"One more for {habit.Name}"
+            : streak > 0 ? $"{habit.Name} · {streak + 1} days in a row"
+            : $"{habit.Name} · a good start");
+    }
+
+    /// <summary>"Back in 5 min", "Read · 9:35 PM".</summary>
+    public static AlarmReply Snoozed(Habit habit, int minutes, DateTime now) =>
+        new($"Back in {minutes} min", $"{habit.Name} · {Clock(TimeOnly.FromDateTime(now.AddMinutes(minutes)))}");
 
     /// <summary>"in 5 min · 7:00", or "7:00" when it's on time.</summary>
     public static string When(TimeOnly habitTime, DateTime now)
@@ -233,6 +249,10 @@ public static class AlarmText
     /// <summary>The pretend habit a test reminder rings for.</summary>
     public static Habit TestHabit(bool alarm) =>
         new(TestId, "Test reminder", "bell", "Reminders work", Habit.EveryDay, DateOnly.MinValue, Alarm: alarm);
+
+    /// <summary>What a test alarm's screen shows: an everyday habit, so it looks as a real alarm will.</summary>
+    public static Habit SampleHabit { get; } =
+        new(TestId, "Read", "book-open", "This is a test", Habit.EveryDay, DateOnly.MinValue, Alarm: true);
 
     /// <summary>"6:55 PM": 12-hour, the way most people read a clock.</summary>
     public static string Clock(TimeOnly time) => time.ToString("h:mm tt", CultureInfo.InvariantCulture);
@@ -257,7 +277,8 @@ public static class AlarmText
     public static string NotificationText(Habit habit, int streak) =>
         Detail(habit.Note, streak) is { Length: > 0 } detail ? detail : "Will you do it?";
 
-    /// <summary>Notification title: "Read in 5 min", or "Time to Read" when on time.</summary>
+    /// <summary>Notification title: "Read in 5 min", or "You need to Read" when on time.</summary>
     public static string NotificationTitle(Habit habit) =>
-        habit.RemindBefore > 0 ? $"{habit.Name} in {habit.RemindBefore} min" : Title(habit.Name);
+        habit.Id == TestId ? habit.Name // "Test reminder"
+        : habit.RemindBefore > 0 ? $"{habit.Name} in {habit.RemindBefore} min" : Title(habit.Name);
 }

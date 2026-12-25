@@ -102,6 +102,18 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         SkinChanged?.Invoke();
     }
 
+    /// <summary>The Google account's photo, kept on this device so it's there from the first frame. Never synced.</summary>
+    public string? AccountPhoto { get; private set; }
+
+    private const string AccountPhotoKey = "ss-account-photo";
+
+    public async Task SetAccountPhotoAsync(string? photo)
+    {
+        AccountPhoto = string.IsNullOrEmpty(photo) ? null : photo;
+        try { await browser.SaveAsync(AccountPhotoKey, AccountPhoto ?? ""); }
+        catch (Exception) { /* shown this time; loaded again next start */ }
+    }
+
     public async Task SetHabitsAsAsync(string view)
     {
         HabitsAs = view == "list" ? "list" : "grid";
@@ -188,6 +200,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             AlarmColour = AlarmColours.Of(await browser.LoadAsync(AlarmColourKey)).Key;
             AlarmStyle = AlarmStyles.Of(await browser.LoadAsync(AlarmStyleKey)).Key;
             AlarmAnswer = AlarmReplies.Of(await browser.LoadAsync(AlarmAnswerKey)).Key;
+            AccountPhoto = await browser.LoadAsync(AccountPhotoKey) is { Length: > 0 } photo ? photo : null;
         }
         catch (Exception) { /* storage unavailable: the classic look */ }
 

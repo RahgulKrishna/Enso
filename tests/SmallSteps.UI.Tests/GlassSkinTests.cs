@@ -1,5 +1,7 @@
 using Bunit;
 using SmallSteps.UI.Pages;
+using SmallSteps.Core;
+using SmallSteps.UI.Services;
 
 namespace SmallSteps.UI.Tests;
 
@@ -292,9 +294,31 @@ public class GlassYouTests : AppTestContext
         var numbers = cut.FindAll(".g-pnums li").Select(li => li.TextContent).ToList();
         Assert.Equal(3, numbers.Count);
         Assert.Contains("in a row now", numbers[0]);
-        Assert.Contains("Longest run", numbers[1]);
+        Assert.Contains("Best", numbers[1]);
         Assert.Contains("Days that were perfect", numbers[2]);
         Assert.Contains("since", numbers[2]);
+    }
+
+    [Fact]
+    public async Task A_day_with_nothing_planned_does_not_end_the_perfect_days()
+    {
+        // Gym on Mondays and Wednesdays since Mon 23 Nov; today is Thu 3 Dec, so nothing is planned today or in between
+        var data = HabitStore.Parse(Store.ExportJson())!;
+        var gym = StoredHabit.From(new Habit("gym", "Gym", "dumbbell", null,
+            new HashSet<DayOfWeek> { DayOfWeek.Monday, DayOfWeek.Wednesday }, new DateOnly(2026, 11, 23)));
+        data.Habits.Clear();
+        data.Habits.Add(gym);
+        data.Counts.Clear();
+        foreach (var day in new[] { "2026-11-23", "2026-11-25", "2026-11-30", "2026-12-02" })
+            data.Counts[day] = new() { ["gym"] = 1 };
+        await Store.ReplaceAsync(data);
+        var cut = Render<Today>();
+
+        cut.Find(".g-pchip").Click();
+        Assert.Equal(["4", "4", "100%"], cut.FindAll(".g-pnums b").Select(b => b.TextContent));
+
+        await cut.InvokeAsync(() => Store.SetCountAsync("gym", new DateOnly(2026, 11, 25), 0)); // a planned day missed ends it
+        cut.WaitForAssertion(() => Assert.Equal(["2", "2", "75%"], cut.FindAll(".g-pnums b").Select(b => b.TextContent)));
     }
 
     [Fact]

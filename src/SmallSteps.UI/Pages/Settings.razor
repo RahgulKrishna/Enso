@@ -17,7 +17,7 @@
         @* the glass look, as in the design: you in a card, what needs your OK, three numbers, then the settings in groups *@
         var missing = Phone is { } ph ? PhonePermissions.Missing(PhonePermissions.For(ph, ph.Status().Exact)) : 0;
         <button type="button" class="g-prof g" @onclick='() => Go("settings/account")'>
-            <span class="g-av">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="26" /> }</span>
+            <span class="g-av">@if (Sync.Photo is { } photo) { <img src="@photo" alt="" decoding="sync" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="26" /> }</span>
             <span class="t">
                 <b>@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</b>
                 @if (Sync.User is not null)
@@ -168,7 +168,7 @@
     @* You, on top: your photo, name and Google account; tap it for the Account page *@
     <div class="me-head">
         <button type="button" class="profile" @onclick='() => Go("settings/account")'>
-            <span class="avatar">@if (Sync.User?.Photo is { } photo) { <img src="@photo" alt="" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="30" /> }</span>
+            <span class="avatar">@if (Sync.Photo is { } photo) { <img src="@photo" alt="" decoding="sync" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="30" /> }</span>
             <span class="pname">@(string.IsNullOrWhiteSpace(Store.Name) ? "Add your name" : Store.Name)</span>
             <span class="pmail">@(Sync.User?.Email ?? "Not signed in · saved on this device")</span>
             @if (Sync.User is not null)

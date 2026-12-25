@@ -149,10 +149,19 @@ public class AlarmBookTests : AppTestContext
     public async Task The_alarm_screen_says_what_the_answer_did()
     {
         var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
-        Assert.Equal("Read is ticked for today", AlarmText.Answered(read, will: true));
-        Assert.Equal("Skipped for today", AlarmText.Answered(read, will: false));
-        Assert.Equal("One more for Drink water", AlarmText.Answered(read with { Name = "Drink water", Target = 8 }, will: true));
-        Assert.Equal("Reminders work", AlarmText.Answered(AlarmText.TestHabit(alarm: true), will: true));
+        var day = new DateOnly(2026, 12, 25);
+        var yes = AlarmText.Answered(read, will: true, streak: 21, day);
+        var no = AlarmText.Answered(read, will: false, streak: 21, day);
+
+        Assert.Equal("Read · 22 days in a row", yes.Line);
+        Assert.Equal("Read is skipped for today", no.Line);
+        Assert.NotEqual(yes.Words, no.Words);
+        Assert.NotEqual(yes.Words, AlarmText.Answered(read, will: true, streak: 22, day.AddDays(1)).Words); // not the same every day
+        Assert.Equal("Read · a good start", AlarmText.Answered(read, will: true, streak: 0, day).Line);
+        Assert.Equal("One more for Drink water", AlarmText.Answered(read with { Name = "Drink water", Target = 8 }, true, 3, day).Line);
+        Assert.Equal("This was a test, so nothing changed", AlarmText.Answered(AlarmText.SampleHabit, true, 0, day).Line);
+        Assert.Equal(new AlarmReply("Back in 5 min", "Read · 9:35 PM"), AlarmText.Snoozed(read, 5, new DateTime(2026, 12, 25, 21, 30, 0)));
+        Assert.Equal("Test reminder", AlarmText.NotificationTitle(AlarmText.TestHabit(alarm: true)));
     }
 
     [Fact]
@@ -179,9 +188,9 @@ public class AlarmBookTests : AppTestContext
 public class AlarmTextTests
 {
     [Theory]
-    [InlineData("Read", "Time to Read")]
-    [InlineData("Drink water", "Time to Drink water")]
-    [InlineData("Gym", "Time for Gym")]
+    [InlineData("Read", "You need to Read")]
+    [InlineData("Drink water", "You need to Drink water")]
+    [InlineData("Gym", "You need to do Gym")]
     public void Title_reads_naturally(string name, string expected) => Assert.Equal(expected, AlarmText.Title(name));
 
     [Fact]
@@ -299,6 +308,9 @@ public class EditHabitPhoneTests : AppTestContext
         Assert.Contains("Unrestricted battery", cut.Find(".perm-battery").TextContent);
         Assert.Contains("Alarms and reminders", cut.Find(".perm-exactalarms").TextContent);
         Assert.Equal("3 of 5 allowed", cut.Find(".sum-title").TextContent);
+        Assert.Equal("2 permissions required", cut.Find(".sum-text").TextContent);
+        Assert.Equal("60 100", cut.Find(".sum-ring .part").GetAttribute("stroke-dasharray"));
+        Assert.Empty(cut.FindAll(".sum-ring .tick"));
         Assert.DoesNotContain("Habit reminders", cut.Markup);
 
         // allowed in the phone's settings, then back to the app
@@ -352,6 +364,8 @@ public class EditHabitPhoneTests : AppTestContext
         Assert.Empty(cut.FindAll(".perm-autostart"));
         Assert.Empty(cut.FindAll(".perm-lockscreen"));
         Assert.Empty(cut.FindAll(".perm-recents"));
+        Assert.Equal("All allowed", cut.Find(".sum-title").TextContent); // the ring is full, with a tick
+        Assert.NotNull(cut.Find(".sum-ring .tick"));
 
         phone.NeedsAutostart = true;
         phone.HasLockScreenSwitch = true;

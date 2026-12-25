@@ -20,8 +20,9 @@
 .ap .ap-top { font-size: 1.7em; font-weight: 700; color: var(--ink); }
 .ap-full .ap-top { font-size: 2.2em; font-weight: 600; margin-bottom: 1.1em; }
 
-.ap-digits { display: flex; flex-direction: column; margin: 1.2em 0 2em -.5em; color: var(--main); }
-.ap-digits span { font-size: var(--dig); font-weight: 800; line-height: .82; letter-spacing: -.07em; }
+.ap-digits { display: block; flex: none; height: var(--digh); margin: 1.2em 0 1.6em -.9em; color: var(--main); }
+.ap-hm { display: flex; flex-direction: column; transform: scaleY(var(--tall)); transform-origin: 0 0; }
+.ap .ap-hm span { font-size: var(--dig); font-weight: 800; line-height: .82; letter-spacing: -.07em; }
 
 .ap-ring { position: relative; width: 23em; height: 23em; margin-bottom: 1.6em; color: var(--main); display: grid; place-items: center; flex: none; }
 .ap-ring ::deep .logo { position: absolute; inset: 0; width: 100%; height: 100%; }

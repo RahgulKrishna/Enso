@@ -18,8 +18,11 @@
     <link rel="stylesheet" href="SmallSteps.Mobile.styles.css" />
     <style>
         /* In the app the phone is busy starting .NET while this shows, so any moving logo stutters.
-           The ensō stands still, the size and place the launch screen just before drew it; only the words fade in. */
+           The ensō stands still, the size and place LaunchScreen.cs draws it. */
         .boot-stroke { animation: none; stroke-dasharray: 101 0; }
+        /* LaunchScreen.cs covers this with the same picture and does the fade, so here it just goes */
+        .boot, .boot-word, .boot-tag { animation: none; transition: none; }
+        .boot.boot-out { display: none; }
         /* phone apps don't show a scroll bar down the side */
         html, * { scrollbar-width: none; }
         ::-webkit-scrollbar { display: none; }

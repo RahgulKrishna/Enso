@@ -39,7 +39,9 @@ public sealed class AlarmActivity : Activity
     private Habit? _habit;
     private TextView? _top;
     private ClockView? _clockView;
-    private TextView? _said;
+    private FrameLayout? _root;
+    private Palette? _palette;
+    private int _streak;
     private Action<string>? _pending; // the answer given, carried out once its line has been read
     private bool _left;
 
@@ -146,7 +148,7 @@ public sealed class AlarmActivity : Activity
         if (string.IsNullOrEmpty(id))
             return false;
         var book = AndroidPhoneAlarms.Load();
-        var habit = id == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : book.Find(id);
+        var habit = id == AlarmText.TestId ? AlarmText.SampleHabit : book.Find(id);
         if (habit is null)
         {
             AndroidPhoneAlarms.Log($"alarm screen for a deleted habit ({id}): closed");
@@ -157,8 +159,8 @@ public sealed class AlarmActivity : Activity
         _habit = habit;
         _shown = this;
         _left = false;
-        var streak = book.Streaks.GetValueOrDefault(id);
-        var page = Build(habit, streak, book.Look ?? new AlarmLook());
+        _streak = book.Streaks.GetValueOrDefault(id);
+        var page = Build(habit, _streak, book.Look ?? new AlarmLook());
         SetContentView(page);
         page.Post(() => AndroidPhoneAlarms.Log($"alarm screen shown for {habit.Name}{AndroidPhoneAlarms.SinceRang(id)}"));
         return true;
@@ -176,32 +178,44 @@ public sealed class AlarmActivity : Activity
     private void Answer(bool will)
     {
         if (_habit is { } habit)
-            Say(AlarmText.Answered(habit, will), id => AndroidPhoneAlarms.Instance.Answer(id, will));
+            Say(AlarmText.Answered(habit, will, _streak, DateOnly.FromDateTime(DateTime.Now)), will, id => AndroidPhoneAlarms.Instance.Answer(id, will));
     }
 
-    private void Snooze(int minutes) =>
-        Say(AlarmText.Snoozed(minutes), id => AndroidPhoneAlarms.Instance.Snooze(id, minutes));
+    private void Snooze(int minutes)
+    {
+        if (_habit is { } habit)
+            Say(AlarmText.Snoozed(habit, minutes, DateTime.Now), will: false, id => AndroidPhoneAlarms.Instance.Snooze(id, minutes));
+    }
 
     /// <summary>
-    /// The sound stops at once and a line says what the answer did ("Read is ticked for today"); a moment later the
-    /// answer is carried out and the screen closes.
+    /// The sound stops at once and the reply fills the screen: "Awesome! Read · 22 days in a row", on the alarm colour for
+    /// "I will" and on black for the rest. A moment later, or at a tap, the answer is carried out and the screen closes.
     /// </summary>
-    private void Say(string line, Action<string> answer)
+    private void Say(AlarmReply reply, bool will, Action<string> answer)
     {
         if (_habitId is not { } id || _left || _pending is not null)
             return;
         _pending = answer;
         AlarmSound.Stop(id); // another habit's alarm goes on
-        if (_said is not null)
-        {
-            _said.Text = line;
-            _said.Visibility = ViewStates.Visible;
-        }
-        _clock.PostDelayed(() =>
+        void Done()
         {
             if (_habitId == id)
                 Complete(id);
-        }, 900);
+        }
+        if (_root is not null && _palette is { } p)
+        {
+            var said = ReplyView(reply, will, p);
+            said.Click += (_, _) => Done();
+            _root.AddView(said, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            _root.SetBackgroundColor(will ? p.Fill : Color.Black);
+            Bars(will ? p.Fill : Color.Black, !will || p.FillIsDark);
+            if (Moving(this))
+            {
+                said.Alpha = 0;
+                said.Animate()!.Alpha(1)!.SetDuration(180)!.Start();
+            }
+        }
+        _clock.PostDelayed(Done, 1800);
     }
 
     /// <summary>Carries out the answer given, once, and closes the screen if it still shows that habit.</summary>
@@ -266,9 +280,8 @@ public sealed class AlarmActivity : Activity
         {
             _top = Text(this, "", 17, p.Ink, 700);
             page.AddView(_top, Wrap(side));
-            var digits = Math.Clamp((tall - 430) / 1.6f, 84, 176);
-            _clockView = new PosterClock(this, p, Dp(digits));
-            page.AddView(_clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(14) });
+            _clockView = new PosterClock(this, p); // takes all the room the rest leaves
+            page.AddView(_clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f) { TopMargin = Dp(14) });
             nameSize = 46;
         }
         ShowTime();
@@ -278,7 +291,9 @@ public sealed class AlarmActivity : Activity
         if (AlarmText.Detail(habit.Note, streak) is { Length: > 0 } detail)
             page.AddView(Text(this, detail, 15, p.Muted), Wrap(side, top: 6));
 
-        page.AddView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f)); // the space between
+        page.AddView(new View(this), style == AlarmStyles.Poster
+            ? new LinearLayout.LayoutParams(1, Dp(24))
+            : new LinearLayout.LayoutParams(1, 0, 1f)); // the space between
 
         if (AlarmReplies.Of(look.Answer).Key == AlarmReplies.Buttons)
             page.AddView(RoundButtons(p), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
@@ -294,15 +309,29 @@ public sealed class AlarmActivity : Activity
         root.SetFitsSystemWindows(true);
         root.SetBackgroundColor(p.Page);
         root.AddView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-        _said = Text(this, "", 28, p.Text, 800);
-        _said.SetPadding(Dp(30), 0, Dp(30), 0);
-        _said.SetBackgroundColor(p.Page);
-        _said.Clickable = true; // nothing under it can be tapped any more
-        _said.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite; // read out when it appears
-        _said.Visibility = ViewStates.Gone;
-        root.AddView(_said, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        _root = root;
+        _palette = p;
         Bars(p.Page, p.LightIcons);
         return root;
+    }
+
+    /// <summary>The reply over the whole screen: a tick for "I will", the words, and what the answer did.</summary>
+    private LinearLayout ReplyView(AlarmReply reply, bool will, Palette p)
+    {
+        Color page = will ? p.Fill : Color.Black, ink = will ? p.OnFill : Color.ParseColor("#F5F5F7");
+        var view = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical, Clickable = true }; // covers the buttons under it
+        view.SetGravity(GravityFlags.Center);
+        view.SetPadding(Dp(28), 0, Dp(28), 0);
+        view.SetBackgroundColor(page);
+        view.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite; // read out when it appears
+        if (will)
+            view.AddView(new MarkView(this, CheckPath, ink, page), new LinearLayout.LayoutParams(Dp(92), Dp(92)) { BottomMargin = Dp(28) });
+        var words = Text(this, reply.Words, 0, ink, 800);
+        words.SetTextSize(ComplexUnitType.Dip, 44);
+        words.LetterSpacing = -0.04f;
+        view.AddView(words, Wrap(GravityFlags.CenterHorizontal));
+        view.AddView(Text(this, reply.Line, 17, will ? ink : p.Quiet, 500), Wrap(GravityFlags.CenterHorizontal, top: 12));
+        return view;
     }
 
     /// <summary>The time now, wherever this style shows it.</summary>
@@ -411,6 +440,10 @@ public sealed class AlarmActivity : Activity
         public Color OnMain { get; } = Color.ParseColor(full ? colour.Page : colour.OnBase);
         public Color Chip { get; } = full ? Color.Transparent : Color.ParseColor("#1C1C1E");
         public Color? ChipRim { get; } = full ? Color.ParseColor(colour.OnPage) : null;
+        public Color Fill { get; } = Color.ParseColor(colour.Page);
+        public Color OnFill { get; } = Color.ParseColor(colour.OnPage);
+        public Color Quiet { get; } = Color.ParseColor("#A1A1A6");
+        public bool FillIsDark { get; } = colour.OnPage == "#FFFFFF";
         public bool LightIcons { get; } = !full || colour.OnPage == "#FFFFFF";
     }
 
@@ -486,32 +519,41 @@ public sealed class AlarmActivity : Activity
         }
     }
 
-    /// <summary>Poster: the hour over the minutes, in the alarm colour.</summary>
+    /// <summary>
+    /// Poster: the hour over the minutes, two digits as wide as the screen, stretched a little to fill the height it has.
+    /// </summary>
     private sealed class PosterClock : ClockView
     {
         private const float DigitHeight = 0.711f; // of the font size, in Roboto
         private const float Row = 0.82f;
+        private const float Rows = DigitHeight + Row + 0.03f;
+        private const float Flattest = 0.76f, Tallest = 1.25f;
         private readonly Paint _paint;
-        private readonly float _size;
 
-        public PosterClock(Context context, Palette p, float size) : base(context)
+        public PosterClock(Context context, Palette p) : base(context)
         {
-            _size = size;
-            _paint = new Paint(PaintFlags.AntiAlias) { Color = p.Main, TextSize = size };
+            _paint = new Paint(PaintFlags.AntiAlias) { Color = p.Main };
             _paint.SetTypeface(Weight(800));
             _paint.LetterSpacing = -0.06f;
         }
 
-        protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec) =>
-            SetMeasuredDimension(MeasureSpec.GetSize(widthMeasureSpec), (int)Math.Ceiling(_size * (DigitHeight + Row + 0.03f)));
-
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas);
+            if (Width <= 0 || Height <= 0)
+                return;
+            _paint.TextSize = 100;
+            var wide = Width / (_paint.MeasureText("00") / 100 - 0.02f); // the size at which two digits fill the width
+            var size = Math.Min(wide, Height / (Rows * Flattest));
+            var stretch = Math.Clamp(Height / (Rows * size), Flattest, Tallest);
+            _paint.TextSize = size;
+            canvas.Save();
+            canvas.Scale(1, stretch);
             var parts = Time.Split(':');
-            var left = -_size * 0.04f; // a digit's own side space, so it lines up with the words below
+            var left = -size * 0.04f; // a digit's own side space, so it lines up with the words below
             for (var i = 0; i < parts.Length; i++)
-                canvas.DrawText(parts[i], left, _size * (DigitHeight + 0.015f + i * Row), _paint);
+                canvas.DrawText(parts[i], left, size * (DigitHeight + 0.015f + i * Row), _paint);
+            canvas.Restore();
         }
     }
 
@@ -579,7 +621,7 @@ public sealed class AlarmActivity : Activity
             base.OnDraw(canvas);
             float c = Width / 2f;
             canvas.DrawCircle(c, c, _filled ? c : c - _circle.StrokeWidth / 2, _circle);
-            DrawIcon(canvas, _mark, c, c, Dp(Context!, 32), 2.2f, _line);
+            DrawIcon(canvas, _mark, c, c, Width * 0.41f, 2.2f, _line);
         }
     }
 

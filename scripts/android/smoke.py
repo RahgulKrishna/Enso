@@ -444,7 +444,7 @@ if found in ("Use without an account", "Continue with Google"):
             for _ in range(36):  # up to 3 minutes
                 time.sleep(5)
                 notes = adb("shell", "dumpsys", "notification", "--noredact")
-                if PKG in notes and ("time to read" in notes.lower() or "Read" in notes.split(PKG, 1)[1][:4000]):
+                if PKG in notes and ("you need to read" in notes.lower() or "Read" in notes.split(PKG, 1)[1][:4000]):
                     rang = True
                     break
             time.sleep(3)

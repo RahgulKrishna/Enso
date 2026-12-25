@@ -14,17 +14,28 @@
     var known = PhonePermissions.Known(list);
     var allowed = list.Count(p => p.Allowed == true);
     <SettingsPage Title="Permissions">
-        @* how far along: one bar per permission the phone reports on *@
-        <div class="group summary">
-            <p class="sum-title">@allowed of @known allowed</p>
-            <div class="bars" aria-hidden="true">
-                @* filled from the left, like a progress bar *@
-                @foreach (var p in list.Where(p => p.Allowed is not null).OrderByDescending(p => p.Allowed == true))
+        @* how far along: a ring with the number allowed, a tick once all are *@
+        <div class="group summary @(allowed == known ? "all" : "")">
+            <svg class="sum-ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="rail" cx="24" cy="24" r="19" />
+                @if (allowed > 0)
                 {
-                    <span class="@(p.Allowed == true ? "on" : "")"></span>
+                    <circle class="part" cx="24" cy="24" r="19" pathLength="100" transform="rotate(-90 24 24)"
+                            stroke-dasharray="@((100.0 * allowed / known).ToString("0.#", CultureInfo.InvariantCulture)) 100" />
                 }
+                @if (allowed == known)
+                {
+                    <path class="tick" d="M31 19L21.5 29L17 24.5" />
+                }
+            </svg>
+            @if (allowed < known)
+            {
+                <span class="sum-n" aria-hidden="true">@allowed</span>
+            }
+            <div>
+                <p class="sum-title">@(allowed == known ? "All allowed" : $"{allowed} of {known} allowed")</p>
+                <p class="sum-text">@(allowed == known ? "Reminders come on time" : $"{known - allowed} {(known - allowed == 1 ? "permission" : "permissions")} required")</p>
             </div>
-            <p class="sum-text">@(allowed == known ? "Everything reminders need is allowed." : "Allow the rest so every reminder rings on time.")</p>
         </div>
         @if (status.Problem is { } problem)
         {

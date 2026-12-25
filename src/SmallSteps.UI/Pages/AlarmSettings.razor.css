@@ -26,4 +26,4 @@ html[data-skin="glass"] .pick .on { background: var(--g-sel-bg); color: var(--g-
 .cols .on { color: var(--text); font-weight: 600; }
 .cols .on i { outline: 2px solid var(--text); outline-offset: 3px; }
 .cols button:focus-visible { outline: 2px solid var(--text); border-radius: 12px; }
-.try { margin-top: 18px; }
+.try { margin-top: 4px; }
