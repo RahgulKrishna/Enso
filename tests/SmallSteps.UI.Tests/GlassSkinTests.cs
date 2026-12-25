@@ -289,9 +289,12 @@ public class GlassYouTests : AppTestContext
         cut.Find(".g-pchip").Click();
 
         Assert.Equal("Perfect days", cut.Find(".g-perfect h2").TextContent);
-        Assert.Contains("perfect", cut.Find(".g-pq").TextContent);
-        Assert.Contains("since you started on", cut.Find(".g-pq").TextContent);
-        Assert.Equal(["In a row now", "Best run", "Of your days"], cut.FindAll(".g-ptiles small").Select(s => s.TextContent));
+        var numbers = cut.FindAll(".g-pnums li").Select(li => li.TextContent).ToList();
+        Assert.Equal(3, numbers.Count);
+        Assert.Contains("in a row now", numbers[0]);
+        Assert.Contains("Longest run", numbers[1]);
+        Assert.Contains("Days that were perfect", numbers[2]);
+        Assert.Contains("since", numbers[2]);
     }
 
     [Fact]

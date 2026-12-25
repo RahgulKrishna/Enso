@@ -2,7 +2,6 @@ using Android.App;
 using Android.Content;
 using Android.Graphics;
 using Android.Graphics.Drawables;
-using Android.Graphics.Drawables.Shapes;
 using Android.OS;
 using Android.Runtime;
 using Android.Util;
@@ -17,41 +16,32 @@ using Color = Android.Graphics.Color;
 using Paint = Android.Graphics.Paint;
 using Path = Android.Graphics.Path;
 using RectF = Android.Graphics.RectF;
-using ShapeDrawable = Android.Graphics.Drawables.ShapeDrawable;
 using View = Android.Views.View;
 
 namespace SmallSteps.Mobile;
 
 /// <summary>
-/// The full-screen alarm, shaped like an incoming call: slide the habit's icon right for "I will", left for
-/// "Not today", or tap a "Remind me in" time. It is Android's own screen, not the app's web view, so it shows at once
-/// (no logo, no loading), in a task of its own: answering goes back to whatever was open (another app, the lock
-/// screen) and leaves no Ensō card in Recent apps. Classic: always dark; Fuji (wisteria) purple only on the rings and
-/// "I will". Glass (the app's glass look): the alarm colour chosen in the app glows over a dark or light page, a large
-/// clock, pulsing rings round a glass circle, and a glass slider and snooze chips, as in the design.
+/// The full-screen alarm, shaped like an incoming call: slide right for "I will", left for "Not today" (or tap two round
+/// buttons), or tap a "Remind me in" time. It is Android's own screen, not the app's web view, so it shows at once (no
+/// logo, no loading), in a task of its own: answering goes back to whatever was open (another app, the lock screen) and
+/// leaves no Ensō card in Recent apps. Its style (Poster, Ensō, Full colour), answer and colour are chosen in You →
+/// Alarm screen, and are the same in both looks of the app; AlarmPreview.razor draws it in small. The habit's name is the
+/// biggest thing to read. A volume button silences it, as with a call; the screen stays, to be answered.
 /// </summary>
 [Register("com.rahgulkrishna.enso.AlarmActivity")]
 public sealed class AlarmActivity : Activity
 {
-    private static readonly Color White = Color.ParseColor("#F5F5F7");
-    private static readonly Color Gray = Color.ParseColor("#8E8E93");
-    private static readonly Color Silver = Color.ParseColor("#D1D1D6");
-    private static readonly Color Card = Color.ParseColor("#1C1C1E");
-    private static readonly Color Fuji = Color.ParseColor("#8B81C3");
-    private static readonly Color FujiText = Color.ParseColor("#A59ACA");
-    private static readonly Color Tile = Color.ParseColor("#25213F");
-    private static readonly Color TileIcon = Color.ParseColor("#C3BCE6");
-
     private static AlarmActivity? _shown;
 
     private readonly Handler _clock = new(Looper.MainLooper!);
     private Java.Lang.Runnable? _tick;
     private string? _habitId;
     private Habit? _habit;
-    private TextView? _now;
-    private TextView? _when;
+    private TextView? _top;
+    private ClockView? _clockView;
+    private TextView? _said;
+    private Action<string>? _pending; // the answer given, carried out once its line has been read
     private bool _left;
-    private bool _glass;
 
     /// <summary>Opens the alarm screen for this habit.</summary>
     internal static Intent IntentFor(string habitId) =>
@@ -79,6 +69,9 @@ public sealed class AlarmActivity : Activity
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
+        var id = _habitId;
+        _habitId = null; // so finishing the one just answered doesn't close the screen the new one needs
+        Complete(id);
         Show(intent);
     }
 
@@ -97,6 +90,25 @@ public sealed class AlarmActivity : Activity
         base.OnPause();
     }
 
+    protected override void OnStop()
+    {
+        Complete(_habitId); // left while the line still showed: the answer counts all the same
+        base.OnStop();
+    }
+
+    /// <summary>A volume button silences the alarm, as with a call, and doesn't change the volume.</summary>
+    public override bool OnKeyDown(Keycode keyCode, KeyEvent? e)
+    {
+        if (!IsVolume(keyCode))
+            return base.OnKeyDown(keyCode, e);
+        AlarmSound.Silence("a volume button");
+        return true;
+    }
+
+    public override bool OnKeyUp(Keycode keyCode, KeyEvent? e) => IsVolume(keyCode) || base.OnKeyUp(keyCode, e);
+
+    private static bool IsVolume(Keycode key) => key is Keycode.VolumeUp or Keycode.VolumeDown or Keycode.VolumeMute;
+
     protected override void OnDestroy()
     {
         if (_shown == this)
@@ -108,7 +120,7 @@ public sealed class AlarmActivity : Activity
 #pragma warning disable CS0672, CS0618, CA1422 // still called while the app doesn't opt in to Android's back gestures
     public override void OnBackPressed()
     {
-        if (_habitId is not null && AlarmSound.IsRinging)
+        if (_pending is not null || (_habitId is not null && AlarmSound.IsRinging))
             return;
         Leave();
     }
@@ -146,8 +158,7 @@ public sealed class AlarmActivity : Activity
         _shown = this;
         _left = false;
         var streak = book.Streaks.GetValueOrDefault(id);
-        _glass = book.Look is { Skin: "glass" };
-        var page = book.Look is { Skin: "glass" } look ? BuildGlass(habit, streak, look) : Build(habit, streak);
+        var page = Build(habit, streak, book.Look ?? new AlarmLook());
         SetContentView(page);
         page.Post(() => AndroidPhoneAlarms.Log($"alarm screen shown for {habit.Name}{AndroidPhoneAlarms.SinceRang(id)}"));
         return true;
@@ -155,16 +166,7 @@ public sealed class AlarmActivity : Activity
 
     private void Tick()
     {
-        if (_habit is { } habit)
-        {
-            var now = DateTime.Now;
-            if (_now is not null && _glass)
-                BigClock(_now, TimeOnly.FromDateTime(now));
-            else if (_now is not null)
-                _now.Text = AlarmText.Clock(TimeOnly.FromDateTime(now));
-            if (_when is not null)
-                _when.Text = AlarmText.When(habit.Reminder ?? TimeOnly.FromDateTime(now), now);
-        }
+        ShowTime();
         if (_tick is not null)
             _clock.PostDelayed(_tick, 15_000);
     }
@@ -173,16 +175,46 @@ public sealed class AlarmActivity : Activity
 
     private void Answer(bool will)
     {
-        if (_habitId is { } id && !_left)
-            AndroidPhoneAlarms.Instance.Answer(id, will);
-        Leave();
+        if (_habit is { } habit)
+            Say(AlarmText.Answered(habit, will), id => AndroidPhoneAlarms.Instance.Answer(id, will));
     }
 
-    private void Snooze(int minutes)
+    private void Snooze(int minutes) =>
+        Say(AlarmText.Snoozed(minutes), id => AndroidPhoneAlarms.Instance.Snooze(id, minutes));
+
+    /// <summary>
+    /// The sound stops at once and a line says what the answer did ("Read is ticked for today"); a moment later the
+    /// answer is carried out and the screen closes.
+    /// </summary>
+    private void Say(string line, Action<string> answer)
     {
-        if (_habitId is { } id && !_left)
-            AndroidPhoneAlarms.Instance.Snooze(id, minutes);
-        Leave();
+        if (_habitId is not { } id || _left || _pending is not null)
+            return;
+        _pending = answer;
+        AlarmSound.Stop(id); // another habit's alarm goes on
+        if (_said is not null)
+        {
+            _said.Text = line;
+            _said.Visibility = ViewStates.Visible;
+        }
+        _clock.PostDelayed(() =>
+        {
+            if (_habitId == id)
+                Complete(id);
+        }, 900);
+    }
+
+    /// <summary>Carries out the answer given, once, and closes the screen if it still shows that habit.</summary>
+    private void Complete(string? id)
+    {
+        if (_pending is not { } answer || id is null)
+            return;
+        _pending = null;
+        if (_left)
+            return; // answered in the notification meanwhile
+        answer(id);
+        if (_habitId == id)
+            Leave();
     }
 
     /// <summary>Closes the screen and its task: back to the other app or the lock screen, nothing in Recent apps.</summary>
@@ -202,59 +234,151 @@ public sealed class AlarmActivity : Activity
 
     private static int Dp(Context context, float dp) => (int)Math.Round(dp * context.Resources!.DisplayMetrics!.Density);
 
-    private View Build(Habit habit, int streak)
+    private View Build(Habit habit, int streak, AlarmLook look)
     {
-        var now = DateTime.Now;
+        var style = AlarmStyles.Of(look.Style).Key;
+        var p = new Palette(AlarmColours.Of(look.Colour), style == AlarmStyles.Full);
+        var metrics = Resources!.DisplayMetrics!;
+        var tall = metrics.HeightPixels / metrics.Density; // a short screen gets a smaller clock, so the answers always fit
+        var side = style == AlarmStyles.Poster ? GravityFlags.Start : GravityFlags.CenterHorizontal;
+
         var page = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical };
-        page.SetGravity(GravityFlags.CenterHorizontal);
-        page.SetPadding(Dp(20), Dp(56), Dp(20), Dp(40));
+        page.SetGravity(side);
+        page.SetPadding(Dp(22), Dp(style == AlarmStyles.Full ? 48 : 32), Dp(22), Dp(24));
 
-        _now = Text(this, AlarmText.Clock(TimeOnly.FromDateTime(now)), 44, White, "sans-serif-light");
-        page.AddView(_now, Wrap());
-        _when = Text(this, AlarmText.When(habit.Reminder ?? TimeOnly.FromDateTime(now), now), 13, Gray);
-        page.AddView(_when, Wrap(top: 4));
+        _top = null;
+        _clockView = null;
+        float nameSize;
+        if (style == AlarmStyles.Enso)
+        {
+            var size = Math.Clamp(tall - 430, 150, 252);
+            _clockView = new EnsoClock(this, p);
+            page.AddView(_clockView, new LinearLayout.LayoutParams(Dp(size), Dp(size)) { BottomMargin = Dp(16) });
+            nameSize = 52;
+        }
+        else if (style == AlarmStyles.Full)
+        {
+            _top = Text(this, "", 22, p.Text, 600);
+            page.AddView(_top, Wrap(side));
+            nameSize = 76;
+        }
+        else
+        {
+            _top = Text(this, "", 17, p.Ink, 700);
+            page.AddView(_top, Wrap(side));
+            var digits = Math.Clamp((tall - 430) / 1.6f, 84, 176);
+            _clockView = new PosterClock(this, p, Dp(digits));
+            page.AddView(_clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(14) });
+            nameSize = 46;
+        }
+        ShowTime();
 
-        var icon = IconPaths(habit.Icon);
-        page.AddView(new RingsView(this, icon), new LinearLayout.LayoutParams(Dp(168), Dp(168)) { TopMargin = Dp(44) });
-        page.AddView(Text(this, AlarmText.Title(habit.Name), 20, White, "sans-serif-medium"), Wrap(top: 22));
+        page.AddView(Text(this, AlarmText.Lead(habit.Name), 15, p.Ink, 600), Wrap(side, top: style == AlarmStyles.Enso ? 0 : 22));
+        page.AddView(NameView(habit.Name.Trim(), nameSize, p, side), Wrap(side, top: 5));
         if (AlarmText.Detail(habit.Note, streak) is { Length: > 0 } detail)
-            page.AddView(Text(this, detail, 13, Gray), Wrap(top: 4));
+            page.AddView(Text(this, detail, 15, p.Muted), Wrap(side, top: 6));
 
         page.AddView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f)); // the space between
 
-        var track = new SlideTrack(this, icon, () => Answer(will: true), () => Answer(will: false), TrackLook.Classic);
-        page.AddView(track, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(80)));
+        if (AlarmReplies.Of(look.Answer).Key == AlarmReplies.Buttons)
+            page.AddView(RoundButtons(p), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        else
+            page.AddView(new SlideTrack(this, p, () => Answer(will: true), () => Answer(will: false)),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(76)));
 
-        var later = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Horizontal };
-        later.SetGravity(GravityFlags.CenterVertical);
-        later.AddView(Text(this, "zᶻ", 13, Fuji, "sans-serif-medium"));
-        var laterText = Text(this, "Remind me in", 13, Gray);
-        later.AddView(laterText, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = Dp(6) });
-        page.AddView(later, Wrap(top: 24));
-
-        var chips = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Horizontal };
-        foreach (var minutes in AlarmText.SnoozeMinutes)
-        {
-            var chip = Text(this, $"{minutes} min", 14, Silver);
-            chip.Background = Rounded(Card, Dp(24));
-            chip.SetPadding(0, Dp(14), 0, Dp(14));
-            chip.Clickable = true;
-            chip.Click += (_, _) => Snooze(minutes);
-            chips.AddView(chip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f) { LeftMargin = Dp(5), RightMargin = Dp(5) });
-        }
-        page.AddView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(10) });
+        page.AddView(Text(this, "Remind me in", 13, p.Muted, 600), Wrap(GravityFlags.CenterHorizontal, top: 16));
+        page.AddView(Snoozes(p), Wrap(GravityFlags.CenterHorizontal, top: 2));
 
         // the page keeps clear of the status and navigation bars
         var root = new FrameLayout(this);
         root.SetFitsSystemWindows(true);
-        root.SetBackgroundColor(Color.Black);
+        root.SetBackgroundColor(p.Page);
         root.AddView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-        Bars(Color.Black, dark: true);
+        _said = Text(this, "", 28, p.Text, 800);
+        _said.SetPadding(Dp(30), 0, Dp(30), 0);
+        _said.SetBackgroundColor(p.Page);
+        _said.Clickable = true; // nothing under it can be tapped any more
+        _said.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite; // read out when it appears
+        _said.Visibility = ViewStates.Gone;
+        root.AddView(_said, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        Bars(p.Page, p.LightIcons);
         return root;
     }
 
+    /// <summary>The time now, wherever this style shows it.</summary>
+    private void ShowTime()
+    {
+        var now = DateTime.Now;
+        var time = AlarmText.Clock(TimeOnly.FromDateTime(now)); // "9:30 PM"
+        var space = time.LastIndexOf(' ');
+        if (_clockView is { } clock)
+            clock.Set(time[..space], time[(space + 1)..]);
+        if (_top is not null)
+            _top.Text = _clockView is null ? time : $"{now.DayOfWeek} · {time[(space + 1)..]}";
+    }
+
+    /// <summary>The habit's name, the biggest words on the screen. A long one gets smaller, so that no word is cut.</summary>
+    private TextView NameView(string name, float size, Palette p, GravityFlags side)
+    {
+        var view = Text(this, name, 0, p.Text, 800);
+        view.LetterSpacing = -0.04f;
+        view.Gravity = side;
+        view.SetMaxLines(3);
+        view.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
+        view.SetIncludeFontPadding(false);
+        size *= name.Length switch { > 28 => .5f, > 12 => .62f, > 8 => .78f, _ => 1f };
+        var room = Resources!.DisplayMetrics!.WidthPixels - Dp(48);
+        var longest = name.Split(' ').MaxBy(w => w.Length) ?? name;
+        view.SetTextSize(ComplexUnitType.Dip, size);
+        while (size > 20 && view.Paint!.MeasureText(longest) > room)
+            view.SetTextSize(ComplexUnitType.Dip, size -= 2);
+        return view;
+    }
+
+    /// <summary>"Not today" and "I will" as two round buttons, like an incoming call.</summary>
+    private LinearLayout RoundButtons(Palette p)
+    {
+        var row = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Horizontal };
+        row.SetPadding(Dp(16), 0, Dp(16), 0);
+        foreach (var will in new[] { false, true })
+        {
+            var button = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical, Clickable = true, Focusable = true };
+            button.SetGravity(GravityFlags.CenterHorizontal);
+            button.AddView(new MarkView(this, will ? CheckPath : CrossPath, will ? p.Main : null, will ? p.OnMain : p.Text),
+                new LinearLayout.LayoutParams(Dp(78), Dp(78)));
+            button.AddView(Text(this, will ? AlarmText.Will : AlarmText.NotToday, 14, p.Text, 600), Wrap(GravityFlags.CenterHorizontal, top: 9));
+            button.Click += (_, _) => Answer(will);
+            if (will)
+                row.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            row.AddView(button, new LinearLayout.LayoutParams(Dp(104), ViewGroup.LayoutParams.WrapContent));
+        }
+        return row;
+    }
+
+    /// <summary>5, 10 and 15 min: small pills, each with a full 48 dp to touch.</summary>
+    private LinearLayout Snoozes(Palette p)
+    {
+        var row = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Horizontal };
+        foreach (var minutes in AlarmText.SnoozeMinutes)
+        {
+            var chip = Text(this, $"{minutes} min", 14, p.Text, 600);
+            var pill = new GradientDrawable();
+            pill.SetCornerRadius(Dp(17));
+            pill.SetColor(p.Chip);
+            if (p.ChipRim is { } rim)
+                pill.SetStroke(Dp(1), rim);
+            chip.Background = new InsetDrawable(pill, Dp(5), Dp(7), Dp(5), Dp(7));
+            chip.SetPadding(Dp(20), 0, Dp(20), 0);
+            chip.SetMinHeight(Dp(48));
+            chip.Clickable = true;
+            chip.Click += (_, _) => Snooze(minutes);
+            row.AddView(chip);
+        }
+        return row;
+    }
+
     /// <summary>The status and navigation bars take the page's colour, with icons that stay readable on it.</summary>
-    private void Bars(Color page, bool dark)
+    private void Bars(Color page, bool lightIcons)
     {
         if (Window is not { } window)
             return;
@@ -263,259 +387,71 @@ public sealed class AlarmActivity : Activity
         window.SetNavigationBarColor(page);
 #pragma warning restore CA1422, CS0618
         var icons = WindowCompat.GetInsetsController(window, window.DecorView);
-        icons.AppearanceLightStatusBars = !dark;
-        icons.AppearanceLightNavigationBars = !dark;
+        icons.AppearanceLightStatusBars = !lightIcons;
+        icons.AppearanceLightNavigationBars = !lightIcons;
     }
 
-    // ---------- the glass look ----------
+    // ---------- drawing ----------
 
-    /// <summary>The glass alarm, as in the design: see the class summary.</summary>
-    private View BuildGlass(Habit habit, int streak, AlarmLook look)
+    // in the 24 × 24 box the app's icons use
+    private const string LeftPath = "M15 5L8 12L15 19";
+    private const string RightPath = "M9 5L16 12L9 19";
+    private const string CheckPath = "M20 6L9 17L4 12";
+    private const string CrossPath = "M18 6L6 18M6 6L18 18";
+
+    /// <summary>The screen's colours: black with the alarm colour, or all of it in that colour ("Full colour").</summary>
+    private sealed class Palette(AlarmColour colour, bool full)
     {
-        var dark = look.Theme switch
-        {
-            "dark" => true,
-            "light" => false,
-            _ => (Resources?.Configuration?.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes,
-        };
-        var g = new GlassPalette(dark, AlarmColours.Of(look.Colour));
-        var now = DateTime.Now;
-
-        var page = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical };
-        page.SetGravity(GravityFlags.CenterHorizontal);
-        page.SetPadding(Dp(22), Dp(56), Dp(22), Dp(28));
-
-        var label = Text(this, "REMINDER", 13, g.Ink);
-        label.Typeface = Weight(700);
-        label.LetterSpacing = 0.08f;
-        page.AddView(label, Wrap());
-
-        _now = Text(this, "", 76, g.Text);
-        _now.Typeface = Weight(700);
-        _now.LetterSpacing = -0.05f;
-        _now.SetIncludeFontPadding(false);
-        BigClock(_now, TimeOnly.FromDateTime(now));
-        page.AddView(_now, Wrap(top: 6));
-        _when = null;
-
-        var icon = IconPaths(habit.Icon);
-        page.AddView(new PulseView(this, icon, g), new LinearLayout.LayoutParams(Dp(170), Dp(170)) { TopMargin = Dp(34) });
-
-        var name = Text(this, AlarmText.Title(habit.Name), 32, g.Text);
-        name.Typeface = Weight(800);
-        name.LetterSpacing = -0.035f;
-        page.AddView(name, Wrap(top: 26));
-        if (AlarmText.Detail(habit.Note, streak) is { Length: > 0 } detail)
-            page.AddView(Text(this, detail, 16, g.Muted), Wrap(top: 6));
-
-        page.AddView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f)); // the space between
-
-        var track = new SlideTrack(this, icon, () => Answer(will: true), () => Answer(will: false), TrackLook.Glass(g));
-        page.AddView(track, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(76)));
-
-        var later = Text(this, "Remind me in", 13, g.Muted);
-        later.Typeface = Weight(600);
-        later.Gravity = GravityFlags.Start;
-        later.SetPadding(Dp(6), 0, 0, 0);
-        page.AddView(later, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(18) });
-
-        var chips = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Horizontal };
-        foreach (var minutes in AlarmText.SnoozeMinutes)
-        {
-            var chip = Text(this, $"{minutes} min", 14.5f, g.Text);
-            chip.Typeface = Weight(600);
-            chip.Background = Pill(g.Glass, g.Rim, Dp(25));
-            chip.Clickable = true;
-            chip.Click += (_, _) => Snooze(minutes);
-            chips.AddView(chip, new LinearLayout.LayoutParams(0, Dp(50), 1f) { LeftMargin = Dp(4), RightMargin = Dp(4) });
-        }
-        page.AddView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(10) });
-
-        var root = new FrameLayout(this);
-        root.SetFitsSystemWindows(true);
-        root.SetBackgroundColor(g.Page);
-        root.AddView(new GlowView(this, g), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-        root.AddView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-        Bars(g.Page, dark);
-        return root;
+        public bool Full { get; } = full;
+        public Color Page { get; } = full ? Color.ParseColor(colour.Page) : Color.Black;
+        public Color Text { get; } = Color.ParseColor(full ? colour.OnPage : "#F5F5F7");
+        public Color Muted { get; } = Color.ParseColor(full ? colour.OnPage : "#A1A1A6");
+        public Color Ink { get; } = Color.ParseColor(full ? colour.OnPage : colour.Ink);
+        public Color Main { get; } = Color.ParseColor(full ? colour.OnPage : colour.Base);
+        public Color OnMain { get; } = Color.ParseColor(full ? colour.Page : colour.OnBase);
+        public Color Chip { get; } = full ? Color.Transparent : Color.ParseColor("#1C1C1E");
+        public Color? ChipRim { get; } = full ? Color.ParseColor(colour.OnPage) : null;
+        public bool LightIcons { get; } = !full || colour.OnPage == "#FFFFFF";
     }
 
-    /// <summary>"8:00" large and "PM" smaller beside it.</summary>
-    private static void BigClock(TextView view, TimeOnly time)
+    private static LinearLayout.LayoutParams Wrap(GravityFlags side) =>
+        new(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { Gravity = side };
+
+    private LinearLayout.LayoutParams Wrap(GravityFlags side, int top)
     {
-        var text = AlarmText.Clock(time);
-        var space = text.LastIndexOf(' ');
-        var span = new Android.Text.SpannableString(text);
-        if (space > 0)
-            span.SetSpan(new Android.Text.Style.RelativeSizeSpan(28f / 76f), space, text.Length, Android.Text.SpanTypes.ExclusiveExclusive);
-        view.TextFormatted = span;
+        var wrap = Wrap(side);
+        wrap.TopMargin = Dp(top);
+        return wrap;
     }
 
-    /// <summary>A font weight (700 bold, 800 extra bold); plain bold before Android 9.</summary>
+    private static TextView Text(Context context, string text, float sp, Color color, int weight = 400)
+    {
+        var view = new TextView(context) { Text = text, Gravity = GravityFlags.Center, Typeface = Weight(weight) };
+        if (sp > 0)
+            view.SetTextSize(ComplexUnitType.Sp, sp);
+        view.SetTextColor(color);
+        return view;
+    }
+
+    /// <summary>A font weight (600 semi-bold, 800 extra bold); plain or bold before Android 9.</summary>
     private static Typeface Weight(int weight) =>
-        OperatingSystem.IsAndroidVersionAtLeast(28)
-            ? Typeface.Create(Typeface.Default, weight, false)!
-            : Typeface.DefaultBold!;
-
-    private static GradientDrawable Pill(Color fill, Color rim, float radius)
-    {
-        var pill = new GradientDrawable();
-        pill.SetCornerRadius(radius);
-        pill.SetColor(fill);
-        pill.SetStroke(1, rim);
-        return pill;
-    }
+        OperatingSystem.IsAndroidVersionAtLeast(28) ? Typeface.Create(Typeface.Default, weight, false)!
+        : weight >= 600 ? Typeface.DefaultBold! : Typeface.Default!;
 
     /// <summary>A colour with this much of its own alpha (0–1), as an ARGB int.</summary>
     private static int Fade(float alpha, Color c) =>
         unchecked(((int)Math.Round(Math.Clamp(alpha, 0, 1) * 255) << 24) | (c.R << 16) | (c.G << 8) | c.B);
 
-    /// <summary>The glass alarm's colours for a dark or light page and the chosen alarm colour.</summary>
-    private sealed class GlassPalette(bool dark, AlarmColour colour)
-    {
-        public bool Dark { get; } = dark;
-        public Color Base { get; } = Color.ParseColor(colour.Base);
-        public Color Ink { get; } = Color.ParseColor(dark ? colour.DarkInk : colour.LightInk);
-        public Color Page { get; } = Color.ParseColor(dark ? "#060B06" : "#F6F1EC");
-        public Color Text { get; } = Color.ParseColor(dark ? "#F2F5EE" : "#1B1712");
-        public Color Muted { get; } = Color.ParseColor(dark ? "#9AA394" : "#6F675E");
-        public Color Glass { get; } = dark ? Color.Argb(22, 255, 255, 255) : Color.Argb(150, 255, 255, 255);
-        public Color Rim { get; } = dark ? Color.Argb(46, 255, 255, 255) : Color.Argb(34, 40, 30, 20);
-    }
+    private static Path ParsePath(string data) => AndroidX.Core.Graphics.PathParser.CreatePathFromPathData(data) ?? new Path();
 
-    /// <summary>The page: the alarm colour glowing from the top and the two bottom corners.</summary>
-    private sealed class GlowView : View
-    {
-        private readonly GlassPalette _g;
-        private readonly Paint _paint = new(PaintFlags.AntiAlias);
-
-        public GlowView(Context context, GlassPalette g) : base(context) => _g = g;
-
-        protected override void OnDraw(Canvas canvas)
-        {
-            base.OnDraw(canvas);
-            float w = Width, h = Height;
-            if (w <= 0 || h <= 0)
-                return;
-            canvas.DrawColor(_g.Page);
-            var a = _g.Dark ? new[] { .60f, .35f, .28f } : new[] { .38f, .22f, .18f };
-            Glow(canvas, w * .5f, h * .30f, w * .90f, h * .55f, a[0]);
-            Glow(canvas, 0, h, w * .80f, h * .50f, a[1]);
-            Glow(canvas, w, h * .85f, w * .70f, h * .45f, a[2]);
-        }
-
-        /// <summary>An ellipse of colour fading out by 70% of its radius, as CSS's radial-gradient(… , transparent 70%).</summary>
-        private void Glow(Canvas canvas, float cx, float cy, float rx, float ry, float alpha)
-        {
-            canvas.Save();
-            canvas.Translate(cx, cy);
-            canvas.Scale(1f, ry / rx);
-            _paint.SetShader(new RadialGradient(0, 0, rx, new[] { Fade(alpha, _g.Base), Fade(0, _g.Base) }, new[] { 0f, .7f }, Shader.TileMode.Clamp!));
-            canvas.DrawCircle(0, 0, rx, _paint);
-            canvas.Restore();
-        }
-    }
-
-    /// <summary>Two rings that keep spreading out and fading round a glass circle with the habit's icon.</summary>
-    private sealed class PulseView : View
-    {
-        private readonly IReadOnlyList<Path> _icon;
-        private readonly GlassPalette _g;
-        private readonly Paint _ring;
-        private readonly Paint _glass = new(PaintFlags.AntiAlias);
-        private readonly Paint _rim;
-        private readonly Paint _iconPaint;
-        private readonly bool _moving;
-
-        public PulseView(Context context, IReadOnlyList<Path> icon, GlassPalette g) : base(context)
-        {
-            _icon = icon;
-            _g = g;
-            _ring = Line(g.Base);
-            _ring.StrokeWidth = Dp(context, 1.5f);
-            _glass.Color = g.Glass;
-            _rim = Line(g.Rim);
-            _rim.StrokeWidth = Dp(context, 1);
-            _iconPaint = Line(g.Ink);
-            _moving = Moving(context);
-        }
-
-        protected override void OnDraw(Canvas canvas)
-        {
-            base.OnDraw(canvas);
-            float cx = Width / 2f, cy = Height / 2f, outer = Math.Min(Width, Height) / 2f - _ring.StrokeWidth;
-            var phase = _moving ? SystemClock.UptimeMillis() % 2400 / 2400f : 0.3f;
-            for (var i = 0; i < 2; i++)
-            {
-                var p = (phase + i * 0.5f) % 1f;
-                var eased = 1 - (1 - p) * (1 - p);
-                _ring.Color = new Color(Fade(0.7f * (1 - p), _g.Base));
-                canvas.DrawCircle(cx, cy, outer * (0.55f + 0.6f * eased) / 1.15f, _ring);
-            }
-            var r = Dp(Context!, 48);
-            canvas.DrawCircle(cx, cy, r, _glass);
-            canvas.DrawCircle(cx, cy, r, _rim);
-            DrawIcon(canvas, _icon, cx, cy, Dp(Context!, 46), 1.6f, _iconPaint);
-            if (_moving)
-                PostInvalidateOnAnimation();
-        }
-    }
-
-    /// <summary>How the slider is drawn: the classic dark one with Fuji purple, or the glass one in the alarm colour.</summary>
-    private sealed record TrackLook(Color Track, Color? Rim, Color NoText, Color YesText, Color NoFill, Color YesFill, Color Knob, Color KnobIcon)
-    {
-        public static TrackLook Classic { get; } = new(Card, null, Gray, FujiText, Color.Rgb(142, 142, 147), Fuji, White, Color.Black);
-
-        public static TrackLook Glass(GlassPalette g) => new(g.Glass, g.Rim, g.Muted, g.Text, g.Muted, g.Base, g.Base, White);
-    }
-
-    private LinearLayout.LayoutParams Wrap(int top = 0) =>
-        new(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(top) };
-
-    private static TextView Text(Context context, string text, float sp, Color color, string? font = null)
-    {
-        var view = new TextView(context) { Text = text, Gravity = GravityFlags.Center };
-        view.SetTextSize(ComplexUnitType.Sp, sp);
-        view.SetTextColor(color);
-        if (font is not null)
-            view.Typeface = Typeface.Create(font, TypefaceStyle.Normal);
-        return view;
-    }
-
-    private static ShapeDrawable Rounded(Color color, float radius)
-    {
-        var shape = new ShapeDrawable(new RoundRectShape(new[] { radius, radius, radius, radius, radius, radius, radius, radius }, null, null));
-        shape.Paint!.Color = color;
-        return shape;
-    }
-
-    /// <summary>The habit's icon, from the same shapes the app draws (24 × 24).</summary>
-    private static IReadOnlyList<Path> IconPaths(string icon)
-    {
-        var paths = new List<Path>();
-        foreach (var data in IconShapes.Of(icon))
-        {
-            try
-            {
-                if (AndroidX.Core.Graphics.PathParser.CreatePathFromPathData(data) is { } path)
-                    paths.Add(path);
-            }
-            catch (Exception)
-            {
-                // a shape that can't be read is left out
-            }
-        }
-        return paths;
-    }
-
-    private static void DrawIcon(Canvas canvas, IReadOnlyList<Path> icon, float cx, float cy, float size, float stroke, Paint paint)
+    /// <summary>Draws a 24 × 24 line icon this large round a middle point.</summary>
+    private static void DrawIcon(Canvas canvas, Path icon, float cx, float cy, float size, float stroke, Paint paint)
     {
         canvas.Save();
         canvas.Translate(cx - size / 2, cy - size / 2);
         canvas.Scale(size / 24f, size / 24f);
         paint.StrokeWidth = stroke;
-        foreach (var path in icon)
-            canvas.DrawPath(path, paint);
+        canvas.DrawPath(icon, paint);
         canvas.Restore();
     }
 
@@ -532,80 +468,201 @@ public sealed class AlarmActivity : Activity
     private static bool Moving(Context context) =>
         Android.Provider.Settings.Global.GetFloat(context.ContentResolver, Android.Provider.Settings.Global.AnimatorDurationScale, 1f) > 0;
 
-    /// <summary>Three purple rings that keep spreading out around the habit's icon, like a ringing phone.</summary>
-    private sealed class RingsView : View
+    /// <summary>The time, drawn as large as the style asks.</summary>
+    private abstract class ClockView(Context context) : View(context)
     {
-        private readonly IReadOnlyList<Path> _icon;
-        private readonly Paint _ring = Line(Fuji);
-        private readonly Paint _tile = new(PaintFlags.AntiAlias) { Color = Tile };
-        private readonly Paint _iconPaint = Line(TileIcon);
+        /// <summary>"9:30".</summary>
+        protected string Time { get; private set; } = "";
+
+        /// <summary>"PM".</summary>
+        protected string Half { get; private set; } = "";
+
+        public void Set(string time, string half)
+        {
+            Time = time;
+            Half = half;
+            ContentDescription = $"{time} {half}";
+            Invalidate();
+        }
+    }
+
+    /// <summary>Poster: the hour over the minutes, in the alarm colour.</summary>
+    private sealed class PosterClock : ClockView
+    {
+        private const float DigitHeight = 0.711f; // of the font size, in Roboto
+        private const float Row = 0.82f;
+        private readonly Paint _paint;
+        private readonly float _size;
+
+        public PosterClock(Context context, Palette p, float size) : base(context)
+        {
+            _size = size;
+            _paint = new Paint(PaintFlags.AntiAlias) { Color = p.Main, TextSize = size };
+            _paint.SetTypeface(Weight(800));
+            _paint.LetterSpacing = -0.06f;
+        }
+
+        protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec) =>
+            SetMeasuredDimension(MeasureSpec.GetSize(widthMeasureSpec), (int)Math.Ceiling(_size * (DigitHeight + Row + 0.03f)));
+
+        protected override void OnDraw(Canvas canvas)
+        {
+            base.OnDraw(canvas);
+            var parts = Time.Split(':');
+            var left = -_size * 0.04f; // a digit's own side space, so it lines up with the words below
+            for (var i = 0; i < parts.Length; i++)
+                canvas.DrawText(parts[i], left, _size * (DigitHeight + 0.015f + i * Row), _paint);
+        }
+    }
+
+    /// <summary>Ensō: the brush circle, breathing slowly, with the time inside.</summary>
+    private sealed class EnsoClock : ClockView
+    {
+        private static readonly Path Circle = ParsePath(SmallSteps.UI.Components.EnsoBrush.Ink);
+        private readonly Paint _ink;
+        private readonly Paint _time;
+        private readonly Paint _half;
         private readonly bool _moving;
 
-        public RingsView(Context context, IReadOnlyList<Path> icon) : base(context)
+        public EnsoClock(Context context, Palette p) : base(context)
         {
-            _icon = icon;
-            _ring.StrokeWidth = Dp(context, 2);
+            _ink = new Paint(PaintFlags.AntiAlias) { Color = p.Main };
+            _time = new Paint(PaintFlags.AntiAlias) { Color = p.Text, TextAlign = Paint.Align.Center };
+            _time.SetTypeface(Weight(700));
+            _time.LetterSpacing = -0.05f;
+            _half = new Paint(PaintFlags.AntiAlias) { Color = p.Ink, TextAlign = Paint.Align.Center };
+            _half.SetTypeface(Weight(700));
             _moving = Moving(context);
         }
 
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas);
-            float cx = Width / 2f, cy = Height / 2f;
-            var radius = Math.Min(Width, Height) / 2f / 1.25f - _ring.StrokeWidth;
-            var phase = _moving ? SystemClock.UptimeMillis() % 2400 / 2400f : 0.4f;
-            for (var i = 0; i < 3; i++)
-            {
-                var p = (phase + i / 3f) % 1f;
-                var eased = 1 - (1 - p) * (1 - p) * (1 - p);
-                _ring.Alpha = (int)(255 * 0.85f * (1 - eased));
-                canvas.DrawCircle(cx, cy, radius * (0.55f + 0.7f * eased), _ring);
-            }
-            canvas.DrawCircle(cx, cy, Dp(Context!, 42), _tile);
-            DrawIcon(canvas, _icon, cx, cy, Dp(Context!, 38), 1.75f, _iconPaint);
+            float size = Math.Min(Width, Height), c = size / 2f;
+            var breath = _moving ? (float)(1 - Math.Cos(SystemClock.UptimeMillis() % 3400 / 3400.0 * 2 * Math.PI)) / 2 : 1f;
+            canvas.Save();
+            var scale = size / 400f * (0.96f + 0.04f * breath);
+            canvas.Translate(c, c);
+            canvas.Scale(scale, scale);
+            canvas.Translate(-256, -256); // the drawing's middle
+            canvas.DrawPath(Circle, _ink);
+            canvas.Restore();
+            _time.TextSize = size * 0.21f;
+            _half.TextSize = size * 0.066f;
+            canvas.DrawText(Time, c, c + size * 0.045f, _time);
+            canvas.DrawText(Half, c, c + size * 0.145f, _half);
             if (_moving)
                 PostInvalidateOnAnimation();
         }
     }
 
-    /// <summary>The white knob with the habit's icon, slid along the track.</summary>
-    private sealed class KnobView : View
+    /// <summary>A round button's face: a mark on a filled circle, or in an outline.</summary>
+    private sealed class MarkView : View
     {
-        private readonly IReadOnlyList<Path> _icon;
-        private readonly Paint _disc = new(PaintFlags.AntiAlias);
+        private readonly Path _mark;
+        private readonly Paint _circle;
         private readonly Paint _line;
+        private readonly bool _filled;
 
-        public KnobView(Context context, IReadOnlyList<Path> icon, Color disc, Color line) : base(context)
+        public MarkView(Context context, string mark, Color? fill, Color line) : base(context)
         {
-            _icon = icon;
-            _disc.Color = disc;
+            _mark = ParsePath(mark);
+            _filled = fill is not null;
+            _circle = fill is { } f ? new Paint(PaintFlags.AntiAlias) { Color = f } : Line(line);
+            if (!_filled)
+                _circle.StrokeWidth = Dp(context, 2);
             _line = Line(line);
-            ContentDescription = $"Slide right for {AlarmText.Will}, left for {AlarmText.NotToday}";
         }
 
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas);
-            canvas.DrawCircle(Width / 2f, Height / 2f, Math.Min(Width, Height) / 2f, _disc);
-            DrawIcon(canvas, _icon, Width / 2f, Height / 2f, Dp(Context!, 26), 2f, _line);
+            float c = Width / 2f;
+            canvas.DrawCircle(c, c, _filled ? c : c - _circle.StrokeWidth / 2, _circle);
+            DrawIcon(canvas, _mark, c, c, Dp(Context!, 32), 2.2f, _line);
         }
     }
 
+    /// <summary>The slider's knob: two arrows at rest; a tick or a cross once letting go would answer.</summary>
+    private sealed class KnobView : View
+    {
+        private static readonly Path Left = ParsePath(LeftPath), Right = ParsePath(RightPath), Check = ParsePath(CheckPath), Cross = ParsePath(CrossPath);
+        private readonly Palette _p;
+        private readonly Paint _disc = new(PaintFlags.AntiAlias);
+        private readonly Paint? _rim;
+        private readonly Paint _line;
+        private int _side;
+
+        public KnobView(Context context, Palette p) : base(context)
+        {
+            _p = p;
+            _disc.Color = p.Full ? p.Main : Color.Argb(61, 255, 255, 255);
+            _line = Line(Color.White);
+            if (!p.Full)
+            {
+                _rim = Line(Color.White);
+                _rim.StrokeWidth = Dp(context, 1.2f);
+            }
+            ContentDescription = $"Slide right for {AlarmText.Will}, left for {AlarmText.NotToday}";
+        }
+
+        /// <summary>1: I will. -1: Not today. 0: neither yet.</summary>
+        public void SetSide(int side)
+        {
+            if (side == _side)
+                return;
+            _side = side;
+            if (side != 0)
+                PerformHapticFeedback(FeedbackConstants.ClockTick);
+            Invalidate();
+        }
+
+        protected override void OnSizeChanged(int w, int h, int oldw, int oldh)
+        {
+            base.OnSizeChanged(w, h, oldw, oldh);
+            _rim?.SetShader(Rim(w, h));
+        }
+
+        protected override void OnDraw(Canvas canvas)
+        {
+            base.OnDraw(canvas);
+            float c = Width / 2f;
+            canvas.DrawCircle(c, c, c, _disc);
+            if (_rim is not null)
+                canvas.DrawCircle(c, c, c - _rim.StrokeWidth / 2, _rim);
+            _line.Color = _p.Full || _side > 0 ? _p.OnMain : Color.White;
+            if (_side != 0)
+            {
+                DrawIcon(canvas, _side > 0 ? Check : Cross, c, c, Dp(Context!, 30), 2.2f, _line);
+                return;
+            }
+            var apart = Dp(Context!, 11);
+            DrawIcon(canvas, Left, c - apart, c, Dp(Context!, 19), 3f, _line);
+            DrawIcon(canvas, Right, c + apart, c, Dp(Context!, 19), 3f, _line);
+        }
+    }
+
+    /// <summary>Glass's edge: bright at the top left and bottom right corners, faint between.</summary>
+    private static LinearGradient Rim(float w, float h) => new(0, 0, w, h,
+        new[] { Fade(.62f, Color.White), Fade(.14f, Color.White), Fade(.4f, Color.White) }, new[] { 0f, .5f, 1f }, Shader.TileMode.Clamp!);
+
     /// <summary>
-    /// The slider: drag the knob right for "I will" or left for "Not today" (or tap either word). A short slide springs
-    /// back. Resting, the knob sways a little, and the "I will" side glows purple; sliding fills that side's colour.
+    /// The glass slider: drag the knob right for "I will" or left for "Not today" (or tap either word). A short slide
+    /// springs back. Resting, the knob sways a little; sliding fills that side, and the word there makes way for the knob.
     /// </summary>
     private sealed class SlideTrack : FrameLayout
     {
         private readonly KnobView _knob;
+        private readonly TextView _no;
+        private readonly TextView _yes;
         private readonly Action _onWill;
         private readonly Action _onNotToday;
         private readonly float _threshold;
         private readonly float _slop;
         private readonly bool _moving;
-        private readonly TrackLook _look;
+        private readonly Palette _p;
         private readonly Paint _track = new(PaintFlags.AntiAlias);
-        private readonly Paint? _rim;
+        private readonly Paint _rim = Line(Color.White);
         private readonly Paint _fill = new(PaintFlags.AntiAlias);
         private readonly RectF _bounds = new();
         private float _startX;
@@ -614,41 +671,41 @@ public sealed class AlarmActivity : Activity
         private bool _dragging;
         private bool _answered;
 
-        public SlideTrack(Context context, IReadOnlyList<Path> icon, Action onWill, Action onNotToday, TrackLook look) : base(context)
+        public SlideTrack(Context context, Palette p, Action onWill, Action onNotToday) : base(context)
         {
-            _look = look;
-            _track.Color = look.Track;
-            if (look.Rim is { } rim)
-            {
-                _rim = Line(rim);
-                _rim.StrokeWidth = 1;
-            }
+            _p = p;
+            _rim.StrokeWidth = Dp(context, 1.2f);
             _onWill = onWill;
             _onNotToday = onNotToday;
             _threshold = Dp(context, 80);
             _slop = ViewConfiguration.Get(context)?.ScaledTouchSlop ?? Dp(context, 8);
             _moving = Moving(context);
             SetWillNotDraw(false);
-
-            var no = Text(context, "‹ " + AlarmText.NotToday, 15, look.NoText);
-            no.SetPadding(Dp(context, 24), 0, Dp(context, 24), 0);
-            no.Clickable = true;
-            no.Click += (_, _) => Answer(will: false);
-            AddView(no, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.MatchParent,
-                GravityFlags.Start | GravityFlags.CenterVertical));
-
-            var yes = Text(context, AlarmText.Will + " ›", 15, look.YesText, "sans-serif-medium");
-            yes.SetPadding(Dp(context, 24), 0, Dp(context, 24), 0);
-            yes.Clickable = true;
-            yes.Click += (_, _) => Answer(will: true);
-            AddView(yes, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.MatchParent,
-                GravityFlags.End | GravityFlags.CenterVertical));
-
-            _knob = new KnobView(context, icon, look.Knob, look.KnobIcon);
-            AddView(_knob, new FrameLayout.LayoutParams(Dp(context, 64), Dp(context, 64), GravityFlags.Center));
+            _no = Word(AlarmText.NotToday, will: false);
+            _yes = Word(AlarmText.Will, will: true);
+            _knob = new KnobView(context, p);
+            AddView(_knob, new FrameLayout.LayoutParams(Dp(context, 62), Dp(context, 62), GravityFlags.Center));
         }
 
-        private float MaxSlide => Math.Max(0, Math.Min(Dp(Context!, 140), Width / 2f - Dp(Context!, 40)));
+        /// <summary>A word in the middle of its half, beside the knob.</summary>
+        private TextView Word(string text, bool will)
+        {
+            var word = Text(Context!, text, 15.5f, _p.Text, 600);
+            word.Clickable = true;
+            word.Click += (_, _) => Answer(will);
+            AddView(word, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, will ? GravityFlags.End : GravityFlags.Start));
+            return word;
+        }
+
+        protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
+        {
+            var half = Math.Max(0, MeasureSpec.GetSize(widthMeasureSpec) / 2 - Dp(Context!, 34));
+            _no.LayoutParameters!.Width = half;
+            _yes.LayoutParameters!.Width = half;
+            base.OnMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+
+        private float MaxSlide => Math.Max(0, Math.Min(Dp(Context!, 140), Width / 2f - Dp(Context!, 38)));
 
         private void Answer(bool will)
         {
@@ -720,25 +777,31 @@ public sealed class AlarmActivity : Activity
             if (!_dragging && !_answered)
                 _dx = !_moving || Math.Abs(_dx) < 0.5f ? 0 : _dx * 0.75f; // springs back
             var sway = !_dragging && _dx == 0 && _moving
-                ? (float)Math.Sin(SystemClock.UptimeMillis() % 2800 / 2800.0 * 2 * Math.PI) * Dp(Context!, 6)
+                ? (float)Math.Sin(SystemClock.UptimeMillis() % 2800 / 2800.0 * 2 * Math.PI) * Dp(Context!, 5)
                 : 0;
             _knob.TranslationX = _dx + sway;
 
-            _bounds.Set(0, 0, Width, Height);
             var r = Height / 2f;
-            canvas.DrawRoundRect(_bounds, r, r, _track);
-            if (_rim is not null)
-                canvas.DrawRoundRect(_bounds, r, r, _rim);
             if (_dx != _shownDx)
             {
                 _shownDx = _dx;
                 var yes = Math.Clamp(_dx / _threshold, 0, 1);
                 var no = Math.Clamp(-_dx / _threshold, 0, 1);
+                _knob.SetSide(_dragging && yes >= 1 ? 1 : _dragging && no >= 1 ? -1 : 0);
+                _no.Alpha = Math.Clamp(1 - yes * 0.85f - no * 1.6f, 0, 1);
+                _yes.Alpha = Math.Clamp(1 - no * 0.85f - yes * 1.6f, 0, 1);
+                var gray = Color.ParseColor("#77777C");
+                float rest = _p.Full ? 0.16f : 0.3f, more = _p.Full ? 0.3f : 0.6f;
                 _fill.SetShader(new LinearGradient(0, 0, Width, 0,
-                    new int[] { Fade(no * 0.45f, _look.NoFill), Fade(0, _look.NoFill), Fade(0, _look.YesFill), Fade(0.2f + yes * 0.5f, _look.YesFill) },
+                    new int[] { Fade(no * 0.85f, gray), Fade(0, gray), Fade(0, _p.Main), Fade(rest + yes * more, _p.Main) },
                     new float[] { 0f, 0.5f, 0.5f, 1f }, Shader.TileMode.Clamp!));
             }
+            _bounds.Set(0, 0, Width, Height);
+            canvas.DrawRoundRect(_bounds, r, r, _track);
             canvas.DrawRoundRect(_bounds, r, r, _fill);
+            var edge = _rim.StrokeWidth / 2;
+            _bounds.Inset(edge, edge);
+            canvas.DrawRoundRect(_bounds, r - edge, r - edge, _rim);
             base.DispatchDraw(canvas);
             if (_moving)
                 PostInvalidateOnAnimation();
@@ -747,8 +810,11 @@ public sealed class AlarmActivity : Activity
         protected override void OnSizeChanged(int w, int h, int oldw, int oldh)
         {
             base.OnSizeChanged(w, h, oldw, oldh);
-            _shownDx = float.NaN; // the gradient is as wide as the track
+            _shownDx = float.NaN; // the gradients are as large as the track
+            _track.SetShader(_p.Full
+                ? new LinearGradient(0, 0, 0, h, Fade(.16f, Color.Black), Fade(.16f, Color.Black), Shader.TileMode.Clamp!)
+                : new LinearGradient(0, 0, 0, h, Fade(.13f, Color.White), Fade(.05f, Color.White), Shader.TileMode.Clamp!));
+            _rim.SetShader(Rim(w, h));
         }
-
     }
 }

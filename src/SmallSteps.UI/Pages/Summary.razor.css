@@ -193,7 +193,7 @@
 .track span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--prog, var(--accent));
     border-radius: 5px;
 }
 
@@ -236,7 +236,7 @@
     width: 100%;
     max-width: 22px;
     border-radius: 5px;
-    background: var(--accent);
+    background: var(--prog, var(--accent));
 }
 
 .wk .low b {

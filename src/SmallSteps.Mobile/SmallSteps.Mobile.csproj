@@ -20,7 +20,7 @@
     <ApplicationTitle>Ensō</ApplicationTitle>
     <ApplicationId>com.rahgulkrishna.enso</ApplicationId>
     <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
-    <ApplicationVersion>53</ApplicationVersion>
+    <ApplicationVersion>54</ApplicationVersion>
 
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -29,7 +29,8 @@
   <ItemGroup>
     <!-- adaptive icon: a dark square behind the ensō, scaled down so launcher masks (circle, squircle) never clip it -->
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" ForegroundScale="0.72" Color="#0A0A0A" />
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A0A0A" BaseSize="128,128" />
+    <!-- Android 12+ always draws this picture 288 dp wide: its wide empty edge makes the ensō the size (and place) of the loading screen's -->
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#000000" BaseSize="288,288" />
   </ItemGroup>
 
   <ItemGroup>

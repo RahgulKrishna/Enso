@@ -57,10 +57,10 @@
 .heat i { width: 12px; height: 12px; }
 
 i.l0 { background: var(--fill-2); }
-i.l1 { background: color-mix(in srgb, var(--accent) 30%, var(--fill-2)); }
-i.l2 { background: color-mix(in srgb, var(--accent) 55%, var(--fill-2)); }
-i.l3 { background: color-mix(in srgb, var(--accent) 78%, var(--fill-2)); }
-i.l4 { background: var(--accent); }
+i.l1 { background: color-mix(in srgb, var(--prog, var(--accent)) 30%, var(--fill-2)); }
+i.l2 { background: color-mix(in srgb, var(--prog, var(--accent)) 55%, var(--fill-2)); }
+i.l3 { background: color-mix(in srgb, var(--prog, var(--accent)) 78%, var(--fill-2)); }
+i.l4 { background: var(--prog, var(--accent)); }
 
 /* outside the chosen days: dimmed, no data */
 .heat i.out, .mgrid i.out {

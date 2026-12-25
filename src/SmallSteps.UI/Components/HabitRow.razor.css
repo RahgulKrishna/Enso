@@ -132,7 +132,7 @@
 }
 
 .ring .fill {
-    stroke: var(--accent);
+    stroke: var(--prog, var(--accent));
     stroke-linecap: round;
     transition: stroke-dasharray .25s ease;
 }

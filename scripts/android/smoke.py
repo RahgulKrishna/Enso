@@ -548,13 +548,22 @@ if found in ("Use without an account", "Continue with Google"):
         time.sleep(2)
         cleared = clear_recents()
         adb("logcat", "-c")
-        rang, xml = wait_for("‹ Not today", seconds=120)  # the alarm screen (the banner's button has no ‹)
+        rang, xml = wait_for("Remind me in", seconds=120)  # only the alarm screen says it, not the banner
         shot("alarm-screen")
         ringing = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line]
         own_screen = any("AlarmActivity" in line for line in ringing)
         opened_in = next((line.split("Enso", 1)[-1].strip(" :") for line in adb("logcat", "-d", "-s", "Enso:I", timeout=60).splitlines()
                           if "alarm screen shown" in line), "(not logged)")
-        answered = rang is not None and tap("‹ Not today", xml)
+        # a volume button silences it, as with a call, and the screen stays to be answered
+        adb("shell", "input", "keyevent", "25")
+        time.sleep(1.5)
+        quiet = [line.split("Enso", 1)[-1].strip(" :") for line in adb("logcat", "-d", "-s", "Enso:I", timeout=60).splitlines()
+                 if "silenced by" in line]
+        players = [line for line in adb("shell", "dumpsys", "audio").splitlines() if "USAGE_ALARM" in line and "state:started" in line]
+        xml = screen()
+        step("A volume button silences the alarm, and its screen stays", bool(quiet) and not players and find("Not today", xml) is not None,
+             xml, f"{' / '.join(quiet) or '(not silenced)'}. Still playing: {len(players)}")
+        answered = rang is not None and tap("Not today", xml)
         time.sleep(5)
         cards = enso_cards()
         top = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line]

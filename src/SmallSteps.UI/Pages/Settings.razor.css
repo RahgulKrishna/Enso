@@ -169,12 +169,5 @@ html[data-skin="glass"] .sp p.gt { margin: 22px 0 10px 6px; font-size: 14px; fon
 .g-tiles b.s { font-size: 15px; letter-spacing: -.03em; }
 .g-tiles .of { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--g-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Alarm colour: a dot in the row; in the sheet, six swatches, each a small alarm glow */
-.g-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
-.g-swat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-.g-swat > button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 20px; background: var(--g-gl2); box-shadow: var(--g-rimsh); font-size: 13.5px; font-weight: 600; color: var(--g-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.g-swat > button i { height: 52px; border-radius: 14px; background: radial-gradient(80% 90% at 50% 20%, var(--al), transparent), var(--g-page, #060B06); }
-.g-swat > button.on { box-shadow: inset 0 0 0 2px var(--g-acc); }
-.g-swat > button:active { transform: scale(.97); }
-.g-preview { width: 100%; margin-top: 18px; }
-.g-at { text-align: center; }
+/* Alarm screen: its colour as a dot in the row */
+.al-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }

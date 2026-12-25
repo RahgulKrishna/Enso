@@ -141,7 +141,7 @@
     /// <summary>The colour of what moves inside the card: water is always sky blue, the rest mint.</summary>
     private string Tone => !Habit.IsQuit && Style == "water" ? "v-sky" : "v-mint";
 
-    private string NameSize => Habit.Name.Length > 15 ? "xs" : Habit.Name.Length > 12 ? "s" : "";
+    private string NameSize => Habit.Name.Length > 15 ? "xs" : Habit.Name.Length > 10 ? "s" : "";
 
     /// <summary>The line under the name. Counted cards show their count in the visual, so they need none.</summary>
     private string? Meta =>

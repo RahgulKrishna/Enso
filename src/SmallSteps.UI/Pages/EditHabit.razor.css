@@ -260,14 +260,15 @@
     margin-top: 8px;
 }
 
+/* one under the other: side by side, the time ran past the edge of a 360 px phone */
 .remind-row {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .remind-toggle {
-    flex: 1;
+    flex: none;
     display: flex;
     align-items: center;
     gap: 10px;

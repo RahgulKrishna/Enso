@@ -92,6 +92,8 @@ html[data-skin="glass"] {
     --accent: var(--g-acc);
     --accent-ink: var(--g-acc-ink); /* words in the accent (Classic has none, so its rules fall back to --accent) */
     --on-accent: var(--g-on);
+    --green: var(--g-acc);
+    --prog: initial; /* Classic keeps green for progress only; Glass draws progress in its accent */
     --quit: var(--g-quit);
     --on-quit: #ffffff;
     --c-line: var(--g-ink);
@@ -173,6 +175,12 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-bar-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .38) 18%, rgba(255, 255, 255, .14) 45%, rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .38) 82%, rgba(255, 255, 255, .85) 100%);
     --fill-2: rgba(255, 255, 255, .14);
     --on-quit: #05202B;
+    /* Classic's dark colours are set by a stronger rule (:root[data-theme]), so the greens are said again here */
+    --accent: #8db33a;
+    --on-accent: #0b0b0b;
+    --up: #32d74b;
+    --green: #8db33a;
+    --prog: initial;
     --glass-edge: rgba(255, 255, 255, .2);
     --glass-shine: rgba(255, 255, 255, .3);
     color-scheme: dark;
@@ -246,6 +254,12 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-bar-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .38) 18%, rgba(255, 255, 255, .14) 45%, rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .38) 82%, rgba(255, 255, 255, .85) 100%);
         --fill-2: rgba(255, 255, 255, .14);
         --on-quit: #05202B;
+    /* Classic's dark colours are set by a stronger rule (:root[data-theme]), so the greens are said again here */
+    --accent: #8db33a;
+    --on-accent: #0b0b0b;
+    --up: #32d74b;
+    --green: #8db33a;
+    --prog: initial;
         --glass-edge: rgba(255, 255, 255, .2);
         --glass-shine: rgba(255, 255, 255, .3);
         color-scheme: dark;
@@ -267,6 +281,7 @@ html[data-skin="glass"] .g-quit {
     --g-dnedge: color-mix(in srgb, var(--g-quit) 34%, transparent);
     --accent: var(--g-quit);
     --on-accent: var(--on-quit);
+    --prog: initial;
     --go: var(--g-quit);
     --go-fill: var(--g-quit);
     /* the selection coat is mixed from the accent where it's declared (the page), so it's mixed again here in blue */

@@ -1,0 +1,75 @@
+/* The alarm screen in small: the same in every theme and look, like the real one */
+.ap {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3.6em 2.2em 2.2em;
+    border-radius: 3.6em;
+    background: var(--pg);
+    color: var(--tx);
+    text-align: center;
+    line-height: 1.2;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px #2c2c2e;
+}
+
+.ap-poster { align-items: flex-start; text-align: left; }
+
+.ap span, .ap b { font-size: inherit; }
+.ap .ap-top { font-size: 1.7em; font-weight: 700; color: var(--ink); }
+.ap-full .ap-top { font-size: 2.2em; font-weight: 600; margin-bottom: 1.1em; }
+
+.ap-digits { display: flex; flex-direction: column; margin: 1.2em 0 2em -.5em; color: var(--main); }
+.ap-digits span { font-size: var(--dig); font-weight: 800; line-height: .82; letter-spacing: -.07em; }
+
+.ap-ring { position: relative; width: 23em; height: 23em; margin-bottom: 1.6em; color: var(--main); display: grid; place-items: center; flex: none; }
+.ap-ring ::deep .logo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ap .ap-time { font-size: 5em; font-weight: 700; letter-spacing: -.05em; line-height: 1; color: var(--tx); }
+.ap-time small { display: block; margin-top: .3em; font-size: .32em; letter-spacing: 0; color: var(--ink); }
+
+.ap .ap-lead { font-size: 1.5em; font-weight: 600; color: var(--ink); margin-bottom: .4em; }
+.ap .ap-name { font-size: 4.6em; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.ap-enso .ap-name { font-size: 5.2em; }
+.ap-full .ap-name { font-size: 7.6em; }
+.ap .ap-detail { font-size: 1.5em; color: var(--mu); margin-top: .5em; }
+.ap-space { flex: 1; }
+
+.ap-slider {
+    position: relative;
+    align-self: stretch;
+    height: 7.6em;
+    flex: none;
+    border-radius: 3.8em;
+    display: grid;
+    grid-template-columns: 1fr 6.2em 1fr;
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--main) 30%, transparent)), linear-gradient(rgba(255, 255, 255, .13), rgba(255, 255, 255, .05));
+    box-shadow: inset 1px 1px 1px -.5px rgba(255, 255, 255, .6), inset -1px -1px 1px -.5px rgba(255, 255, 255, .32);
+}
+.ap-full .ap-slider { background: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--main) 16%, transparent)), rgba(0, 0, 0, .16); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--main) 45%, transparent); }
+.ap-slider span { font-size: 1.55em; font-weight: 600; white-space: nowrap; }
+.ap-slider i {
+    width: 6.2em;
+    height: 6.2em;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: #fff;
+    background: rgba(255, 255, 255, .24);
+    box-shadow: inset 1px 1px 1px -.5px rgba(255, 255, 255, .95), inset -1px -1px 1px -.5px rgba(255, 255, 255, .55);
+}
+.ap-full .ap-slider i { background: var(--main); color: var(--on); box-shadow: none; }
+
+.ap-round { align-self: stretch; display: flex; justify-content: space-between; padding: 0 2.4em; }
+.ap-round span { font-size: 1.4em; font-weight: 600; text-align: center; }
+.ap-round i { width: 5.4em; height: 5.4em; margin: 0 auto .6em; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--tx); }
+.ap-round .yes i { background: var(--main); color: var(--on); box-shadow: none; }
+
+.ap .ap-later { align-self: center; font-size: 1.3em; color: var(--mu); margin: 1.1em 0 .7em; }
+.ap-chips { align-self: center; display: flex; gap: 1em; }
+.ap-chips span { font-size: 1.4em; font-weight: 600; padding: .6em 1.05em; border-radius: 1.3em; background: #1c1c1e; white-space: nowrap; }
+.ap-full .ap-chips span { background: none; box-shadow: inset 0 0 0 1px var(--tx); }

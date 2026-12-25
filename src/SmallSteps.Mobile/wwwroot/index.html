@@ -18,9 +18,8 @@
     <link rel="stylesheet" href="SmallSteps.Mobile.styles.css" />
     <style>
         /* In the app the phone is busy starting .NET while this shows, so any moving logo stutters.
-           The ensō stays still (as on the launch screen just before) and only fades in. */
+           The ensō stands still, the size and place the launch screen just before drew it; only the words fade in. */
         .boot-stroke { animation: none; stroke-dasharray: 101 0; }
-        .boot-enso { animation: boot-word .6s ease both; }
         /* phone apps don't show a scroll bar down the side */
         html, * { scrollbar-width: none; }
         ::-webkit-scrollbar { display: none; }
@@ -83,7 +82,7 @@
                 if (!boot || document.getElementById("app").firstElementChild) return;
                 var note = document.createElement("div");
                 note.className = "boot-tag";
-                note.style.cssText = "margin-top:24px;max-width:300px;text-align:center;white-space:pre-wrap";
+                note.style.cssText = "top:calc(50% + 130px);max-width:300px;margin:0 auto;text-align:center;white-space:pre-wrap";
                 note.textContent = "Ensō is taking too long to start." + (errors.length ? "\n\n" + errors.join("\n") : "") + "\n\nClose the app and open it again.";
                 boot.appendChild(note);
             }, 20000);

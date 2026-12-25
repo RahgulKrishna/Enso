@@ -86,7 +86,7 @@
 }
 
 .dots i.on, .legend i.on {
-    background: var(--accent);
+    background: var(--prog, var(--accent));
 }
 
 .dots i.skip, .legend i.skip {
@@ -270,7 +270,7 @@
 }
 
 .dots i.part, .legend i.part {
-    background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--fill-2) 0);
+    background: conic-gradient(var(--prog, var(--accent)) calc(var(--p) * 360deg), var(--fill-2) 0);
 }
 
 .handle {
@@ -406,7 +406,7 @@
     width: 100%;
     max-width: 22px;
     border-radius: 5px;
-    background: var(--accent);
+    background: var(--prog, var(--accent));
 }
 
 .wk .low b {
@@ -444,7 +444,7 @@
 .track span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--prog, var(--accent));
     border-radius: 5px;
 }
 

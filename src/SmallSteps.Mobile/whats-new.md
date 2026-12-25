@@ -1,4 +1,4 @@
-- Glass: green, blue and red words are darker in light mode, so they read clearly
-- Glass: You tiles fit any number or level name; each shows a small line, like "of 800"
-- Glass: easier to tap: past days on a habit, Select, Reorder, Back, the view switch
-- Glass: chart labels and weekday letters are easier to read
+- New alarm screen: pick a style, how you answer and a colour in You, Alarm screen
+- Press a volume button to silence the alarm, as with a call
+- Classic: black and white, with green only in your progress
+- Smoother opening, clearer Perfect days, and a simpler tour

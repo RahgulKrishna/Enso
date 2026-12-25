@@ -6,7 +6,7 @@
 
 @* The walkthrough: a cover, then seven short pages about why Ensō exists and how it works. Someone new sees it once on
    this device, before Welcome; You → About → Show the tour opens it again. Its one colour is Wakaba, the young-leaf
-   green of the first badge. The reminder page copies the phone's real full-screen reminder, which keeps its own Fuji purple. *@
+   green of the first badge. The reminder page shows the phone's real alarm screen in that green. *@
 
 <PageTitle>Welcome to Ensō</PageTitle>
 
@@ -54,36 +54,22 @@
                         <div class="art-ask" aria-hidden="true">
                             <div class="ask-head"><span class="ask-dot"></span>Ensō · now</div>
                             <div class="ask-main">
-                                <span class="ask-tile"><Icon Name="book-open" Size="22" /></span>
+                                <span class="ask-tile"><Icon Name="leaf" Size="28" /></span>
                                 <div>
-                                    <p class="ask-title">Time to <span class="ask-habit">Read</span></p>
+                                    <p class="ask-title">Meditate</p>
                                     <p class="ask-q">Will you do it?</p>
                                 </div>
                             </div>
+                            <span class="chip yes">I will</span>
                             <div class="ask-chips">
-                                <span class="chip yes">I will</span>
                                 <span class="chip">Not today</span>
                                 <span class="chip">Remind me later</span>
                             </div>
                         </div>
                         break;
                     case "alarm":
-                        @* laid out as the phone's real alarm screen: clock, the habit in its rings, then slide, then the snooze times *@
-                        <div class="art-alarm" aria-hidden="true">
-                            <p class="al-now">7:00 AM</p>
-                            <p class="al-when">Right on time</p>
-                            <div class="al-rings">
-                                <div class="al-tile">
-                                    <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z" /><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z" /><path d="M16 17h4" /><path d="M4 13h4" /></svg>
-                                </div>
-                            </div>
-                            <p class="al-title">Time to Run</p>
-                            <p class="al-detail">5 km · 21-day streak</p>
-                            <div class="al-space"></div>
-                            <div class="al-slider"><span class="no">‹ Not today</span><span class="knob"></span><span class="yes">I will ›</span></div>
-                            <p class="al-later"><span class="zz">zᶻ</span> Remind me in</p>
-                            <div class="al-chips"><span>5 min</span><span>10 min</span><span>15 min</span></div>
-                        </div>
+                        @* the phone's own alarm screen, in the tour's green *@
+                        <AlarmPreview Colour="green" Name="Stretch" Detail="5 min · 21-day streak" Hour="7" Minute="00" Half="AM" Width="236" Height="424" />
                         break;
                     case "track":
                         <div class="art-track" aria-hidden="true">
@@ -155,9 +141,9 @@
         new("WHAT IS AN ENSŌ", "One stroke. Every day.",
             "In Zen, an ensō is a circle drawn in a single breath, with one stroke of the brush. It isn't meant to be perfect, only whole. Every day you show up is one more stroke.", "meaning"),
         new("THE PROMISE", "A promise that keeps asking.",
-            "At the time you choose, Ensō asks one question: Will you do it? Say I will, and it holds you to your word until it's done.", "promise"),
+            "Ensō asks one question: Will you do it? Say I will, and it keeps you to your word.", "promise"),
         new("RIGHT ON TIME", "When it's time, Ensō reminds you.",
-            "A full-screen reminder that reaches you even on silent. Slide to I will, choose Not today, or be reminded again in 5, 10 or 15 minutes. No more \"I forgot.\"", "alarm"),
+            "Full screen, even on silent. Slide to answer, or be reminded a little later.", "alarm"),
         new("EVERY DAY", "Tap the circle. Watch it grow.",
             "One tap marks it done. Each one fills today's circle and adds to your streak. Progress shows your whole week at a glance.", "track"),
         new("BADGES", "Earn your badge.",

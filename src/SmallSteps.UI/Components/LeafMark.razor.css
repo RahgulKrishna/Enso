@@ -7,7 +7,7 @@
 
 .leaf { position: absolute; }
 
-.leaf path { fill: var(--accent); }
+.leaf path { fill: var(--leaf, var(--accent)); }
 
 .leaf .vein {
     fill: none;

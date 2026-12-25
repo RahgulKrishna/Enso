@@ -1,0 +1,62 @@
+@* The phone's alarm screen in small, laid out as AlarmActivity draws it: for Settings and the tour. Every size is in
+   em, and 1em is a 36th of the width, so it scales as one picture. *@
+@{
+    var c = AlarmColours.Of(Colour);
+    var full = Style == AlarmStyles.Full;
+}
+<div class="ap ap-@Style" aria-hidden="true"
+     style="width:@(Width)px;height:@(Height)px;font-size:@Num(Width / 36.0)px;--pg:@(full ? c.Page : "#000");--tx:@(full ? c.OnPage : "#f5f5f7");--mu:@(full ? c.OnPage : "#a1a1a6");--ink:@(full ? c.OnPage : c.Ink);--main:@(full ? c.OnPage : c.Base);--on:@(full ? c.Page : c.OnBase);--dig:@Num(Digits)em">
+    @if (Style == AlarmStyles.Enso)
+    {
+        <div class="ap-ring"><Logo Size="100" /><span class="ap-time">@Hour:@Minute<small>@Half</small></span></div>
+    }
+    else if (full)
+    {
+        <span class="ap-top">@Hour:@Minute @Half</span>
+    }
+    else
+    {
+        <span class="ap-top">@Day · @Half</span>
+        <span class="ap-digits"><span>@Hour</span><span>@Minute</span></span>
+    }
+    <span class="ap-lead">@AlarmText.Lead(Name)</span>
+    <b class="ap-name">@Name</b>
+    <span class="ap-detail">@Detail</span>
+    <span class="ap-space"></span>
+    @if (Answer == AlarmReplies.Buttons)
+    {
+        <div class="ap-round">
+            <span><i><Icon Name="x" Size="20" Stroke="2" /></i>@AlarmText.NotToday</span>
+            <span class="yes"><i><Icon Name="check" Size="20" Stroke="2.4" /></i>@AlarmText.Will</span>
+        </div>
+    }
+    else
+    {
+        <div class="ap-slider">
+            <span>@AlarmText.NotToday</span>
+            <i><Icon Name="chevron-left" Size="10" Stroke="3" /><Icon Name="chevron-right" Size="10" Stroke="3" /></i>
+            <span>@AlarmText.Will</span>
+        </div>
+    }
+    <span class="ap-later">Remind me in</span>
+    <div class="ap-chips">@foreach (var m in AlarmText.SnoozeMinutes) { <span>@m min</span> }</div>
+</div>
+
+@code {
+    [Parameter] public string Style { get; set; } = AlarmStyles.Poster;
+    [Parameter] public string Answer { get; set; } = AlarmReplies.Slide;
+    [Parameter] public string Colour { get; set; } = AlarmColours.Default;
+    [Parameter] public string Name { get; set; } = "Read";
+    [Parameter] public string Detail { get; set; } = "20 min · 21-day streak";
+    [Parameter] public string Day { get; set; } = "Friday";
+    [Parameter] public string Hour { get; set; } = "9";
+    [Parameter] public string Minute { get; set; } = "30";
+    [Parameter] public string Half { get; set; } = "PM";
+    [Parameter] public int Width { get; set; } = 230;
+    [Parameter] public int Height { get; set; } = 470;
+
+    /// <summary>The poster's digits take the height that's left, as on the phone.</summary>
+    private double Digits => Math.Clamp((Height / (Width / 36.0) - 42) / 1.6, 9, 17.6);
+
+    private static string Num(double n) => Math.Round(n, 2).ToString(CultureInfo.InvariantCulture);
+}

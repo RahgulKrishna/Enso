@@ -138,6 +138,14 @@
     cursor: pointer;
 }
 
+/* the look without green words: a line under them says they can be tapped */
+html:not([data-skin="glass"]) .tok.done {
+    text-decoration: underline;
+    text-decoration-color: var(--faint);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+}
+
 .tok.pending {
     color: var(--faint);
     font-weight: 500;

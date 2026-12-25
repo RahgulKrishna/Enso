@@ -102,18 +102,57 @@ public class AlarmBookTests : AppTestContext
     }
 
     [Fact]
-    public async Task The_alarm_screen_gets_the_look_and_its_colour()
+    public async Task The_alarm_screen_gets_the_chosen_style_answer_and_colour()
     {
-        await Store.SetSkinAsync("glass");
-        await Store.SetAlarmColourAsync("indigo");
+        var first = AlarmBook.From(Store).Look!;
+        Assert.Equal(("poster", "slide", "shu"), (first.Style, first.Answer, first.Colour));
+
+        await Store.SetAlarmStyleAsync("enso");
+        await Store.SetAlarmAnswerAsync("buttons");
+        await Store.SetAlarmColourAsync("green");
 
         var json = JsonSerializer.Serialize(AlarmBook.From(Store), AlarmBookJson.Default.AlarmBook);
         var look = JsonSerializer.Deserialize(json, AlarmBookJson.Default.AlarmBook)!.Look!;
 
-        Assert.Equal("glass", look.Skin);
-        Assert.Equal("indigo", look.Colour);
-        Assert.Equal("Indigo", AlarmColours.Of(look.Colour).Name);
-        Assert.Equal("Vermilion", AlarmColours.Of("no such colour").Name);
+        Assert.Equal(("enso", "buttons", "green"), (look.Style, look.Answer, look.Colour));
+        Assert.Equal("Green", AlarmColours.Of(look.Colour).Name);
+        Assert.Equal("Vermilion", AlarmColours.Of("indigo").Name); // a colour from an older version
+        Assert.Equal(["Vermilion", "Rose", "White", "Green", "Plum"], AlarmColours.All.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void The_alarm_screen_page_changes_the_screen_shown_and_keeps_the_choice()
+    {
+        var cut = Render<AlarmSettings>();
+        Assert.Equal("You need to", cut.Find(".ap-lead").TextContent);
+        Assert.NotEmpty(cut.FindAll(".ap-poster .ap-slider"));
+
+        cut.Find(".style-full").Click();
+        cut.Find(".answer-buttons").Click();
+        cut.Find(".col-plum").Click();
+
+        Assert.NotEmpty(cut.FindAll(".ap-full .ap-round"));
+        Assert.Empty(cut.FindAll(".ap-slider"));
+        Assert.Equal("true", cut.Find(".col-plum").GetAttribute("aria-checked"));
+        Assert.Equal("full", Browser.Storage["ss-alarm-style"]);
+        Assert.Equal("buttons", Browser.Storage["ss-alarm-answer"]);
+        Assert.Equal("plum", Browser.Storage["ss-alarm-colour"]);
+    }
+
+    [Theory]
+    [InlineData("Read", "You need to")]
+    [InlineData("Drink water", "You need to")]
+    [InlineData("Gym", "You need to do")]
+    public void The_alarm_screen_leads_into_the_habits_name(string name, string lead) => Assert.Equal(lead, AlarmText.Lead(name));
+
+    [Fact]
+    public async Task The_alarm_screen_says_what_the_answer_did()
+    {
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
+        Assert.Equal("Read is ticked for today", AlarmText.Answered(read, will: true));
+        Assert.Equal("Skipped for today", AlarmText.Answered(read, will: false));
+        Assert.Equal("One more for Drink water", AlarmText.Answered(read with { Name = "Drink water", Target = 8 }, will: true));
+        Assert.Equal("Reminders work", AlarmText.Answered(AlarmText.TestHabit(alarm: true), will: true));
     }
 
     [Fact]
@@ -291,6 +330,19 @@ public class EditHabitPhoneTests : AppTestContext
         phone.Change();
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".access-row")));
         Assert.Contains("All allowed", cut.Find(".phone-permissions").TextContent);
+    }
+
+    [Fact]
+    public void Settings_opens_the_alarm_screen_page_and_its_preview_sends_a_test_alarm()
+    {
+        Render<Settings>().Find(".alarm-screen").Click();
+        Assert.EndsWith("/settings/alarm", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+
+        var cut = Render<AlarmSettings>();
+        Assert.Empty(cut.FindAll(".at"));
+        cut.Find(".try").Click();
+        Assert.Equal([true], phone.Tests);
+        Assert.Contains("A test alarm comes at", cut.Find(".at").TextContent);
     }
 
     [Fact]

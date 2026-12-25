@@ -151,15 +151,11 @@
                     <span class="g-grab"></span>
                     <h2>Perfect days</h2>
                     <p class="g-d">A perfect day is one where every habit planned for it is done.</p>
-                    <blockquote class="g-pq">
-                        <b>@pd.Perfect</b> perfect @(pd.Perfect == 1 ? "day" : "days") out of <b>@pd.Days</b>
-                        <span>since you started on @pd.Start.ToString("d MMMM yyyy", Culture)</span>
-                    </blockquote>
-                    <div class="g-ptiles">
-                        <div class="g"><b>@PerfectStreak</b><small>In a row now</small></div>
-                        <div class="g"><b>@pd.Best</b><small>Best run</small></div>
-                        <div class="g"><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><small>Of your days</small></div>
-                    </div>
+                    <ul class="g-pnums">
+                        <li><b>@PerfectStreak</b><span>@(PerfectStreak == 1 ? "Day" : "Days") in a row now<small>Starts again after a day with a habit missed</small></span></li>
+                        <li><b>@pd.Best</b><span>Longest run<small>Your most perfect days in a row so far</small></span></li>
+                        <li><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><span>Days that were perfect<small>@pd.Perfect of @pd.Days @(pd.Days == 1 ? "day" : "days") since @pd.Start.ToString("d MMMM yyyy", Culture)</small></span></li>
+                    </ul>
                 </div>
             }
 

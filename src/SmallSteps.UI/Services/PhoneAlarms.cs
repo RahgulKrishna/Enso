@@ -135,12 +135,12 @@ public sealed class AlarmBook
     /// <summary>Habit id → current streak, for the notification text.</summary>
     public Dictionary<string, int> Streaks { get; set; } = [];
 
-    /// <summary>How the alarm screen looks: the app's look, the alarm colour and light or dark. Null in older books.</summary>
+    /// <summary>How the alarm screen looks and is answered. Null in older books.</summary>
     public AlarmLook? Look { get; set; }
 
     public static AlarmBook From(HabitStore store)
     {
-        var book = new AlarmBook { Look = new AlarmLook { Skin = store.Skin, Colour = store.AlarmColour, Theme = store.Theme } };
+        var book = new AlarmBook { Look = new AlarmLook { Style = store.AlarmStyle, Answer = store.AlarmAnswer, Colour = store.AlarmColour } };
         var today = store.Today;
         foreach (var h in store.Active.Where(h => h.Reminder is not null))
         {
@@ -168,16 +168,16 @@ public sealed class AlarmBook
 }
 
 /// <summary>
-/// What the phone's own alarm screen needs to look like the app: <see cref="Skin"/> "classic" or "glass", the glass
-/// alarm colour, and the theme ("system", "light" or "dark").
+/// What was chosen for the phone's own alarm screen: a key of <see cref="AlarmStyles"/>, of <see cref="AlarmReplies"/>
+/// and of <see cref="AlarmColours"/>. The same for both looks of the app.
 /// </summary>
 public sealed class AlarmLook
 {
-    public string Skin { get; set; } = "classic";
+    public string Style { get; set; } = AlarmStyles.Poster;
+
+    public string Answer { get; set; } = AlarmReplies.Slide;
 
     public string Colour { get; set; } = AlarmColours.Default;
-
-    public string Theme { get; set; } = "system";
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
@@ -198,12 +198,21 @@ public static class AlarmText
     };
 
     /// <summary>"Time to Read", "Time for Gym": the habit's name is kept as it was typed.</summary>
-    public static string Title(string name)
-    {
-        name = name.Trim();
-        var first = name.Split(' ', 2)[0];
-        return Verbs.Contains(first) ? $"Time to {name}" : $"Time for {name}";
-    }
+    public static string Title(string name) => StartsWithVerb(name) ? $"Time to {name.Trim()}" : $"Time for {name.Trim()}";
+
+    /// <summary>The small line over the habit's name on the alarm screen: "You need to" (Read), "You need to do" (Gym).</summary>
+    public static string Lead(string name) => StartsWithVerb(name) ? "You need to" : "You need to do";
+
+    private static bool StartsWithVerb(string name) => Verbs.Contains(name.Trim().Split(' ', 2)[0]);
+
+    /// <summary>Shown for a moment once the alarm is answered, so it's clear what the answer did.</summary>
+    public static string Answered(Habit habit, bool will) =>
+        habit.Id == TestId ? "Reminders work"
+        : !will ? "Skipped for today"
+        : habit.Target > 1 ? $"One more for {habit.Name}"
+        : $"{habit.Name} is ticked for today";
+
+    public static string Snoozed(int minutes) => $"Reminds you in {minutes} min";
 
     /// <summary>"in 5 min · 7:00", or "7:00" when it's on time.</summary>
     public static string When(TimeOnly habitTime, DateTime now)

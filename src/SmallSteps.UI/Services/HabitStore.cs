@@ -63,7 +63,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     private const string HabitsAsKey = "ss-habits-as";
 
-    /// <summary>The glass look's alarm colour (a key of <see cref="AlarmColours"/>). Kept on this device.</summary>
+    /// <summary>The alarm screen's colour (a key of <see cref="AlarmColours"/>). Kept on this device.</summary>
     public string AlarmColour { get; private set; } = AlarmColours.Default;
 
     private const string AlarmColourKey = "ss-alarm-colour";
@@ -72,6 +72,32 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     {
         AlarmColour = AlarmColours.Of(key).Key;
         try { await browser.SaveAsync(AlarmColourKey, AlarmColour); }
+        catch (Exception) { /* used this time; the default again next start */ }
+        SkinChanged?.Invoke();
+    }
+
+    /// <summary>The alarm screen's style (a key of <see cref="AlarmStyles"/>). Kept on this device.</summary>
+    public string AlarmStyle { get; private set; } = AlarmStyles.Poster;
+
+    private const string AlarmStyleKey = "ss-alarm-style";
+
+    public async Task SetAlarmStyleAsync(string key)
+    {
+        AlarmStyle = AlarmStyles.Of(key).Key;
+        try { await browser.SaveAsync(AlarmStyleKey, AlarmStyle); }
+        catch (Exception) { /* used this time; the default again next start */ }
+        SkinChanged?.Invoke();
+    }
+
+    /// <summary>How the alarm screen is answered (a key of <see cref="AlarmReplies"/>). Kept on this device.</summary>
+    public string AlarmAnswer { get; private set; } = AlarmReplies.Slide;
+
+    private const string AlarmAnswerKey = "ss-alarm-answer";
+
+    public async Task SetAlarmAnswerAsync(string key)
+    {
+        AlarmAnswer = AlarmReplies.Of(key).Key;
+        try { await browser.SaveAsync(AlarmAnswerKey, AlarmAnswer); }
         catch (Exception) { /* used this time; the default again next start */ }
         SkinChanged?.Invoke();
     }
@@ -160,6 +186,8 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             Skin = await browser.LoadAsync(SkinKey) == "glass" ? "glass" : "classic";
             HabitsAs = await browser.LoadAsync(HabitsAsKey) == "list" ? "list" : "grid";
             AlarmColour = AlarmColours.Of(await browser.LoadAsync(AlarmColourKey)).Key;
+            AlarmStyle = AlarmStyles.Of(await browser.LoadAsync(AlarmStyleKey)).Key;
+            AlarmAnswer = AlarmReplies.Of(await browser.LoadAsync(AlarmAnswerKey)).Key;
         }
         catch (Exception) { /* storage unavailable: the classic look */ }
 

@@ -1,0 +1,80 @@
+@page "/settings/alarm"
+@layout BareLayout
+@implements IDisposable
+@inject HabitStore Store
+@inject TimeProvider Time
+@inject IServiceProvider Services
+
+@* How the phone's alarm screen looks and is answered. The screen itself stays in view, in small, while choosing. *@
+
+<PageTitle>Alarm screen · Ensō</PageTitle>
+
+<SettingsPage Title="Alarm screen">
+    <div class="shown"><AlarmPreview Style="@Store.AlarmStyle" Answer="@Store.AlarmAnswer" Colour="@Store.AlarmColour" Width="200" Height="396" /></div>
+
+    <p class="gt">Style</p>
+    <div class="pick" role="radiogroup" aria-label="Style">
+        @foreach (var s in AlarmStyles.All)
+        {
+            var on = s.Key == Store.AlarmStyle;
+            <button type="button" role="radio" class="style-@s.Key @(on ? "on" : "")" aria-checked="@(on ? "true" : "false")" @onclick="() => Store.SetAlarmStyleAsync(s.Key)">@s.Name</button>
+        }
+    </div>
+
+    <p class="gt">Answer</p>
+    <div class="pick" role="radiogroup" aria-label="Answer">
+        @foreach (var a in AlarmReplies.All)
+        {
+            var on = a.Key == Store.AlarmAnswer;
+            <button type="button" role="radio" class="answer-@a.Key @(on ? "on" : "")" aria-checked="@(on ? "true" : "false")" @onclick="() => Store.SetAlarmAnswerAsync(a.Key)">@a.Name</button>
+        }
+    </div>
+
+    <p class="gt">Colour</p>
+    <div class="cols" role="radiogroup" aria-label="Colour">
+        @foreach (var c in AlarmColours.All)
+        {
+            var on = c.Key == Store.AlarmColour;
+            <button type="button" role="radio" class="col-@c.Key @(on ? "on" : "")" aria-checked="@(on ? "true" : "false")" @onclick="() => Store.SetAlarmColourAsync(c.Key)">
+                <i style="background:@c.Base"></i>@c.Name
+            </button>
+        }
+    </div>
+
+    <p class="note">Press a volume button to silence the alarm. The screen stays, so you can still answer.</p>
+
+    @if (Phone is { } phone)
+    {
+        <button type="button" class="btn btn-go try" @onclick="() => Preview(phone)">Preview the alarm</button>
+        @if (previewAt is { } at)
+        {
+            <p class="note at" role="status">A test alarm comes at @at. Lock the phone to see it as it comes.</p>
+        }
+    }
+</SettingsPage>
+
+@code {
+    private string? previewAt;
+
+    private IPhoneAlarms? Phone => Services.GetService(typeof(IPhoneAlarms)) as IPhoneAlarms;
+
+    private void Preview(IPhoneAlarms phone)
+    {
+        phone.Test(alarm: true);
+        previewAt = AlarmText.Clock(TimeOnly.FromDateTime(Time.GetLocalNow().DateTime.AddMinutes(1)));
+    }
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+        Store.SkinChanged += OnChanged;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Store.SkinChanged -= OnChanged;
+    }
+}
