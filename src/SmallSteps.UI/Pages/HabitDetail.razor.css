@@ -1078,7 +1078,7 @@ html[data-skin="glass"] .g-quit-page .top { min-height: 0; padding-bottom: 24px;
 .g-qtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
 .g-qtiles > * { all: unset; box-sizing: border-box; border-radius: 22px; padding: 14px; min-width: 0; }
 .g-qtiles > button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.g-qtiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.05; letter-spacing: -.04em; color: var(--g-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-qtiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.05; letter-spacing: -.04em; color: var(--g-ink); overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; }
 .g-qtiles .a b { color: var(--g-acc-ink); }
 /* a bigger sum in smaller type, on the same line height, so it's never cut and the tiles line up */
 .g-qtiles b { min-height: 23px; line-height: 23px; }

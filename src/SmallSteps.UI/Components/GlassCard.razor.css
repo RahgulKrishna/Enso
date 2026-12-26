@@ -15,8 +15,19 @@
 .gc.v-sky { --c-acc: var(--g-sky); --c-acc2: var(--g-sky2); }
 .gc.quit { --c-acc: var(--g-quit); --c-acc2: var(--g-quit2); grid-column: 1 / -1; height: 104px; }
 
-.gc.big { height: 206px; }
-.gc.sm { height: 122px; }
+/* the words sit at the bottom and push the card taller when they need it (a long name, large text on the phone), so
+   they never climb over the icon or the visual. The big card's em is the height of the count, which grows too */
+.gc.big, .gc.sm {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    padding: 52px 52px 16px 15px;
+    font-size: 16px;
+}
+
+.gc.sm { min-height: 122px; }
+.gc.big { min-height: 206px; padding-top: calc(74px + 3.9em); }
 .gc:active { transform: scale(.985); }
 
 /* the whole card opens the habit (or picks it); the content sits on top without catching taps */
@@ -36,27 +47,20 @@
 .it { position: absolute; left: 14px; top: 14px; pointer-events: none; }
 .gc .it { width: 34px; height: 34px; border-radius: 12px; }
 
-.tx {
-    position: absolute;
-    left: 15px;
-    right: 52px;
-    bottom: 16px;
-    pointer-events: none;
-}
+.tx { pointer-events: none; }
 
 .nm {
     font-size: 16.5px;
     font-weight: 600;
     line-height: 1.18;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
     overflow-wrap: anywhere;
+    hyphens: auto; /* a long word that doesn't fit breaks where a reader expects */
+    hyphenate-limit-chars: 8 3 3;
 }
-
-/* a big card has room for one more, until its line about the day comes under it */
-.gc.big:not(.d) .nm:only-child { -webkit-line-clamp: 3; }
 
 .nm.s { font-size: 15px; }
 .nm.xs { font-size: 14px; letter-spacing: -.02em; }
@@ -229,7 +233,7 @@ html[data-skin="glass"] .gc.d { background: linear-gradient(var(--g-done-bg), va
 .fill .tr em { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--c-acc), var(--c-acc2)); }
 
 /* a habit to quit: days free, and the way to the next goal */
-.qtx { left: 70px; right: 110px; bottom: auto; top: 24px; }
+.qtx { position: absolute; left: 70px; right: 110px; top: 24px; }
 .qn { position: absolute; right: 18px; top: 18px; text-align: right; pointer-events: none; }
 .qn b { display: block; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--g-acc-ink); }
 .qn span { display: block; font-size: 12.5px; font-weight: 600; color: var(--g-mut); margin-top: 4px; }
@@ -242,8 +246,7 @@ html[data-skin="glass"] .gc.d { background: linear-gradient(var(--g-done-bg), va
     .lv svg { animation: none; }
 }
 
-/* a narrow phone: the name gets a third line, and the small card the height for it */
+/* a narrow phone */
 @media (max-width: 340px) {
-    .gc.sm { height: 140px; }
-    .nm, .nm.s, .nm.xs { font-size: 13.5px; -webkit-line-clamp: 3; } /* "Stretching" fits whole */
+    .nm, .nm.s, .nm.xs { font-size: 13.5px; } /* "Stretching" fits whole */
 }
