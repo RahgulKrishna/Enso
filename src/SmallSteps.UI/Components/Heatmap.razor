@@ -1,6 +1,5 @@
 @* A calendar heatmap, darker when more of the day's habits got done.
-   7D / 30D / 3M: a year of weeks at one square size (as on GitHub), scrolled so today sits at the right edge; swipe
-   for older weeks. Only the chosen days are lit, the rest are dimmed. 1Y: twelve small month calendars. *@
+   7D / 30D: the chosen days as a calendar with dates. 3M and 1Y: small month calendars. *@
 @inject HabitStore Store
 
 @if (Store.Glass)
@@ -123,48 +122,46 @@ else
         <div class="months" role="img" aria-label="@AriaText">
             @foreach (var month in Months)
             {
-                <div class="month">
-                    <span class="mname">@Culture.DateTimeFormat.GetAbbreviatedMonthName(month.Month)[..3]</span>
-                    <div class="mgrid">
-                        @for (var i = 0; i < Lead(month); i++)
-                        {
-                            <span class="pad"></span>
-                        }
-                        @for (var d = 1; d <= DateTime.DaysInMonth(month.Year, month.Month); d++)
-                        {
-                            var day = new DateOnly(month.Year, month.Month, d);
-                            <i class="@CellClass(day)" title="@CellTitle(day)"></i>
-                        }
-                    </div>
-                </div>
+                @MonthGrid(month)
             }
         </div>
     }
     else
     {
-        <div class="grid-row" role="img" aria-label="@AriaText">
-            <div class="days-col" aria-hidden="true">
-                <span></span>
-                @for (var r = 0; r < 7; r++)
+        var from = Store.Today.AddDays(-(Days - 1));
+        @if (Days > 31)
+        {
+            @* 3 months: a calendar per month (90 days can touch four) *@
+            var shown = Months.Where(m => m.AddMonths(1) > from).ToList();
+            <div class="months @(shown.Count == 4 ? "two" : "")" role="img" aria-label="@AriaText">
+                @foreach (var month in shown)
                 {
-                    <span class="hd">@(r % 2 == 0 ? Culture.DateTimeFormat.GetAbbreviatedDayName(DayAt(r))[0].ToString() : "")</span>
+                    @MonthGrid(month)
                 }
             </div>
-            @* right-to-left, so it opens at its end: today, at the right *@
-            <div class="heat-scroll" @key="Days">
-                <div class="heat">
-                    @for (var c = 0; c < GridWeeks; c++)
+        }
+        else
+        {
+            @* a week, or a month of weeks: only the chosen days, each with its date *@
+            var start = Days == 7 ? from : from.AddDays(-(((int)from.DayOfWeek - (int)Store.WeekStart + 7) % 7));
+            <div class="heat" role="img" aria-label="@AriaText">
+                @for (var i = 0; i < 7; i++)
+                {
+                    <span class="hd">@Culture.DateTimeFormat.GetAbbreviatedDayName(start.AddDays(i).DayOfWeek)[0]</span>
+                }
+                @for (var day = start; day <= Store.Today; day = day.AddDays(1))
+                {
+                    if (day < from)
                     {
-                        <span class="hm">@MonthLabel(c)</span>
-                        @for (var r = 0; r < 7; r++)
-                        {
-                            var day = first.AddDays(c * 7 + r);
-                            <i class="@CellClass(day)" title="@CellTitle(day)"></i>
-                        }
+                        <span></span>
                     }
-                </div>
+                    else
+                    {
+                        <i class="@CellClass(day)" title="@CellTitle(day)">@day.Day</i>
+                    }
+                }
             </div>
-        </div>
+        }
     }
     <div class="heat-foot">
         <span>@active @(active == 1 ? "day" : "days") with a check-in</span>
@@ -174,6 +171,23 @@ else
 }
 
 @code {
+    /// <summary>One small month calendar (Classic): days outside the period are dimmed, days to come are empty.</summary>
+    private RenderFragment MonthGrid(DateOnly month) =>
+        @<div class="month">
+            <span class="mname">@Culture.DateTimeFormat.GetAbbreviatedMonthName(month.Month)[..3]</span>
+            <div class="mgrid">
+                @for (var i = 0; i < Lead(month); i++)
+                {
+                    <span class="pad"></span>
+                }
+                @for (var d = 1; d <= DateTime.DaysInMonth(month.Year, month.Month); d++)
+                {
+                    var day = new DateOnly(month.Year, month.Month, d);
+                    <i class="@CellClass(day)" title="@CellTitle(day)"></i>
+                }
+            </div>
+        </div>;
+
     /// <summary>The glass look: how much of the day's habits got done, 0 to 1.</summary>
     private double PartOn(DateOnly day) =>
         days.GetValueOrDefault(day) is { Scheduled: > 0 } t ? Math.Clamp(t.Credit / t.Scheduled, 0, 1) : 0;
@@ -190,13 +204,10 @@ else
 
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
 
-    /// <summary>A year of weeks in the scrolling grid.</summary>
-    public const int GridWeeks = 53;
-
     /// <summary>The habits to add up: one for a habit's page, all active ones for Summary.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<Habit> Habits { get; set; } = [];
 
-    /// <summary>The chosen period in days, ending today: these are lit, the rest dimmed. 365 shows month calendars.</summary>
+    /// <summary>The chosen period in days, ending today. Above 31, month calendars.</summary>
     [Parameter] public int Days { get; set; } = 30;
 
     /// <summary>The days a 7D / 30D / 3M / 1Y choice covers.</summary>
@@ -217,7 +228,6 @@ else
         _ => "Last year",
     };
 
-    private DateOnly first;
     private List<DateOnly> Months = [];
     private Dictionary<DateOnly, Tally> days = [];
     private int active;
@@ -225,11 +235,9 @@ else
     protected override void OnParametersSet()
     {
         var today = Store.Today;
-        var offset = ((int)today.DayOfWeek - (int)Store.WeekStart + 7) % 7;
-        first = today.AddDays(-offset - 7 * (GridWeeks - 1));
         var thisMonth = new DateOnly(today.Year, today.Month, 1);
         Months = Enumerable.Range(0, 12).Select(i => thisMonth.AddMonths(i - 11)).ToList();
-        var from = Days >= 365 ? Months[0] : first;
+        var from = Days >= 365 ? Months[0] : today.AddDays(-(Days - 1));
         days = Summaries.Days(new DateRange(from, today), Habits, today, Store.CheckIns, Store.Progress)
             .ToDictionary(d => d.Day, d => d.Tally);
         active = days.Where(d => InPeriod(d.Key)).Count(d => d.Value.Credit > 0);
@@ -237,20 +245,8 @@ else
 
     private bool InPeriod(DateOnly day) => Days >= 365 ? day >= Months[0] : Store.Today.DayNumber - day.DayNumber < Days;
 
-    private DayOfWeek DayAt(int row) => (DayOfWeek)(((int)Store.WeekStart + row) % 7);
-
     /// <summary>Empty squares before the 1st, so each month's days sit under their weekday.</summary>
     private int Lead(DateOnly month) => ((int)month.DayOfWeek - (int)Store.WeekStart + 7) % 7;
-
-    /// <summary>The month's name over the week it starts in (not over the first, cut-off column).</summary>
-    private string MonthLabel(int col)
-    {
-        var start = first.AddDays(col * 7);
-        var end = start.AddDays(6);
-        if (col == 0) // only when the month has room before the next name
-            return start.Day <= 14 ? Culture.DateTimeFormat.GetAbbreviatedMonthName(start.Month)[..3] : "";
-        return start.Day == 1 || end.Month != start.Month ? Culture.DateTimeFormat.GetAbbreviatedMonthName(end.Month)[..3] : "";
-    }
 
     /// <summary>Level 0 to 4 by how much of the day got done; "n" when nothing was due; "f" for days still to come.</summary>
     internal static string Level(Tally t) =>

@@ -60,6 +60,10 @@
                     break;
             }
         }
+        @if (UpNext && !Done && !Selecting && !(Big && Style == "water"))
+        {
+            <span class="next">Up next</span>
+        }
         <div class="tx">
             <div class="nm @NameSize">@Habit.Name</div>
             @if (Done && !Selecting)
@@ -102,7 +106,7 @@
     [Parameter] public bool Done { get; set; }
     [Parameter] public int Count { get; set; }
     [Parameter] public bool Rest { get; set; }
-    /// <summary>The next habit with a time today: its card says "Up next · 8 PM".</summary>
+    /// <summary>The next habit with a time today: its card says "Up next" and "8 PM".</summary>
     [Parameter] public bool UpNext { get; set; }
     [Parameter] public EventCallback OnToggle { get; set; }
     [Parameter] public bool Selecting { get; set; }
@@ -145,7 +149,7 @@
 
     /// <summary>The line under the name. Counted cards show their count in the visual, so they need none.</summary>
     private string? Meta =>
-        UpNext && Habit.Reminder is { } at ? $"Up next · {ShortClock(at)}"
+        UpNext && Habit.Reminder is { } at ? ShortClock(at)
         : Rest ? "Rest day"
         : Habit.IsCounted ? null
         : !string.IsNullOrWhiteSpace(Habit.Note) ? Habit.Note

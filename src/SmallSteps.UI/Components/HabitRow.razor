@@ -58,7 +58,10 @@
                 <span class="ring">
                     <svg viewBox="0 0 32 32" aria-hidden="true">
                         <circle class="track" cx="16" cy="16" r="@R" />
-                        <circle class="fill" cx="16" cy="16" r="@R" stroke-dasharray="@Dash" />
+                        @if (Count > 0) // a round cap would leave a dot at 0
+                        {
+                            <circle class="fill" cx="16" cy="16" r="@R" stroke-dasharray="@Dash" />
+                        }
                     </svg>
                     @if (Done)
                     {

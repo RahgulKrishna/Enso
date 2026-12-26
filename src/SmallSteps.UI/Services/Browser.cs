@@ -27,6 +27,9 @@ public interface IBrowser
 
     /// <summary>The glass look: scrolls to a habit just added (its element has data-land="id") and lets it glow once.</summary>
     Task LandAsync(string habitId) => Task.CompletedTask;
+
+    /// <summary>Calls OnWake() on <paramref name="target"/> each time the app comes back on screen, until it's disposed.</summary>
+    Task WatchWakeAsync(object target) => Task.CompletedTask;
 }
 
 public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
@@ -62,6 +65,8 @@ public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
     public async Task SetSkinAsync(string skin) => await (await Module).InvokeVoidAsync("setSkin", skin);
 
     public async Task LandAsync(string habitId) => await (await Module).InvokeVoidAsync("land", habitId);
+
+    public async Task WatchWakeAsync(object target) => await (await Module).InvokeVoidAsync("watchWake", target);
 
     public async ValueTask DisposeAsync()
     {

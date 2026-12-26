@@ -513,7 +513,7 @@ else if (step == Step.Details)
                 return $"{(alarm ? "Rings" : "Asks")} at {RingClock} on {on}, only if it isn't done yet. {NextText}";
             return Reminders.Status == ReminderStatus.On
                 ? $"On {on} at {time.ToString("h:mm tt", Culture)}, only if it isn't done by then."
-                : "Turn on reminders in Settings to get it.";
+                : "Turn on reminders in the You tab to get it.";
         }
     }
 

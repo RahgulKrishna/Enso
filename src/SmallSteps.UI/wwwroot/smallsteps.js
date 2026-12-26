@@ -182,6 +182,20 @@ export function setBack(dotnet) {
     window.ensoBack = dotnet ? () => { dotnet.invokeMethodAsync('OnBack'); return true; } : null;
 }
 
+// Back on screen after being in the background: the page may be a day old. One that's gone is dropped at the next call.
+const wakes = new Set();
+export function watchWake(dotnet) {
+    if (!wakes.size) document.addEventListener('visibilitychange', woke);
+    wakes.add(dotnet);
+}
+function woke() {
+    if (document.visibilityState === 'hidden') return;
+    for (const w of [...wakes]) w.invokeMethodAsync('OnWake').catch(() => {
+        wakes.delete(w);
+        if (!wakes.size) document.removeEventListener('visibilitychange', woke);
+    });
+}
+
 // ---------- the glass look ----------
 
 // Sets the look ("classic" or "glass") on <html> and keeps it for the next start (index.html reads it before

@@ -49,7 +49,7 @@
 
 .optional {
     font-weight: 400;
-    color: var(--faint);
+    color: var(--faint-ink);
     margin-left: 4px;
 }
 
@@ -82,7 +82,7 @@
 }
 
 .input::placeholder {
-    color: var(--faint);
+    color: var(--faint-ink);
 }
 
 .error {

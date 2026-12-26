@@ -11,7 +11,7 @@ public class CountGoalTests : AppTestContext
     private DateOnly Day => Store.Today;
 
     [Fact]
-    public async Task Taps_count_up_to_the_goal_then_reset()
+    public async Task Taps_count_up_to_the_goal_then_one_more_takes_one_back()
     {
         // sample water: 8 glasses, 5 drunk today
         Assert.Equal(5, Store.CountOn("s-water", Day));
@@ -23,7 +23,10 @@ public class CountGoalTests : AppTestContext
         Assert.True(Store.IsDone("s-water", Day));
 
         Assert.Equal(TapResult.Reset, await Store.TapAsync("s-water", Day));
-        Assert.Equal(0, Store.CountOn("s-water", Day));
+        Assert.Equal(7, Store.CountOn("s-water", Day)); // a mis-tap costs one glass, not all eight
+        Assert.Equal("Drink water · back to 7 of 8", Store.TakeNote()!.Text);
+        Assert.Equal(TapResult.Completed, await Store.TapAsync("s-water", Day));
+        Assert.True(Store.IsDone("s-water", Day));
     }
 
     [Fact]

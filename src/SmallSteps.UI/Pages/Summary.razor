@@ -78,7 +78,7 @@ else
                 {
                     <a class="q-row" href="@($"habit/{h.Id}")">
                         <span class="q-name">@h.Name</span>
-                        <span class="q-best">@h.QuitYearOn(Store.Today)!.Free/@h.QuitYearOn(Store.Today)!.Total this year</span>
+                        <span class="q-best">@h.QuitYearOn(Store.Today)!.Free of @h.QuitYearOn(Store.Today)!.Total this year</span>
                         <span class="q-n">@h.DaysFree(Store.Today)</span>
                     </a>
                 }
@@ -123,15 +123,15 @@ else
 
     <div class="section"><span>Habits</span><span>Done of scheduled</span></div>
     <div class="g-box g">
-    @if (Store.Glass && report.Habits.Count > 2)
+    @if (Store.Glass && report.Habits.Count > 0)
     {
-        @* the glass look: strongest third green, the middle amber, the weakest red *@
+        @* the glass look: 70% and up green, 40 to 69 amber, below that red *@
         <div class="g-tleg"><span><i class="t-hi"></i>Strong</span><span><i class="t-md"></i>Steady</span><span><i class="t-lo"></i>Needs care</span></div>
     }
     @for (var ri = 0; ri < report.Habits.Count; ri++)
     {
         var r = report.Habits[ri];
-        <a class="hb @Tier(ri, report.Habits.Count)" href="@($"habit/{r.Habit.Id}")">
+        <a class="hb @Tier(r.Tally.Percent)" href="@($"habit/{r.Habit.Id}")">
             <span class="tile sm"><Icon Name="@r.Habit.Icon" Size="16" /></span>
             <span class="hb-mid">
                 <span class="nm">@r.Habit.Name</span>
@@ -189,6 +189,7 @@ else
     protected override void OnInitialized()
     {
         Store.Changed += OnChanged;
+        Store.Woke += OnChanged;
         Build();
     }
 
@@ -219,9 +220,9 @@ else
         _ => "year",
     };
 
-    /// <summary>The glass look: habits ranked into thirds (strong, steady, needs care), by count.</summary>
-    private string Tier(int rank, int count) =>
-        !Store.Glass || count < 3 ? "" : rank < (count + 2) / 3 ? "t-hi" : rank < (2 * count + 2) / 3 ? "t-md" : "t-lo";
+    /// <summary>The glass look: a habit's colour goes by its own number, so 90% is never amber beside a 95%.</summary>
+    private string Tier(int? percent) =>
+        !Store.Glass || percent is not { } p ? "" : p >= 70 ? "t-hi" : p >= 40 ? "t-md" : "t-lo";
 
     private string StartText => allTime.Range.Start.ToString("d MMM yyyy", Culture);
 
@@ -236,5 +237,9 @@ else
         InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => Store.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Store.Woke -= OnChanged;
+    }
 }

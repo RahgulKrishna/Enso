@@ -318,6 +318,52 @@ public class AlarmAnswersTests : AppTestContext
 
         Assert.Equal(1, Store.CountOn(water.Id, Store.Today));
     }
+
+    [Fact]
+    public async Task Several_answers_come_as_one_note_one_sound_and_one_save()
+    {
+        var phone = new FakePhoneAlarms();
+        var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay, reminder: new(8, 0));
+        var gym = await Store.AddAsync("Gym", "dumbbell", null, Habit.EveryDay, reminder: new(7, 0));
+        var water = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, target: 8, unit: "glasses", reminder: new(9, 0));
+        await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
+        phone.MarkDone(read.Id, Store.Today);
+        phone.MarkDone(gym.Id, Store.Today);
+        phone.MarkDone(water.Id, Store.Today);
+        phone.MarkDone(water.Id, Store.Today);
+        var notes = new List<string>();
+        var saves = 0;
+        Store.Noted += n => notes.Add(n.Text);
+        Store.Changed += () => saves++;
+        Browser.Sounds.Clear();
+
+        Assert.Equal(4, await AlarmAnswers.CheckInAsync(Store, phone));
+
+        Assert.Equal(["3 habits updated · Read, Gym and Water"], notes);
+        Assert.Equal(["done"], Browser.Sounds);
+        Assert.Equal(1, saves);
+        Assert.True(Store.IsDone(read.Id, Store.Today));
+        Assert.True(Store.IsDone(gym.Id, Store.Today));
+        Assert.Equal(2, Store.CountOn(water.Id, Store.Today));
+    }
+
+    [Fact]
+    public async Task One_answer_keeps_its_own_note_and_many_are_counted()
+    {
+        var phone = new FakePhoneAlarms();
+        var ids = new List<string>();
+        foreach (var name in new[] { "Read", "Gym", "Walk", "Write", "Sleep" })
+            ids.Add((await Store.AddAsync(name, "book-open", null, Habit.EveryDay)).Id);
+
+        phone.MarkDone(ids[4], Store.Today);
+        await AlarmAnswers.CheckInAsync(Store, phone);
+        Assert.Equal("Sleep · locked in", Store.TakeNote()!.Text);
+
+        foreach (var id in ids.Take(4))
+            phone.MarkDone(id, Store.Today);
+        await AlarmAnswers.CheckInAsync(Store, phone);
+        Assert.Equal("4 habits updated · Read, Gym and 2 more", Store.TakeNote()!.Text);
+    }
 }
 
 public class EditHabitPhoneTests : AppTestContext

@@ -105,22 +105,11 @@ public sealed record AlarmDone(string HabitId, DateOnly Day);
 public static class AlarmAnswers
 {
     /// <summary>
-    /// Each "I will" counts as that day's check-in (one more, for a habit like 8 glasses). Never undoes one; a habit
-    /// deleted since is skipped. Returns how many were checked in.
+    /// Each "I will" counts as that day's check-in (one more, for a habit like 8 glasses). However many were answered
+    /// while the app was closed, they come as one change with one note. Returns how many were checked in.
     /// </summary>
-    public static async Task<int> CheckInAsync(HabitStore store, IPhoneAlarms phone)
-    {
-        var checkedIn = 0;
-        foreach (var done in phone.TakeDone())
-        {
-            var day = done.Day > store.Today ? store.Today : done.Day; // a clock that went back: never a future day
-            if (store.Get(done.HabitId) is null || store.IsDone(done.HabitId, day))
-                continue;
-            await store.TapAsync(done.HabitId, day);
-            checkedIn++;
-        }
-        return checkedIn;
-    }
+    public static Task<int> CheckInAsync(HabitStore store, IPhoneAlarms phone) =>
+        store.CheckInAsync(phone.TakeDone().Select(done => (done.HabitId, done.Day)));
 }
 
 /// <summary>Everything the phone needs to ring reminders while the app is closed. Saved on the phone.</summary>

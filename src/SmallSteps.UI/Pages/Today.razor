@@ -114,7 +114,7 @@
                                 @foreach (var habit in column)
                                 {
                                     <GlassCard @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                                               Rest="habit.IsRestOn(Selected)" UpNext="habit == UpNextHabit" OnToggle="() => Store.TapAsync(habit.Id, Selected)"
+                                               Rest="habit.IsRestOn(Selected)" UpNext="habit == UpNextHabit" OnToggle="() => TapAsync(habit)"
                                                Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
                                 }
                             </div>
@@ -127,7 +127,7 @@
                         @foreach (var habit in habits)
                         {
                             <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                                      Hint="@GlassHint(habit)" Rest="habit.IsRestOn(Selected)" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)"
+                                      Hint="@GlassHint(habit)" Rest="habit.IsRestOn(Selected)" Reordering="reordering" OnToggle="() => TapAsync(habit)"
                                       Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
                         }
                     </div>
@@ -228,7 +228,7 @@ else
         @foreach (var habit in habits)
         {
             <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Stage="Selected == Store.Today ? Store.StageOf(habit) : null" Reordering="reordering" OnToggle="() => Store.TapAsync(habit.Id, Selected)"
+                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Stage="Selected == Store.Today ? Store.StageOf(habit) : null" Reordering="reordering" OnToggle="() => TapAsync(habit)"
                       Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
         }
     </div>
@@ -468,7 +468,7 @@ else
             int hl = 0, hr = 0;
             foreach (var habit in habits)
             {
-                var h = (GlassCard.IsBig(habit) ? 200 : 116) + 10;
+                var h = (GlassCard.IsBig(habit) ? 206 : 122) + 10;
                 if (hl <= hr) { left.Add(habit); hl += h; }
                 else { right.Add(habit); hr += h; }
             }
@@ -501,8 +501,9 @@ else
             Nav.NavigateTo("welcome", replace: true);
             return;
         }
-        Selected = Store.Today;
+        Selected = today = Store.Today;
         Store.Changed += OnStoreChanged;
+        Store.Woke += OnWoke;
         Store.SkinChanged += OnSkinChanged;
     }
 
@@ -554,12 +555,11 @@ else
         return habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : habit.Note;
     }
 
-    /// <summary>"Since 25 Nov · best 30 days"; "Started today" on its first day.</summary>
-    /// <summary>A habit to quit, this year: free days of its days, slips taken off, days left ("88/111 · −3 · 19 left").</summary>
+    /// <summary>A habit to quit, this year: "88 of 111 days free · 3 slips".</summary>
     private string QuitHint(Habit habit)
     {
         var y = habit.QuitYearOn(Store.Today)!;
-        return $"{y.Free}/{y.Total}{(y.Slips > 0 ? $" · −{y.Slips}" : "")} · {y.Left} left";
+        return $"{y.Free} of {y.Total} days free{(y.Slips > 0 ? $" · {y.Slips} {(y.Slips == 1 ? "slip" : "slips")}" : "")}";
     }
 
     internal static string DaysText(IReadOnlySet<DayOfWeek> days) =>
@@ -573,8 +573,40 @@ else
         return scheduled.Count > 0 && scheduled.All(h => Store.IsDone(h.Id, day));
     }
 
+    private DateOnly today;
+
+    /// <summary>
+    /// The app was left open into a new day: Today moves on with it, or taps would land on yesterday. A past day the
+    /// user opened stays. True when the shown day moved.
+    /// </summary>
+    private bool FollowDay()
+    {
+        if (today == Store.Today)
+            return false;
+        var moved = _selected == today;
+        today = Store.Today;
+        if (moved)
+            Selected = today;
+        return moved;
+    }
+
+    private async Task TapAsync(Habit habit)
+    {
+        var shownDone = Store.IsDone(habit.Id, Selected);
+        if (FollowDay() && (shownDone || !habits.Any(h => h.Id == habit.Id)))
+            return; // undoing yesterday's tick, or not planned today: only show the new day
+        await Store.TapAsync(habit.Id, Selected);
+    }
+
+    private void OnWoke() => InvokeAsync(() =>
+    {
+        FollowDay();
+        StateHasChanged();
+    });
+
     private void OnStoreChanged()
     {
+        FollowDay();
         habits = Store.ScheduledOn(_selected);
         InvokeAsync(StateHasChanged);
     }
@@ -631,6 +663,7 @@ else
     public void Dispose()
     {
         Store.Changed -= OnStoreChanged;
+        Store.Woke -= OnWoke;
         Store.SkinChanged -= OnSkinChanged;
         if (backTaken)
             _ = Browser.SetBackAsync(null);

@@ -18,7 +18,7 @@
         </button>
         <label class="it restore">
             <span class="it-left"><span class="ic"><Icon Name="upload" Size="17" /></span>
-                <span class="it-text"><span>Restore from backup</span><span class="it-sub">Imports habits from a backup file</span></span></span>
+                <span class="it-text"><span>Restore from backup</span><span class="it-sub">Replaces your habits with a backup file</span></span></span>
             <span class="chev">›</span>
             <InputFile OnChange="RestoreAsync" accept=".json,application/json" class="hidden-file" />
         </label>
@@ -42,16 +42,29 @@
         </button>
     </div>
 
-    @if (confirm != Confirm.None && Store.Glass)
+    @if (confirm == Confirm.Restore && Store.Glass)
+    {
+        <div class="g-sheet-bg" @onclick="CloseConfirm"></div>
+        <div class="g-sheet g-restore" role="alertdialog" aria-label="Restore this backup?">
+            <span class="g-grab"></span>
+            <h2>Restore this backup?</h2>
+            <p class="g-d">@RestoreText</p>
+            <div class="g-row2">
+                <button type="button" class="btn btn-soft" @onclick="CloseConfirm">Cancel</button>
+                <button type="button" class="btn btn-danger confirm-yes" @onclick="RunConfirmedAsync">Replace</button>
+            </div>
+        </div>
+    }
+    else if (confirm != Confirm.None && Store.Glass)
     {
         @* the glass look: the question rises from the bottom, and the button that erases is red *@
-        <div class="g-sheet-bg" @onclick="() => confirm = Confirm.None"></div>
+        <div class="g-sheet-bg" @onclick="CloseConfirm"></div>
         <div class="g-sheet g-erase" role="alertdialog" aria-label="Erase everything?">
             <span class="g-grab"></span>
             <h2>Erase everything?</h2>
             <p class="g-d">@(Sync.User is not null ? "Every habit and check-in goes, here and in your Google account." : "Every habit and check-in on this device goes.") This can't be undone.</p>
             <div class="g-row2">
-                <button type="button" class="btn btn-soft" @onclick="() => confirm = Confirm.None">Cancel</button>
+                <button type="button" class="btn btn-soft" @onclick="CloseConfirm">Cancel</button>
                 <button type="button" class="btn btn-danger confirm-yes" @onclick="RunConfirmedAsync">Erase everything</button>
             </div>
         </div>
@@ -60,20 +73,40 @@
     {
         <div class="confirm" role="alertdialog" aria-label="Confirm">
             <p>@ConfirmText</p>
-            <button type="button" class="btn btn-dark confirm-yes" @onclick="RunConfirmedAsync">Erase everything</button>
-            <button type="button" class="btn btn-plain" @onclick="() => confirm = Confirm.None">Cancel</button>
+            <button type="button" class="btn btn-dark confirm-yes" @onclick="RunConfirmedAsync">@(confirm == Confirm.Restore ? "Replace" : "Erase everything")</button>
+            <button type="button" class="btn btn-plain" @onclick="CloseConfirm">Cancel</button>
         </div>
     }
 </SettingsPage>
 
 @code {
-    private enum Confirm { None, Erase }
+    private enum Confirm { None, Erase, Restore }
 
     private Confirm confirm;
     private string? restoreMessage;
 
+    // the chosen file, read and checked, waiting for the answer
+    private string? restoreJson, restoreName;
+    private int restoreHabits;
+
+    private static string Habits(int n) => n == 1 ? "1 habit" : $"{n} habits";
+
+    private int Here => Store.Active.Count + Store.Archived.Count;
+
+    private string RestoreText =>
+        $"The backup has {Habits(restoreHabits)}. " +
+        (Here == 0 ? "They'll be added here."
+            : $"{(Here == 1 ? "The habit" : $"The {Here} habits")} and history here{(Sync.User is not null ? ", and in your Google account," : "")} will be replaced. This can't be undone.");
+
+    private void CloseConfirm()
+    {
+        confirm = Confirm.None;
+        restoreJson = null;
+    }
+
     private string ConfirmText => confirm switch
     {
+        Confirm.Restore => RestoreText,
         _ when Sync.User is not null => "Erase every habit and check-in, here and in your Google account? This can't be undone.",
         _ => "Erase every habit and check-in on this device? This can't be undone.",
     };
@@ -84,8 +117,14 @@
         {
             await using var stream = e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
             using var reader = new StreamReader(stream);
-            var ok = await Store.RestoreAsync(await reader.ReadToEndAsync());
-            restoreMessage = ok ? $"Restored from {e.File.Name}." : "That file isn't an Ensō backup.";
+            var json = await reader.ReadToEndAsync();
+            if (HabitStore.Parse(json) is not { } data)
+            {
+                restoreMessage = "That file isn't an Ensō backup, or it's damaged. Nothing was changed.";
+                return;
+            }
+            (restoreJson, restoreName, restoreHabits, restoreMessage) = (json, e.File.Name, data.Habits.Count, null);
+            confirm = Confirm.Restore;
         }
         catch (IOException)
         {
@@ -97,7 +136,9 @@
     {
         if (confirm == Confirm.Erase)
             await Store.ClearAllAsync();
-        confirm = Confirm.None;
+        else if (confirm == Confirm.Restore && restoreJson is { } json)
+            restoreMessage = await Store.RestoreAsync(json) ? $"Restored from {restoreName}." : "That file couldn't be restored. Nothing was changed.";
+        CloseConfirm();
     }
 
     protected override void OnInitialized()
@@ -126,7 +167,7 @@
     [JSInvokable]
     public Task OnBack() => InvokeAsync(() =>
     {
-        confirm = Confirm.None;
+        CloseConfirm();
         StateHasChanged();
     });
 

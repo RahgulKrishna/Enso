@@ -62,7 +62,7 @@ public class QuitHabitTests : AppTestContext
         Assert.Equal("0 of 1 done", cut.Find(".count-main").TextContent);
         Assert.Equal("Quitting", cut.Find(".quit-lab").TextContent.Trim());
         Assert.Equal("12", cut.Find(".free-n").TextContent);
-        Assert.Equal("12/41 · 28 left", cut.FindAll(".hint").Last().TextContent);
+        Assert.Equal("12 of 41 days free", cut.FindAll(".hint").Last().TextContent);
     }
 
     [Fact]

@@ -83,6 +83,7 @@ html[data-skin="glass"] {
     --text: var(--g-ink);
     --sub: var(--g-mut);
     --faint: var(--g-fnt);
+    --faint-ink: var(--g-fnt);
     --line: var(--g-edge);
     --danger: var(--g-danger);
     --go: var(--g-acc);

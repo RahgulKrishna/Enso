@@ -45,9 +45,18 @@
 .ln {
     flex: 1;
     min-width: 0;
-    white-space: nowrap;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+}
+
+/* a narrow phone: a smaller pie leaves room for the names */
+@media (max-width: 340px) {
+    .pie-wrap { gap: 14px; }
+    .pie { width: 92px; height: 92px; }
 }
 
 .lp {

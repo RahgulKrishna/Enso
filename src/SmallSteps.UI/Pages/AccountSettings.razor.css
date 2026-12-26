@@ -48,4 +48,4 @@
 }
 
 .name-input:focus { color: var(--text); }
-.name-input::placeholder { color: var(--faint); }
+.name-input::placeholder { color: var(--faint-ink); }

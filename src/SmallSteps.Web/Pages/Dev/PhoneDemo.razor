@@ -3,17 +3,29 @@
 @using SmallSteps.UI.Services
 @inject NavigationManager Nav
 @inject IBrowser Browser
-@* Debug only (see the .csproj): turns on a pretend Android phone, in dark mode, then opens Settings. *@
+@inject HabitStore Store
+@* Debug only (see the .csproj): turns on a pretend Android phone, in dark mode, then opens Settings.
+   /dev/phone?answers=3 instead opens Today with that many reminders just answered outside the app. *@
 
 <p>Pretend phone on. Opening Settings…</p>
 
 @code {
+    [SupplyParameterFromQuery] public int Answers { get; set; }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
         DevPhone.On = true;
         await Browser.SetThemeAsync("dark");
+        if (Answers > 0)
+        {
+            await Store.EnsureLoadedAsync();
+            Nav.NavigateTo("");
+            await Task.Delay(500);
+            await Store.CheckInAsync(Store.ScheduledOn(Store.Today).Take(Answers).Select(h => (h.Id, Store.Today)).ToList());
+            return;
+        }
         Nav.NavigateTo("settings");
     }
 }

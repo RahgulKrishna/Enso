@@ -62,7 +62,8 @@
                 <div class="g-qtiles">
                     <button type="button" class="g a" @onclick="EditCost">
                         <span class="g-tic"><Icon Name="coins" Size="16" Stroke="2.25" /></span>
-                        <b>@(habit.CostPerDay > 0 ? Store.Money.Format(habit.Saved(Store.Today)) : "Add")</b>
+                        @{ var money = habit.CostPerDay > 0 ? Store.Money.Format(habit.Saved(Store.Today)) : "Add"; }
+                        <b class="@(money.Length > 8 ? "s" : money.Length > 6 ? "m" : "")">@money</b>
                         <small>@(habit.CostPerDay > 0 ? "Saved" : "What it cost a day")</small>
                     </button>
                     <div class="g"><span class="g-tic"><Icon Name="trophy" Size="16" Stroke="2.25" /></span><b>@bestRun</b><small>Best run, days</small></div>
@@ -242,7 +243,7 @@
             <button type="button" class="today-tap @(done ? "done" : "") @(resting ? "rest" : "")" @onclick="() => Store.TapAsync(habit.Id, Store.Today)">
                 <span class="tt-text">
                     <span class="tt-main">@(resting ? "Rest day today" : habit.IsCounted ? $"{count} of {habit.GoalText} today" : done ? "Done today" : "Not done yet today")</span>
-                    <span class="tt-sub">@(resting ? "Your streak is safe. Tap to check in instead" : done ? "Tap to clear" : habit.IsCounted ? "Tap to add one" : "Tap to check in")</span>
+                    <span class="tt-sub">@(resting ? "Your streak is safe. Tap to check in instead" : done ? (habit.IsCounted ? "Tap to take one back" : "Tap to clear") : habit.IsCounted ? "Tap to add one" : "Tap to check in")</span>
                 </span>
                 <span class="tt-ring">
                     <DonutChart Percent="@((int)Math.Round(Store.ProgressOn(habit.Id, Store.Today) * 100))" Size="52" ShowLabel="false" />
@@ -375,7 +376,7 @@
                     <div class="bd">
                         <Badge Milestone="m" Size="56" />
                         <span class="bd-name">@m.Name</span>
-                        <span class="bd-sub">@(Store.Glass ? m.ColorName : m.Rank)</span>
+                        <span class="bd-sub">@m.Days days</span>
                     </div>
                 }
             </div>
@@ -546,7 +547,11 @@
     private int totalCount;
     private double average;
 
-    protected override void OnInitialized() => Store.Changed += Refresh;
+    protected override void OnInitialized()
+    {
+        Store.Changed += Refresh;
+        Store.Woke += Refresh;
+    }
 
     protected override void OnParametersSet() => Refresh();
 
@@ -692,6 +697,7 @@
     public void Dispose()
     {
         Store.Changed -= Refresh;
+        Store.Woke -= Refresh;
         if (backTaken)
             _ = Browser.SetBackAsync(null);
         selfRef?.Dispose();

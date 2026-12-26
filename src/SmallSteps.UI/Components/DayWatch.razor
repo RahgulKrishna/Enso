@@ -1,0 +1,34 @@
+@implements IDisposable
+@inject HabitStore Store
+@inject IBrowser Browser
+@inject TimeProvider Time
+
+@* Keeps the date right in an app left open: looks again when it comes back on screen and every half minute.
+   Shows nothing. *@
+
+@code {
+    private DotNetObjectReference<DayWatch>? selfRef;
+    private ITimer? timer;
+
+    protected override void OnInitialized() => Store.Wake(onlyNewDay: true);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        var every = TimeSpan.FromSeconds(30);
+        timer = Time.CreateTimer(_ => InvokeAsync(() => Store.Wake(onlyNewDay: true)), null, every, every);
+        selfRef = DotNetObjectReference.Create(this);
+        try { await Browser.WatchWakeAsync(selfRef); }
+        catch (Exception) { /* the timer still notices a new day */ }
+    }
+
+    [JSInvokable]
+    public Task OnWake() => InvokeAsync(() => Store.Wake());
+
+    public void Dispose()
+    {
+        timer?.Dispose();
+        selfRef?.Dispose();
+    }
+}

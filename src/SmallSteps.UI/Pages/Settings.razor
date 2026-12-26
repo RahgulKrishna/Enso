@@ -8,10 +8,10 @@
 @inject TimeProvider Time
 @inject IBrowser Browser
 
-<PageTitle>@(Store.Glass ? "You" : "Settings") · Ensō</PageTitle>
+<PageTitle>You · Ensō</PageTitle>
 
 @* Only the categories: each row opens its own page (Settings → Permissions, Appearance, ...). *@
-<SettingsPage Title="@(Store.Glass ? "You" : "Settings")" Root="true">
+<SettingsPage Title="You" Root="true">
     @if (Store.Glass)
     {
         @* the glass look, as in the design: you in a card, what needs your OK, three numbers, then the settings in groups *@
@@ -26,7 +26,7 @@
                 }
                 else
                 {
-                    <span>Not signed in · on this device</span>
+                    <span>Saved on this device</span>
                 }
             </span>
             <Icon Name="chevron-right" Size="18" Stroke="2.25" />

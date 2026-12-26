@@ -90,16 +90,16 @@ public class PastDayAndUndoTests : AppTestContext
     public PastDayAndUndoTests() : base(withSamples: false) { }
 
     [Fact]
-    public async Task Undo_brings_back_a_cleared_count()
+    public async Task Undo_brings_back_a_count_taken_back()
     {
         var h = await Store.AddAsync("Water", "droplet", null, Habit.EveryDay, 3, "glasses");
         for (var i = 0; i < 3; i++)
             await Store.TapAsync(h.Id, Store.Today);
         Assert.True(Store.IsDone(h.Id, Store.Today));
 
-        await Store.TapAsync(h.Id, Store.Today); // the mis-tap that cleared all three
-        Assert.Equal(0, Store.CountOn(h.Id, Store.Today));
-        Assert.Equal("Water cleared", Store.LastChange!.Text);
+        await Store.TapAsync(h.Id, Store.Today); // a mis-tap after the last one
+        Assert.Equal(2, Store.CountOn(h.Id, Store.Today));
+        Assert.Equal("Water: 2 of 3", Store.LastChange!.Text);
 
         await Store.UndoAsync();
 
@@ -222,7 +222,7 @@ public class BadgeTests : AppTestContext
         var cut = Render<Badges>();
 
         Assert.Equal(8, cut.FindAll("li.item").Count);
-        Assert.Contains("Kiwami", cut.Markup);
+        Assert.DoesNotContain("Kiwami", cut.Markup); // one name and one colour per badge, no ranks
         Assert.Contains("Earned: Walk", cut.FindAll("li.item")[0].TextContent);   // Seed, 7 days
         Assert.DoesNotContain("Earned", cut.FindAll("li.item")[1].TextContent); // Root, 21 days
     }
@@ -246,7 +246,7 @@ public class HeatmapTests : AppTestContext
 
         var cut = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active));
 
-        Assert.Equal(Heatmap.GridWeeks * 7, cut.FindAll(".heat i").Count); // a year of weeks, scrolled to today
+        Assert.Equal(30, cut.FindAll(".heat i").Count); // only the chosen days, no empty year around them
         Assert.Equal("l4", cut.Find($"i[title^='{Title(today.AddDays(-1))}']").ClassName);
         Assert.Equal("l2", cut.Find($"i[title^='{Title(today.AddDays(-2))}']").ClassName);
         Assert.Equal("l0", cut.Find($"i[title^='{Title(today.AddDays(-3))}']").ClassName);
@@ -254,7 +254,7 @@ public class HeatmapTests : AppTestContext
     }
 
     [Fact]
-    public async Task Heatmap_dims_days_outside_the_period_and_shows_months_for_a_year()
+    public async Task Heatmap_shows_only_the_chosen_days_and_months_for_longer()
     {
         var read = await Store.AddAsync("Read", "book", null, Habit.EveryDay);
         await BackdateAsync(read.Id, 20);
@@ -262,8 +262,13 @@ public class HeatmapTests : AppTestContext
         await Store.SetCountAsync(read.Id, today.AddDays(-10), 1);
 
         var week = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active).Add(x => x.Days, 7));
-        Assert.Equal("out", week.Find($"i[title^='{Title(today.AddDays(-10))}']").ClassName); // outside 7 days: dimmed
+        Assert.Equal(7, week.FindAll(".heat i").Count);
+        Assert.Empty(week.FindAll($"i[title^='{Title(today.AddDays(-10))}']"));
         Assert.Contains("0 days with a check-in", week.Markup);
+
+        var quarter = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active).Add(x => x.Days, 90));
+        Assert.Equal(4, quarter.FindAll(".month").Count); // 5 Sep to 3 Dec touches four months
+        Assert.Equal("out", quarter.Find($"i[title^='{Title(today.AddDays(-92))}']").ClassName);
 
         var year = Render<Heatmap>(p => p.Add(x => x.Habits, Store.Active).Add(x => x.Days, 365));
         Assert.Equal(12, year.FindAll(".month").Count);

@@ -66,7 +66,7 @@
 .dots {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 7px 10px;
+    gap: 14px 10px;
     justify-items: center;
 }
 
@@ -498,7 +498,15 @@
     display: block;
     cursor: pointer;
     border-radius: 50%;
+    position: relative;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* a finger needs more than the 18 px dot: the touch area reaches the next day's, the look stays */
+.cell::before {
+    content: "";
+    position: absolute;
+    inset: -7px -11px;
 }
 
 .cell i {
@@ -862,7 +870,7 @@
 }
 
 .cost-field input::placeholder {
-    color: var(--faint);
+    color: var(--faint-ink);
 }
 
 .cost-per {
@@ -946,7 +954,7 @@
     font-size: 14px;
     font-weight: 600;
     color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 16%, transparent);
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .year-bar {
@@ -1072,6 +1080,16 @@ html[data-skin="glass"] .g-quit-page .top { min-height: 0; padding-bottom: 24px;
 .g-qtiles > button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .g-qtiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.05; letter-spacing: -.04em; color: var(--g-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-qtiles .a b { color: var(--g-acc-ink); }
+/* a bigger sum in smaller type, on the same line height, so it's never cut and the tiles line up */
+.g-qtiles b { min-height: 23px; line-height: 23px; }
+.g-qtiles b.m { font-size: 18px; }
+.g-qtiles b.s { font-size: 14px; letter-spacing: -.03em; }
+@media (max-width: 340px) {
+    .g-qtiles > * { padding: 14px 10px; }
+    .g-qtiles b { font-size: 19px; }
+    .g-qtiles b.m { font-size: 15px; }
+    .g-qtiles b.s { font-size: 12px; }
+}
 .g-qtiles small { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--g-mut); }
 
 .g-qsec { margin-top: 24px; }

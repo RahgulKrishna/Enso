@@ -17,6 +17,7 @@
         loaded = true;
         Store.Wiped += OnWiped;
         Store.Changed += OnChanged;
+        Store.Woke += OnChanged; // a new day: the widgets and the days already done
         Store.SkinChanged += OnChanged; // the alarm screen follows the look and its colour
         Alarms.MarkedDone += OnMarkedDone;
         Alarms.Changed += OnMarkedDone; // back in the app: anything answered while it was closed
@@ -61,9 +62,15 @@
             _ = InvokeAsync(CheckInAsync);
     }
 
-    /// <summary>"I will" counts as that day's check-in (one more, for a habit like 8 glasses). Never undoes one.</summary>
+    /// <summary>
+    /// "I will" counts as that day's check-in (one more, for a habit like 8 glasses). Never undoes one. While Ensō is
+    /// behind something else the answers wait on the phone: shown one by one there, their notes and sounds would all
+    /// play at once on opening the app. Back on screen, they come together, with one note.
+    /// </summary>
     private async Task CheckInAsync()
     {
+        if (!AndroidPhoneAlarms.InFront)
+            return; // Resumed() raises Changed, and this runs again
         try
         {
             await AlarmAnswers.CheckInAsync(Store, Alarms);
@@ -78,6 +85,7 @@
     {
         Store.Wiped -= OnWiped;
         Store.Changed -= OnChanged;
+        Store.Woke -= OnChanged;
         Store.SkinChanged -= OnChanged;
         Alarms.MarkedDone -= OnMarkedDone;
         Alarms.Changed -= OnMarkedDone;

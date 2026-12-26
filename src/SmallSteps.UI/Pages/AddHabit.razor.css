@@ -50,7 +50,7 @@
 }
 
 .name-input::placeholder {
-    color: var(--faint);
+    color: var(--faint-ink);
 }
 
 .ideas-lab {
@@ -147,7 +147,7 @@ html:not([data-skin="glass"]) .tok.done {
 }
 
 .tok.pending {
-    color: var(--faint);
+    color: var(--faint-ink);
     font-weight: 500;
     padding: 0 1px;
     margin: 0;
@@ -407,7 +407,7 @@ html:not([data-skin="glass"]) .tok.done {
 }
 
 .input::placeholder {
-    color: var(--faint);
+    color: var(--faint-ink);
 }
 
 .chips {

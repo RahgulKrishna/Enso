@@ -1,51 +1,18 @@
-/* ---- 7D / 30D / 3M: a year of weeks, one square size, swiped sideways ---- */
-.grid-row {
-    display: flex;
-    gap: 4px;
-}
-
-.days-col, .heat {
-    display: grid;
-    grid-template-rows: 14px repeat(7, 12px);
-    gap: 3px;
-    align-items: center;
-}
-
+/* ---- 7D / 30D: the chosen days as a calendar, each with its date ---- */
 .heat {
-    grid-auto-flow: column;
-    grid-auto-columns: 12px;
-    width: max-content;
-    direction: ltr;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
 }
 
-/* right-to-left, so the grid opens at its end (today) and older weeks are a swipe away */
-.heat-scroll {
-    flex: 1;
-    min-width: 0;
-    overflow-x: auto;
-    direction: rtl;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding: 2px 2px 4px;
-}
-
-.heat-scroll::-webkit-scrollbar { display: none; }
-
-.hd, .hm, .mname {
-    font-size: 10px;
+.hd, .mname {
+    font-size: 11px;
     line-height: 1;
     color: var(--sub);
     font-weight: 500;
 }
 
-.days-col .hd { width: 10px; }
-
-/* the month name runs on over the next (empty) columns */
-.hm {
-    white-space: nowrap;
-    overflow: visible;
-    align-self: end;
-}
+.hd { text-align: center; padding-bottom: 3px; }
 
 .heat i, .mgrid i, .heat-key i {
     display: block;
@@ -54,7 +21,19 @@
     transition: opacity .3s ease, background .3s ease;
 }
 
-.heat i { width: 12px; height: 12px; }
+.heat i {
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font: 600 12px/1 var(--font);
+    font-variant-numeric: tabular-nums;
+    color: var(--sub);
+}
+
+.heat i.l1, .heat i.l2 { color: var(--text); }
+.heat i.l3 { color: #0a0a0a; }
+.heat i.l4 { color: var(--bg); }
 
 i.l0 { background: var(--fill-2); }
 i.l1 { background: color-mix(in srgb, var(--prog, var(--accent)) 30%, var(--fill-2)); }
@@ -74,12 +53,14 @@ i.today { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text); }
 
 i.today.n { background: transparent; }
 
-/* ---- 1Y: twelve small month calendars ---- */
+/* ---- 3M and 1Y: small month calendars ---- */
 .months {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px 12px;
 }
+
+.months.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .mname {
     display: block;

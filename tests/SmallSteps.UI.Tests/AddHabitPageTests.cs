@@ -105,7 +105,7 @@ public class AddHabitPageTests : AppTestContext
         Assert.Equal(7, habit.Days.Count);
         Assert.Equal(new TimeOnly(17, 0), habit.Reminder);
         Assert.Equal(new DateOnly(2026, 12, 3), habit.CreatedOn);
-        Assert.Equal("Cricket added", Store.TakeNote()!.Text); // the pill at the top of Today says so
+        Assert.Equal("Cricket added", Store.TakeNote()!.Text); // the pill at the bottom of Today says so
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public class AddHabitPageTests : AppTestContext
 
         Tap(cut, "Reminder");
 
-        Assert.Contains("Turn on reminders in Settings", cut.Markup);
+        Assert.Contains("Turn on reminders in the You tab", cut.Markup);
         Assert.Equal("Stretch once a day, every day at 7:45 AM, with a reminder.", Sentence(cut));
         Add(cut);
         Assert.Equal(new TimeOnly(7, 45), Store.Active.Single().Reminder);

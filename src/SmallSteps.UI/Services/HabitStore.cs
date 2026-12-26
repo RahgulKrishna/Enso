@@ -25,6 +25,7 @@ public enum TapResult
 public sealed class HabitStore(TimeProvider time, IBrowser browser)
 {
     private const string Key = "smallsteps.v1";
+    private const string DamagedKey = "smallsteps.damaged";
     private readonly List<Habit> _habits = [];
     private readonly Dictionary<(string HabitId, DateOnly Day), int> _counts = [];
     private Task? _loading;
@@ -38,6 +39,24 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     public event Action? Wiped;
 
     public DateOnly Today => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+
+    /// <summary>
+    /// The app came back on screen, or a new day began while it was open: pages draw again, so the date is right.
+    /// Apart from <see cref="Changed"/>: nothing was edited, so nothing is uploaded.
+    /// </summary>
+    public event Action? Woke;
+
+    private DateOnly? _dayShown;
+
+    /// <summary>Called when the app comes back on screen, and every half minute with <paramref name="onlyNewDay"/>.</summary>
+    public void Wake(bool onlyNewDay = false)
+    {
+        var newDay = _dayShown is { } shown && shown != Today;
+        _dayShown = Today;
+        if (newDay || !onlyNewDay)
+            Woke?.Invoke();
+    }
+
     public int Hour => time.GetLocalNow().Hour;
 
     /// <summary>The time of day now (the glass look's "Up next" card).</summary>
@@ -217,11 +236,17 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             if (data is not null)
                 Apply(data);
         }
-        catch (JsonException) { /* corrupt data: start empty rather than crash */ }
+        catch (Exception)
+        {
+            // damaged data: start empty rather than crash, but keep what was there
+            try { await browser.SaveAsync(DamagedKey, json); }
+            catch (Exception) { /* storage unavailable */ }
+        }
     }
 
     private void Apply(StoredData data)
     {
+        var habits = data.Habits.Select(h => h.ToHabit()).ToList(); // damaged data throws here, before anything is replaced
         _habits.Clear();
         _counts.Clear();
         Onboarded = data.Onboarded;
@@ -233,7 +258,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         RecapSeen = data.RecapSeen;
         UpdatedAt = data.UpdatedAt;
         LinkedUid = data.LinkedUid;
-        _habits.AddRange(data.Habits.Select(h => h.ToHabit()));
+        _habits.AddRange(habits);
 
         foreach (var (date, perHabit) in data.Counts)
         {
@@ -312,10 +337,14 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         try
         {
             var data = JsonSerializer.Deserialize(json, StoredDataJson.Default.StoredData);
-            return data is { Habits: not null, Counts: not null } ? data : null;
+            if (data is not { Habits: not null, Counts: not null } || data.Counts.Values.Any(day => day is null))
+                return null;
+            foreach (var h in data.Habits)
+                if (string.IsNullOrEmpty(h.Id) || string.IsNullOrWhiteSpace(h.ToHabit().Name))
+                    return null; // every habit must read, or the file is damaged
+            return data;
         }
-        catch (JsonException) { return null; }
-        catch (FormatException) { return null; }
+        catch (Exception) { return null; } // not JSON, or a habit with missing or unreadable parts
     }
 
     /// <summary>Replaces everything with data from another device, keeping its timestamp (no re-upload loop).</summary>
@@ -371,7 +400,8 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     // ---------- check-ins ----------
 
     /// <summary>
-    /// One tap on a habit: adds one towards its goal, or, when the day is already complete, clears it.
+    /// One tap on a habit: adds one towards its goal. When the day is already complete it takes the last one back:
+    /// 8 of 8 glasses goes to 7, never to 0, so a mis-tap costs one tap to put right.
     /// Future days and days before the habit existed are locked. Plays a sound when sounds are on.
     /// </summary>
     public async Task<TapResult> TapAsync(string habitId, DateOnly day)
@@ -383,26 +413,69 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         var badgeBefore = BadgeOf(habitId);
         var n = CountOn(habitId, day);
         var result = n >= habit.Target ? TapResult.Reset : n + 1 >= habit.Target ? TapResult.Completed : TapResult.Step;
+        var after = result == TapResult.Reset ? habit.Target - 1 : n + 1;
         Remember(habit, day, result switch
         {
-            TapResult.Reset => $"{habit.Name} cleared",
+            TapResult.Reset when after == 0 => $"{habit.Name} cleared",
             TapResult.Completed => $"{habit.Name} done",
-            _ => $"{habit.Name}: {n + 1} of {habit.Target}",
+            _ => $"{habit.Name}: {after} of {habit.Target}",
         });
 
         if (habit.IsRestOn(day))   // tapping a rested habit means it got done after all
             _habits[_habits.IndexOf(habit)] = habit = WithoutRest(habit, day);
 
-        if (result == TapResult.Reset)
+        if (after == 0)
             _counts.Remove((habitId, day));
         else
-            _counts[(habitId, day)] = n + 1;
+            _counts[(habitId, day)] = after;
 
         CheckMilestone(habitId, badgeBefore);
         await PlayAsync(SoundFor(habit, result));
         await SaveAsync();
-        Announce(habitId, day);
+        if (result == TapResult.Reset && after > 0)
+            Note("rotate-ccw", $"{habit.Name} · back to {after} of {habit.Target}", habitId, tick: false, lead: habit.Name);
+        else
+            Announce(habitId, day);
         return result;
+    }
+
+    /// <summary>
+    /// Check-ins answered outside the app (the phone's reminders, the home screen widget): one more for each, saved
+    /// once, with one sound and one note for all of them. Never undoes a day that's done; a habit deleted since is
+    /// skipped. Returns how many were checked in.
+    /// </summary>
+    public async Task<int> CheckInAsync(IEnumerable<(string HabitId, DateOnly Day)> answers)
+    {
+        var added = new List<(string HabitId, DateOnly Day)>();
+        var sound = "tick";
+        foreach (var (id, asked) in answers)
+        {
+            var day = asked > Today ? Today : asked; // a clock that went back: never a future day
+            if (Get(id) is not { } habit || day < habit.CreatedOn || IsDone(id, day))
+                continue;
+            var badgeBefore = BadgeOf(id);
+            if (habit.IsRestOn(day))
+                _habits[_habits.IndexOf(habit)] = habit = WithoutRest(habit, day);
+            _counts[(id, day)] = CountOn(id, day) + 1;
+            CheckMilestone(id, badgeBefore);
+            sound = IsDone(id, day) ? "done" : sound == "done" ? sound : SoundFor(habit, TapResult.Step);
+            added.Add((id, day));
+        }
+        if (added.Count == 0)
+            return 0;
+
+        await PlayAsync(sound);
+        await SaveAsync();
+        var names = added.Select(a => a.HabitId).Distinct().Select(id => Get(id)!.Name).ToList();
+        if (names.Count == 1)
+            Announce(added[^1].HabitId, added[^1].Day);
+        else
+        {
+            var lead = $"{names.Count} habits updated";
+            var list = names.Count <= 3 ? $"{string.Join(", ", names[..^1])} and {names[^1]}" : $"{names[0]}, {names[1]} and {names.Count - 2} more";
+            Note("circle-check", $"{lead} · {list}", tick: false, lead: lead);
+        }
+        return added.Count;
     }
 
     /// <summary>Removes one tap (for counted habits, to fix a mis-tap).</summary>
@@ -441,7 +514,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Announce(habitId, day);
     }
 
-    /// <summary>A short note for the pill at the top of the screen ("Drink water added").</summary>
+    /// <summary>A short note for the pill at the bottom of the screen ("Drink water added").</summary>
     public sealed record IslandNote(string Icon, string Text, string? HabitId, DateTimeOffset At, bool Tick = true, string? Lead = null);
 
     /// <summary>How long a note is shown, and how long it waits for the next screen to show it.</summary>
@@ -449,11 +522,11 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     private IslandNote? _note;
 
-    /// <summary>Raised when there's a note to show at the top.</summary>
+    /// <summary>Raised when there's a note to show.</summary>
     public event Action<IslandNote>? Noted;
 
     /// <summary>
-    /// Shows a short note at the top. It's kept for a moment, so the screen opened next (Today, after Add habit) can
+    /// Shows a short note at the bottom of the screen. It's kept for a moment, so the screen opened next (Today, after Add habit) can
     /// still show it.
     /// </summary>
     /// <param name="lead">The start of the text to show in green: the habit's name, as it was typed.</param>
@@ -472,7 +545,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     }
 
     /// <summary>
-    /// After a check-in, one line in the pill at the top saying what happened ("Read 10 pages · locked in"), with the
+    /// After a check-in, one line in the pill at the bottom saying what happened ("Read 10 pages · locked in"), with the
     /// habit's own icon. It replaces the undo bar: a mis-tap is fixed by tapping the habit again.
     /// </summary>
     private void Announce(string habitId, DateOnly day, bool? rested = null)

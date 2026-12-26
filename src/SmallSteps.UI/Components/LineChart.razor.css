@@ -46,7 +46,7 @@ svg {
     justify-content: space-between;
     padding: 2px 0;
     font-size: 11px;
-    color: var(--faint);
+    color: var(--faint-ink);
     font-variant-numeric: tabular-nums;
 }
 

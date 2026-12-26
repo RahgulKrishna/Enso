@@ -4,8 +4,9 @@
     --fill: #f4f4f5;
     --fill-2: #e8e8ea;
     --text: #0a0a0a;
-    --sub: #86868b;
-    --faint: #c7c7cc;
+    --sub: #67676c;       /* words 5:1 or better on white and on the grey groups */
+    --faint: #c7c7cc;     /* lines and rings only */
+    --faint-ink: #707075; /* the quietest words, still 4.5:1 */
     --line: #ececee;
     --danger: #d70015;
     --go: #1a7f37;        /* GitHub green: what's confirmed in Add habit */
@@ -18,7 +19,7 @@
     --green: #1a7f37;     /* GitHub green on light: Wakaba was too pale on white */
     --prog: var(--green);
     --on-accent: #ffffff;
-    --quit: #1d7fa3;      /* habits to quit: Hanada blue, apart from the green of habits to build */
+    --quit: #17708f;      /* habits to quit: Hanada blue, apart from the green of habits to build */
     --on-quit: #ffffff;
     /* charts: the trend line is black or white, the share pie is green like the other progress colours */
     --c-line: var(--text);
@@ -62,8 +63,9 @@ input, textarea, [contenteditable] {
     --fill: #1c1c1e;
     --fill-2: #2c2c2e;
     --text: #f5f5f7;
-    --sub: #8e8e93;
+    --sub: #98989f;
     --faint: #48484a;
+    --faint-ink: #8e8e93;
     --line: #1f1f22;
     --danger: #ff453a;
     --go: #3fb950;
@@ -94,8 +96,9 @@ input, textarea, [contenteditable] {
         --fill: #1c1c1e;
         --fill-2: #2c2c2e;
         --text: #f5f5f7;
-        --sub: #8e8e93;
+        --sub: #98989f;
         --faint: #48484a;
+        --faint-ink: #8e8e93;
         --line: #1f1f22;
         --danger: #ff453a;
     --go: #3fb950;
