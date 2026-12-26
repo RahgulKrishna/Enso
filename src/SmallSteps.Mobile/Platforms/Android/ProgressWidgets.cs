@@ -41,11 +41,11 @@ public sealed class ProgressWidgetWide : AppWidgetProvider
 
 /// <summary>
 /// Draws both progress widgets from the same <see cref="WidgetBook"/> as the Today widget, so a tap there (or in the
-/// app) moves the ring at once. Always dark, in the app's look (<see cref="WidgetLook"/>). A tap opens the app.
+/// app) moves the ring at once. Glass, as every widget (<see cref="WidgetLook"/>). A tap opens the app.
 /// </summary>
 internal static class ProgressWidgets
 {
-    private static Color Track => WidgetLook.Now.Track;
+    private static Color Track => WidgetLook.Track;
 
     public static void Draw()
     {
@@ -64,7 +64,6 @@ internal static class ProgressWidgets
             lock (HomeWidget.Lock)
                 book = HomeWidget.Load();
             var progress = book.ProgressOn(DateOnly.FromDateTime(DateTime.Now));
-            WidgetLook.Use(book.Glass);
             foreach (var id in small ?? [])
             {
                 var views = Small(progress);
@@ -120,7 +119,7 @@ internal static class ProgressWidgets
         var oval = new RectF(c - r, c - r, c + r, c + r);
         canvas.DrawCircle(c, c, r, HomeWidget.Line(Track, stroke));
         if (p.Part > 0)
-            canvas.DrawArc(oval, -90, (float)(360 * Math.Min(1, p.Part)), false, HomeWidget.Line(WidgetLook.Now.Main, stroke));
+            canvas.DrawArc(oval, -90, (float)(360 * Math.Min(1, p.Part)), false, HomeWidget.Line(WidgetLook.Main, stroke));
         var text = new Paint(PaintFlags.AntiAlias) { Color = HomeWidget.White, TextSize = sizeDp * 0.21f * dp, TextAlign = Paint.Align.Center };
         text.SetTypeface(Typeface.DefaultBold);
         canvas.DrawText(p.RingText, c, c + text.TextSize * 0.35f, text);
@@ -142,7 +141,7 @@ internal static class ProgressWidgets
             var height = bar.Part is { } part ? Math.Max(6, (float)part * area) : 6;
             var fill = new Paint(PaintFlags.AntiAlias)
             {
-                Color = bar.Part is null ? Track : bar.IsToday ? WidgetLook.Now.Main : WidgetLook.Now.Day,
+                Color = bar.Part is null ? Track : bar.IsToday ? WidgetLook.Main : WidgetLook.Day,
             };
             canvas.DrawRoundRect(new RectF(x * dp, (area - height) * dp, (x + col) * dp, area * dp), 5 * dp, 5 * dp, fill);
             letter.Color = bar.IsToday ? HomeWidget.White : HomeWidget.Gray;

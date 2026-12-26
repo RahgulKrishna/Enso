@@ -10,52 +10,48 @@ using RectF = Android.Graphics.RectF;
 namespace SmallSteps.Mobile;
 
 /// <summary>
-/// The widgets' colours. Classic: black with white marks. Glass: the app's dark glass, see-through with a bright rim,
-/// so the wallpaper shows; dark enough for white words on any wallpaper. Android can't blur behind a widget.
+/// The widgets' one look, whichever look the app has: its dark glass (the dark tokens of glass.css), see-through with a
+/// bright rim, so the wallpaper shows; dark enough for white words on any wallpaper. Android can't blur behind a widget.
 /// </summary>
-/// <param name="Mark">A check-in's ring.</param>
-/// <param name="Main">Today's ring and bar.</param>
-/// <param name="Day">The bars of the other days.</param>
-internal sealed record WidgetLook(bool Glass, Color Ink, Color Muted, Color Faint, Color Tile, Color Track, Color Mark, Color Main, Color Day)
+internal static class WidgetLook
 {
-    private static readonly WidgetLook Classic = new(false,
-        Color.ParseColor("#F2F2F2"), Color.ParseColor("#8E8E93"), Color.ParseColor("#4A4A4E"), Color.ParseColor("#1C1C1E"),
-        Color.ParseColor("#2C2C2E"), Color.ParseColor("#F2F2F2"), Color.ParseColor("#F2F2F2"), Color.ParseColor("#8E8E93"));
+    public static readonly Color Ink = Color.ParseColor("#F4F7EE");
+    public static readonly Color Muted = Color.ParseColor("#C6CDBE");
+    public static readonly Color Faint = Color.Argb(80, 255, 255, 255);
+    public static readonly Color Tile = Color.Argb(30, 255, 255, 255);
+    public static readonly Color Track = Color.Argb(38, 255, 255, 255);
 
-    // the dark glass tokens of glass.css
-    private static readonly WidgetLook Clear = new(true,
-        Color.ParseColor("#F4F7EE"), Color.ParseColor("#C6CDBE"), Color.Argb(80, 255, 255, 255), Color.Argb(30, 255, 255, 255),
-        Color.Argb(38, 255, 255, 255), Color.ParseColor("#7FE0C4"), Color.ParseColor("#A6D14A"), Color.Argb(120, 244, 247, 238));
+    /// <summary>A check-in: mint, and sky blue for water, as on Today's cards.</summary>
+    public static readonly Color Mark = Color.ParseColor("#7FE0C4");
+    public static readonly Color Water = Color.ParseColor("#62B8FF");
 
-    /// <summary>The look the widgets are drawn in now; read from the saved book before each drawing.</summary>
-    public static WidgetLook Now { get; private set; } = Classic;
+    /// <summary>Today's ring and bar, and the bars of the other days.</summary>
+    public static readonly Color Main = Color.ParseColor("#A6D14A");
+    public static readonly Color Day = Color.Argb(120, 244, 247, 238);
 
-    public static void Use(bool glass) => Now = glass ? Clear : Classic;
+    /// <summary>Habits to quit.</summary>
+    public static readonly Color Quit = Color.ParseColor("#6CC8E8");
+    public static readonly Color Danger = Color.ParseColor("#FF6B5E");
 
     /// <summary>
-    /// A layout widget's back: its own black in Classic; in Glass a picture of the glass, as large as the widget.
+    /// The glass behind a layout widget, drawn as large as the widget. If it can't be, the plain glass of the layout
+    /// (enso_widget_bg) stays.
     /// </summary>
     public static void Back(RemoteViews views, AppWidgetManager manager, int id, int root, float w, float h)
     {
-        if (Now.Glass)
+        try
         {
-            try
-            {
-                (w, h) = OverviewWidgets.SizeOf(manager, id, w, h);
-                var bitmap = HomeWidget.NewBitmap(w, h, out var canvas);
-                Pane(canvas, w, h, 24);
-                views.SetInt(root, "setBackgroundResource", 0);
-                views.SetImageViewBitmap(Resource.Id.glass_back, bitmap);
-                views.SetViewVisibility(Resource.Id.glass_back, ViewStates.Visible);
-                return;
-            }
-            catch (Exception e)
-            {
-                AndroidPhoneAlarms.Log("widget glass: " + e.GetType().Name); // on black instead
-            }
+            (w, h) = OverviewWidgets.SizeOf(manager, id, w, h);
+            var bitmap = HomeWidget.NewBitmap(w, h, out var canvas);
+            Pane(canvas, w, h, 24);
+            views.SetImageViewBitmap(Resource.Id.glass_back, bitmap);
+            views.SetViewVisibility(Resource.Id.glass_back, ViewStates.Visible);
+            views.SetInt(root, "setBackgroundResource", 0);
         }
-        views.SetViewVisibility(Resource.Id.glass_back, ViewStates.Gone);
-        views.SetInt(root, "setBackgroundResource", Resource.Drawable.enso_widget_bg);
+        catch (Exception e)
+        {
+            AndroidPhoneAlarms.Log("widget glass: " + e.GetType().Name);
+        }
     }
 
     /// <summary>The glass pane: dark green, lit from the top left, with a rim bright at two corners. Sizes in dp.</summary>

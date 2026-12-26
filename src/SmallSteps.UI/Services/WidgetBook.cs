@@ -17,9 +17,6 @@ public sealed class WidgetBook
 
     public const int MaxRows = 6;
 
-    /// <summary>The app's look is Glass: the widgets are drawn as glass too.</summary>
-    public bool Glass { get; set; }
-
     /// <summary>The first day of the week, as the app's setting (for the progress widget's bars).</summary>
     public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
 
@@ -46,7 +43,6 @@ public sealed class WidgetBook
         return new WidgetBook
         {
             Day = Text(today),
-            Glass = store.Glass,
             Habits = store.Active.Select(h => new WidgetHabit
             {
                 Id = h.Id,

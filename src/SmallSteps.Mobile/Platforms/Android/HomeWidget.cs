@@ -18,7 +18,7 @@ namespace SmallSteps.Mobile;
 /// <summary>
 /// The home screen widget: Today's habits with their circles, drawn by Android from the <see cref="WidgetBook"/> the
 /// app saves, so it works with the app closed. A tap on a circle counts one more at once and waits for the app to
-/// check it in (as "I will" does); a tap on a name, the title or + opens the app. Always dark, in the app's look
+/// check it in (as "I will" does); a tap on a name, the title or + opens the app. Glass, as every widget
 /// (<see cref="WidgetLook"/>).
 /// </summary>
 [BroadcastReceiver(Label = "Ensō today", Exported = true)]
@@ -32,9 +32,8 @@ public sealed class HomeWidget : AppWidgetProvider
     private const string BookKey = "book";
     internal static readonly object Lock = new();
 
-    internal static Color White => WidgetLook.Now.Ink;
-    private static readonly Color Ink = Color.ParseColor("#0A0A0A");
-    internal static Color Gray => WidgetLook.Now.Muted;
+    internal static Color White => WidgetLook.Ink;
+    internal static Color Gray => WidgetLook.Muted;
 
     internal static Context Ctx => Android.App.Application.Context;
 
@@ -109,7 +108,6 @@ public sealed class HomeWidget : AppWidgetProvider
             WidgetBook book;
             lock (Lock)
                 book = Load();
-            WidgetLook.Use(book.Glass);
             foreach (var id in ids)
             {
                 var views = Build(book);
@@ -206,7 +204,7 @@ public sealed class HomeWidget : AppWidgetProvider
     private static Bitmap IconTile(string icon)
     {
         var bitmap = NewBitmap(32, 32, out var canvas);
-        var fill = new Paint(PaintFlags.AntiAlias) { Color = WidgetLook.Now.Tile };
+        var fill = new Paint(PaintFlags.AntiAlias) { Color = WidgetLook.Tile };
         canvas.DrawRoundRect(new RectF(0, 0, 32 * Dp, 32 * Dp), 9 * Dp, 9 * Dp, fill);
         DrawIcon(canvas, icon, 16 * Dp, 16 * Dp, 18 * Dp, 2f, White);
         return bitmap;
@@ -220,32 +218,26 @@ public sealed class HomeWidget : AppWidgetProvider
         return bitmap;
     }
 
-    /// <summary>The circle: empty, a ring with the count for a habit like 8 glasses, or filled with a check when done.</summary>
+    /// <summary>The circle: empty, a ring with the count for a habit like 8 glasses, or an outline tick when done.</summary>
     private static Bitmap Circle(WidgetRow row)
     {
         var bitmap = NewBitmap(28, 28, out var canvas);
         var c = 14 * Dp;
         var r = 12.5f * Dp;
-        var look = WidgetLook.Now;
-        if (row.Done && look.Glass)
-        {
-            // as in the app: an outline tick in mint
-            canvas.DrawCircle(c, c, r, Line(look.Mark, 2 * Dp));
-            DrawIcon(canvas, "check", c, c, 14 * Dp, 3f, look.Mark);
-            return bitmap;
-        }
+        var mark = row.Icon is "droplet" or "glass-water" ? WidgetLook.Water : WidgetLook.Mark;
         if (row.Done)
         {
-            canvas.DrawCircle(c, c, r + 0.75f * Dp, new Paint(PaintFlags.AntiAlias) { Color = White });
-            DrawIcon(canvas, "check", c, c, 15 * Dp, 3f, Ink);
+            // as in the app: an outline tick
+            canvas.DrawCircle(c, c, r, Line(mark, 2 * Dp));
+            DrawIcon(canvas, "check", c, c, 14 * Dp, 3f, mark);
             return bitmap;
         }
-        var track = Line(row.Target > 1 ? look.Faint : Gray, 1.5f * Dp);
+        var track = Line(row.Target > 1 ? WidgetLook.Faint : Gray, 1.5f * Dp);
         canvas.DrawCircle(c, c, r, track);
         if (row.Target > 1)
         {
             if (row.Count > 0)
-                canvas.DrawArc(new RectF(c - r, c - r, c + r, c + r), -90, 360f * row.Count / row.Target, false, Line(look.Mark, 2.5f * Dp));
+                canvas.DrawArc(new RectF(c - r, c - r, c + r, c + r), -90, 360f * row.Count / row.Target, false, Line(mark, 2.5f * Dp));
             var text = new Paint(PaintFlags.AntiAlias) { Color = White, TextSize = 11 * Dp, TextAlign = Paint.Align.Center };
             text.SetTypeface(Typeface.DefaultBold);
             canvas.DrawText(row.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), c, c + 4 * Dp, text);

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the home screen widget: always dark, like the alarm screen -->
+<!-- the widgets' glass before the app draws it to size (see WidgetLook) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#0A0A0A" />
-    <corners android:radius="22dp" />
+    <gradient android:angle="315" android:startColor="#D0243A1A" android:centerColor="#D80C170E" android:endColor="#D80A1C18" />
+    <stroke android:width="1dp" android:color="#40FFFFFF" />
+    <corners android:radius="24dp" />
 </shape>

@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- the Glass look's pane, drawn to the widget's size -->
+    <!-- the glass pane, drawn to the widget's size -->
     <ImageView
         android:id="@+id/glass_back"
         android:layout_width="match_parent"
@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Today"
-                android:textColor="#8E8E93"
+                android:textColor="#C6CDBE"
                 android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout
@@ -52,13 +52,13 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="This week"
-                    android:textColor="#F2F2F2"
+                    android:textColor="#F4F7EE"
                     android:textSize="12sp" />
                 <TextView
                     android:id="@+id/week_percent"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#8E8E93"
+                    android:textColor="#C6CDBE"
                     android:textSize="12sp" />
             </LinearLayout>
             <ImageView

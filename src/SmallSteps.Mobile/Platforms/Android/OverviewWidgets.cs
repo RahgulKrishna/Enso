@@ -44,19 +44,15 @@ public sealed class QuitWidget : AppWidgetProvider
 
 /// <summary>
 /// Draws the overview and Staying free widgets as one picture each, from the <see cref="WidgetBook"/> the app saves.
-/// In Glass, panes on one sheet of glass (<see cref="WidgetLook"/>). In Classic, colour blocks: green for the habits you build, blue for the ones you quit, the badge in its own colour.
+/// Panes on one sheet of glass (<see cref="WidgetLook"/>): green for the habits you build, blue for the ones you quit, the
+/// badge in its own colour.
 /// </summary>
 internal static class OverviewWidgets
 {
-    private static readonly Color Back = Color.ParseColor("#101010");
-    private static readonly Color Plain = Color.ParseColor("#1F1F22");
-    private static readonly Color GreenBlock = Color.ParseColor("#22300F");
-    private static readonly Color BlueBlock = Color.ParseColor("#0F2A35");
-    private static bool Glass => WidgetLook.Now.Glass;
-    private static Color Green => Glass ? WidgetLook.Now.Main : Color.ParseColor("#A6CF4A");
-    private static Color Blue => Color.ParseColor(Glass ? "#6CC8E8" : "#5BBAD9");
-    private static readonly Color Red = Color.ParseColor("#FF6B60");
-    private static readonly Color Track = Color.Argb(36, 255, 255, 255);
+    private static Color Green => WidgetLook.Main;
+    private static Color Blue => WidgetLook.Quit;
+    private static Color Red => WidgetLook.Danger;
+    private static Color Track => WidgetLook.Track;
     private static Color White => HomeWidget.White;
     private static Color Gray => HomeWidget.Gray;
 
@@ -75,7 +71,6 @@ internal static class OverviewWidgets
             WidgetBook book;
             lock (HomeWidget.Lock)
                 book = HomeWidget.Load();
-            WidgetLook.Use(book.Glass);
             var today = DateOnly.FromDateTime(DateTime.Now);
             foreach (var id in overview)
             {
@@ -117,12 +112,8 @@ internal static class OverviewWidgets
 
     private static Bitmap Overview(WidgetBook book, DateOnly today, float side)
     {
-        var dp = HomeWidget.Dp;
         var bitmap = HomeWidget.NewBitmap(side, side, out var canvas);
-        if (Glass)
-            WidgetLook.Pane(canvas, side, side, 24);
-        else
-            canvas.DrawRoundRect(new RectF(0, 0, side * dp, side * dp), 24 * dp, 24 * dp, Fill(Back));
+        WidgetLook.Pane(canvas, side, side, 24);
         const float pad = 7, gap = 6;
         var cell = (side - pad * 2 - gap) / 2;
         var progress = book.ProgressOn(today);
@@ -136,10 +127,10 @@ internal static class OverviewWidgets
             new RectF(pad, pad + cell + gap, pad + cell, side - pad),
             new RectF(pad + cell + gap, pad + cell + gap, side - pad, side - pad),
         };
-        Block(canvas, cells[0], Glass ? Color.Argb(30, 166, 209, 74) : GreenBlock);
-        Block(canvas, cells[1], Glass ? WidgetLook.Now.Tile : Plain);
-        Block(canvas, cells[2], Glass ? WidgetLook.Now.Tile : Plain);
-        Block(canvas, cells[3], Glass ? Color.Argb(44, badge.R, badge.G, badge.B) : Mix(badge, Back, 0.2f));
+        Block(canvas, cells[0], Color.Argb(30, 166, 209, 74));
+        Block(canvas, cells[1], WidgetLook.Tile);
+        Block(canvas, cells[2], WidgetLook.Tile);
+        Block(canvas, cells[3], Color.Argb(44, badge.R, badge.G, badge.B));
 
         Consistency(canvas, cells[0], book, progress);
         Week(canvas, cells[1], progress);
@@ -175,7 +166,7 @@ internal static class OverviewWidgets
             var bar = p.Week[i];
             var x = left + i * (col + gap);
             var h = bar.Part is { } part ? Math.Max(4, (float)part * (bottom - top)) : 4;
-            var colour = bar.Part is null ? Track : bar.IsToday ? White : Green;
+            var colour = bar.Part is null ? Track : bar.IsToday ? Green : WidgetLook.Day;
             canvas.DrawRoundRect(D(x, bottom - h, x + col, bottom), 3 * HomeWidget.Dp, 3 * HomeWidget.Dp, Fill(colour));
             Text(canvas, bar.Letter, x + col / 2, r.Bottom - 8, 10, bar.IsToday ? White : Gray, bar.IsToday, Paint.Align.Center);
         }
@@ -221,12 +212,8 @@ internal static class OverviewWidgets
 
     private static Bitmap Quit(WidgetBook book, DateOnly today, float w, float h)
     {
-        var dp = HomeWidget.Dp;
         var bitmap = HomeWidget.NewBitmap(w, h, out var canvas);
-        if (Glass)
-            WidgetLook.Pane(canvas, w, h, 24);
-        else
-            canvas.DrawRoundRect(new RectF(0, 0, w * dp, h * dp), 22 * dp, 22 * dp, Fill(BlueBlock));
+        WidgetLook.Pane(canvas, w, h, 24);
         var years = book.QuitYears(today);
         var left = years.Count > 0 ? years[0].Year.Left : new DateOnly(today.Year, 12, 31).DayNumber - today.DayNumber;
         Text(canvas, "Staying free", 12, 22, 12, White, true, Paint.Align.Left);
@@ -300,8 +287,7 @@ internal static class OverviewWidgets
     private static void Block(Canvas canvas, RectF r, Color colour)
     {
         canvas.DrawRoundRect(D(r.Left, r.Top, r.Right, r.Bottom), 17 * HomeWidget.Dp, 17 * HomeWidget.Dp, Fill(colour));
-        if (Glass)
-            WidgetLook.Rim(canvas, r.Left, r.Top, r.Right, r.Bottom, 17);
+        WidgetLook.Rim(canvas, r.Left, r.Top, r.Right, r.Bottom, 17);
     }
 
     private static void Ring(Canvas canvas, float cx, float cy, float size, float stroke, float part, Color colour)
@@ -340,10 +326,4 @@ internal static class OverviewWidgets
         var dp = HomeWidget.Dp;
         return new RectF(l * dp, t * dp, r * dp, b * dp);
     }
-
-    /// <summary><paramref name="a"/> laid over <paramref name="b"/> at <paramref name="amount"/>.</summary>
-    private static Color Mix(Color a, Color b, float amount) => Color.Rgb(
-        (int)(a.R * amount + b.R * (1 - amount)),
-        (int)(a.G * amount + b.G * (1 - amount)),
-        (int)(a.B * amount + b.B * (1 - amount)));
 }

@@ -1,4 +1,3 @@
-- A look back at your last week, on Today when a new week starts
-- "Later today" on the reminder screen, for when now isn't the time
-- Glass: home-screen widgets in glass, and "Up next" opens the habit
-- A check-in now gives a short vibration you can feel
+- All home-screen widgets now share one new glass look
+- New pictures in your phone's widget list, so you see what you add
+- Water shows in blue on the Today widget, as in the app
