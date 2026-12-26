@@ -107,7 +107,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                     history = LoadHistory();
                 foreach (var h in book.Habits)
                     if (history.SnoozedUntil(h.Id, now) is { } again && !book.IsOver(h.Id, DateOnly.FromDateTime(now)))
-                        SetAt(again, Fire(h.Id, ActionSnoozed, h), h.Id, exactClock: h.Alarm);
+                        SetAt(again, Fire(h.Id, ActionSnoozed, book.Find(h.Id)), h.Id, exactClock: book.Find(h.Id)?.Alarm == true);
             }
             var plan = new List<string>();
             foreach (var h in book.Habits)
