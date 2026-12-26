@@ -1,4 +1,4 @@
+- Glass: habit names stay whole, with large text on the phone too
 - Reminders you answer outside the app now show as one message, at the bottom
 - Left open overnight, Today moves to the new day by itself
 - One tap too many takes back one, not the whole count; Restore asks first
-- Easier to read: full habit names, clearer words, a dated month in Progress

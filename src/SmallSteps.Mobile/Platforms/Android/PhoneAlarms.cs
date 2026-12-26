@@ -248,7 +248,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         if (phoneWasOff)
             Log($"missed while the phone was off: {what}");
         else
-            NoteProblem($"{what} didn't ring: the phone stopped Ensō in the background. Turn on {(IsXiaomi ? "Autostart and " : "")}No battery limits above");
+            NoteProblem($"{what} didn't ring: the phone stopped Ensō in the background. Allow {(IsXiaomi ? "Auto-start and " : "")}Unrestricted battery above");
     }
 
     /// <summary>Why Android ended Ensō lately (Android 11+), into the log: shows when the phone stopped it.</summary>

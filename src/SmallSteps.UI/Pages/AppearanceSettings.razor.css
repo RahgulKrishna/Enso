@@ -74,7 +74,7 @@
 }
 
 /* Look: two choices, Classic and Glass */
-.themes.looks { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; }
+.themes.looks { grid-template-columns: repeat(2, 1fr); margin-bottom: 26px; }
 
 .preview.classic { background: #f4f4f5; }
 .preview.classic .card { height: 26px; border-radius: 7px; background: #e3e3e6; margin-top: auto; }

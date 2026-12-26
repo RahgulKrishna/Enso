@@ -613,6 +613,11 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (Store.Glass && GridView)
+        {
+            try { await Browser.FitNamesAsync(); }
+            catch (Exception) { /* a long word breaks instead */ }
+        }
         if (Store.Landing is { } landing && Store.Glass)
         {
             // a habit just added: scroll to its card and let it glow once

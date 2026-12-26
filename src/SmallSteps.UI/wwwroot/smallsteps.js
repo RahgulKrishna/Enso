@@ -229,6 +229,22 @@ function scrollWatch(on) {
     else if (!on && gScrollOn) { window.removeEventListener('scroll', gScroll); gScrollOn = false; document.documentElement.classList.remove('g-scrolled', 'g-moving'); }
 }
 
+// A Glass card's name takes more lines when it's long, but one word wider than the card (large text on the phone, a
+// narrow screen) would be broken in two: that name gets just small enough for its longest word. Never under 65%.
+export function fitNames() {
+    const fit = () => document.querySelectorAll('.gc .nm').forEach(el => {
+        const s = el.style;
+        s.removeProperty('--fit');
+        s.overflowWrap = 'normal';
+        s.hyphens = 'none';
+        if (el.scrollWidth > el.clientWidth) s.setProperty('--fit', Math.max(.65, el.clientWidth / el.scrollWidth * .985).toFixed(3));
+        s.removeProperty('overflow-wrap');
+        s.removeProperty('hyphens');
+    });
+    fit();
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(fit);
+}
+
 // A new habit lands on Today: scroll to its card and let it glow once. Today may still be drawing it (straight after
 // a reminder was set up, say), so it looks again for up to two seconds; and if the phone is showing something else
 // (the alarm permission screen), it waits until Ensō is back in front, so the glow isn't missed.

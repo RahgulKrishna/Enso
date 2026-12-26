@@ -50,7 +50,7 @@
 .tx { pointer-events: none; }
 
 .nm {
-    font-size: 16.5px;
+    font-size: calc(16.5px * var(--fit, 1)); /* --fit: fitNames() in smallsteps.js, so no word is broken in two */
     font-weight: 600;
     line-height: 1.18;
     display: -webkit-box;
@@ -62,8 +62,8 @@
     hyphenate-limit-chars: 8 3 3;
 }
 
-.nm.s { font-size: 15px; }
-.nm.xs { font-size: 14px; letter-spacing: -.02em; }
+.nm.s { font-size: calc(15px * var(--fit, 1)); }
+.nm.xs { font-size: calc(14px * var(--fit, 1)); letter-spacing: -.02em; }
 
 /* the next habit with a time: said at the top, so its time has the whole line under the name */
 .next {
@@ -248,5 +248,5 @@ html[data-skin="glass"] .gc.d { background: linear-gradient(var(--g-done-bg), va
 
 /* a narrow phone */
 @media (max-width: 340px) {
-    .nm, .nm.s, .nm.xs { font-size: 13.5px; } /* "Stretching" fits whole */
+    .nm, .nm.s, .nm.xs { font-size: calc(13.5px * var(--fit, 1)); } /* "Stretching" fits whole */
 }
