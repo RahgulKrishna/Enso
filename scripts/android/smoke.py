@@ -35,8 +35,25 @@ def adb(*args: str, check: bool = False, timeout: int = 60) -> str:
 
 def screen() -> str:
     """The current screen as uiautomator XML ('' if the dump failed, e.g. while the screen is changing)."""
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", timeout=30)
-    return adb("shell", "cat", "/sdcard/ui.xml", timeout=30)
+    # the last dump is removed first: when a new one fails, reading the old file would show a screen that's gone
+    for _ in range(3):
+        xml = adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml 2>/dev/null",
+                  timeout=45)
+        if "<node" in xml:
+            return xml
+        time.sleep(1)
+    return ""
+
+
+def in_front() -> bool:
+    """True if Ensō is the app on screen."""
+    return any(PKG in line for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line)
+
+
+def crashes() -> str:
+    """What Android's crash log says about Ensō ('' if it never crashed)."""
+    log = adb("logcat", "-d", "-b", "crash", "-v", "brief", timeout=60)
+    return log[-1500:] if PKG in log else ""
 
 
 def texts(xml: str) -> list[str]:
@@ -215,6 +232,8 @@ def step(name: str, ok: bool, xml: str, note: str = "") -> None:
     good = ok and not errorish
     if not good:
         failures.append(name)
+        crashed = crashes()
+        note = f"{note}\nEnsō in front: {in_front()}. {'Crash: ' + crashed if crashed else 'No crash logged.'}".strip()
     shot(re.sub(r"\W+", "-", name.lower()).strip("-"))
     summary.append(f"## {'✅' if good else '❌'} {name}")
     if note:
@@ -308,9 +327,9 @@ if found in ("Use without an account", "Continue with Google"):
         adb("shell", "am", "force-stop", PKG)
         time.sleep(2)
         launched = adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-        found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
+        found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=60)
         note = ""
-        if found is None:
+        if found is None or not in_front():
             # the emulator sometimes stays on its home screen after the launch; say what was in front, then try once more
             # (an app that crashes on start fails the second try too, so this hides nothing)
             front = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines()
@@ -320,7 +339,8 @@ if found in ("Use without an account", "Continue with Google"):
                     f"In front: {' / '.join(front)[:300]}. Process: {running}. Launched again.")
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             found, xml = wait_for("Today", "New habit", "Use without an account", "Something went wrong", seconds=90)
-        step("Opened again skips the welcome", found == "Today", xml, note)
+        crashed = crashes()
+        step("Opened again skips the welcome", found == "Today" and in_front() and not crashed, xml, note)
 
         # Settings → Appearance: Light, then Dark, then back to Settings
         tap("You$", xml)
