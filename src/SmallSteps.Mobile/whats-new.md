@@ -1,3 +1,3 @@
-- All home-screen widgets now share one new glass look
-- New pictures in your phone's widget list, so you see what you add
-- Water shows in blue on the Today widget, as in the app
+- One look for the whole app: the glass look, for everyone
+- The Classic look is gone; your habits and history stay as they are
+- Today shows habits as cards; for rows, open You, then Habits as
