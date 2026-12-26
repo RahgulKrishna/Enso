@@ -20,6 +20,9 @@ public sealed class ProgressWidgetSmall : AppWidgetProvider
 {
     public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds) =>
         ProgressWidgets.Draw();
+
+    public override void OnAppWidgetOptionsChanged(Context? context, AppWidgetManager? appWidgetManager, int appWidgetId, Android.OS.Bundle? newOptions) =>
+        ProgressWidgets.Draw();
 }
 
 /// <summary>The wide progress widget (4 × 2): today's ring, and a bar for each day of this week.</summary>
@@ -31,15 +34,18 @@ public sealed class ProgressWidgetWide : AppWidgetProvider
 {
     public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds) =>
         ProgressWidgets.Draw();
+
+    public override void OnAppWidgetOptionsChanged(Context? context, AppWidgetManager? appWidgetManager, int appWidgetId, Android.OS.Bundle? newOptions) =>
+        ProgressWidgets.Draw();
 }
 
 /// <summary>
 /// Draws both progress widgets from the same <see cref="WidgetBook"/> as the Today widget, so a tap there (or in the
-/// app) moves the ring at once. Always dark; white for today, grey for the other days. A tap opens the app.
+/// app) moves the ring at once. Always dark, in the app's look (<see cref="WidgetLook"/>). A tap opens the app.
 /// </summary>
 internal static class ProgressWidgets
 {
-    private static readonly Color Track = Color.ParseColor("#2C2C2E");
+    private static Color Track => WidgetLook.Now.Track;
 
     public static void Draw()
     {
@@ -58,10 +64,19 @@ internal static class ProgressWidgets
             lock (HomeWidget.Lock)
                 book = HomeWidget.Load();
             var progress = book.ProgressOn(DateOnly.FromDateTime(DateTime.Now));
-            if (small is { Length: > 0 })
-                manager.UpdateAppWidget(small, Small(progress));
-            if (wide is { Length: > 0 })
-                manager.UpdateAppWidget(wide, Wide(progress));
+            WidgetLook.Use(book.Glass);
+            foreach (var id in small ?? [])
+            {
+                var views = Small(progress);
+                WidgetLook.Back(views, manager, id, Resource.Id.progress_root, 150, 150);
+                manager.UpdateAppWidget(id, views);
+            }
+            foreach (var id in wide ?? [])
+            {
+                var views = Wide(progress);
+                WidgetLook.Back(views, manager, id, Resource.Id.progress_root, 320, 150);
+                manager.UpdateAppWidget(id, views);
+            }
         }
         catch (Exception e)
         {
@@ -76,6 +91,7 @@ internal static class ProgressWidgets
         views.SetContentDescription(Resource.Id.progress_ring, $"Today, {p.Done} of {p.Due} done");
         views.SetImageViewBitmap(Resource.Id.progress_flame, HomeWidget.Mark("flame", 12, HomeWidget.Gray, 2f));
         views.SetTextViewText(Resource.Id.progress_streak, p.StreakText);
+        views.SetTextColor(Resource.Id.progress_streak, HomeWidget.Gray);
         views.SetOnClickPendingIntent(Resource.Id.progress_root, HomeWidget.OpenApp());
         return views;
     }
@@ -86,6 +102,7 @@ internal static class ProgressWidgets
         views.SetImageViewBitmap(Resource.Id.progress_ring, Ring(p, 70));
         views.SetContentDescription(Resource.Id.progress_ring, $"Today, {p.Done} of {p.Due} done");
         views.SetTextViewText(Resource.Id.week_percent, p.WeekPercent is { } w ? $"{w}%" : "");
+        views.SetTextColor(Resource.Id.week_percent, HomeWidget.Gray);
         views.SetImageViewBitmap(Resource.Id.week_bars, Bars(p));
         views.SetContentDescription(Resource.Id.week_bars, p.WeekPercent is { } pc ? $"This week, {pc}% done" : "This week");
         views.SetOnClickPendingIntent(Resource.Id.progress_root, HomeWidget.OpenApp());
@@ -103,7 +120,7 @@ internal static class ProgressWidgets
         var oval = new RectF(c - r, c - r, c + r, c + r);
         canvas.DrawCircle(c, c, r, HomeWidget.Line(Track, stroke));
         if (p.Part > 0)
-            canvas.DrawArc(oval, -90, (float)(360 * Math.Min(1, p.Part)), false, HomeWidget.Line(HomeWidget.White, stroke));
+            canvas.DrawArc(oval, -90, (float)(360 * Math.Min(1, p.Part)), false, HomeWidget.Line(WidgetLook.Now.Main, stroke));
         var text = new Paint(PaintFlags.AntiAlias) { Color = HomeWidget.White, TextSize = sizeDp * 0.21f * dp, TextAlign = Paint.Align.Center };
         text.SetTypeface(Typeface.DefaultBold);
         canvas.DrawText(p.RingText, c, c + text.TextSize * 0.35f, text);
@@ -125,7 +142,7 @@ internal static class ProgressWidgets
             var height = bar.Part is { } part ? Math.Max(6, (float)part * area) : 6;
             var fill = new Paint(PaintFlags.AntiAlias)
             {
-                Color = bar.Part is null ? Track : bar.IsToday ? HomeWidget.White : HomeWidget.Gray,
+                Color = bar.Part is null ? Track : bar.IsToday ? WidgetLook.Now.Main : WidgetLook.Now.Day,
             };
             canvas.DrawRoundRect(new RectF(x * dp, (area - height) * dp, (x + col) * dp, area * dp), 5 * dp, 5 * dp, fill);
             letter.Color = bar.IsToday ? HomeWidget.White : HomeWidget.Gray;

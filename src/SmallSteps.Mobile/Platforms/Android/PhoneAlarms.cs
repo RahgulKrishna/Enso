@@ -99,6 +99,16 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                 else
                     CancelNotification(h.Id);
             }
+            if (from is not null)
+            {
+                // the phone restarted or the app was updated: Android forgot the snoozes too ("Later today" can be hours off)
+                ReminderLog history;
+                lock (LogLock)
+                    history = LoadHistory();
+                foreach (var h in book.Habits)
+                    if (history.SnoozedUntil(h.Id, now) is { } again && !book.IsOver(h.Id, DateOnly.FromDateTime(now)))
+                        SetAt(again, Fire(h.Id, ActionSnoozed, h), h.Id, exactClock: h.Alarm);
+            }
             var plan = new List<string>();
             foreach (var h in book.Habits)
                 plan.Add($"{h.Name} → {ScheduleNext(book, h.Id, JustDue(h.Id, now) ?? now)}");
@@ -633,7 +643,10 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     internal static void CancelNotification(string habitId) => NotificationManagerCompat.From(Ctx).Cancel(NotifyId(habitId));
 
-    public void Snooze(string habitId, int minutes)
+    public void Snooze(string habitId, int minutes) => SnoozeUntil(habitId, DateTime.Now.AddMinutes(minutes));
+
+    /// <summary>Asks again at this time ("Later today", or a few minutes on).</summary>
+    public void SnoozeUntil(string habitId, DateTime at)
     {
         Stop(habitId);
         var habit = habitId == AlarmText.TestId ? AlarmText.TestHabit(alarm: true) : Load().Find(habitId);
@@ -642,7 +655,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             Log($"snooze for a deleted habit ({habitId}): nothing to ask again");
             return;
         }
-        SetAt(DateTime.Now.AddMinutes(minutes), Fire(habitId, ActionSnoozed, habit), habitId, exactClock: habit.Alarm);
+        var minutes = Math.Max(1, (int)Math.Round((at - DateTime.Now).TotalMinutes));
+        SetAt(at, Fire(habitId, ActionSnoozed, habit), habitId, exactClock: habit.Alarm);
         Record(log => log.Snoozed(habitId, minutes, DateTime.Now));
         Log($"snoozed {habit.Name} for {minutes} min");
     }

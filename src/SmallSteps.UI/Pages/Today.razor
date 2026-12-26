@@ -15,7 +15,7 @@
             @if (Selected == Store.Today)
             {
                 var perfect = PerfectStreak;
-                <button type="button" class="g-pchip g" aria-haspopup="dialog" aria-label="@($"{perfect} perfect {(perfect == 1 ? "day" : "days")} in a row")" @onclick="() => perfectOpen = true">
+                <button type="button" class="g-pchip g" aria-haspopup="dialog" aria-label="@(perfect > 0 ? $"{perfect} perfect {(perfect == 1 ? "day" : "days")} in a row" : $"Perfect days: {FreshStart}")" @onclick="() => perfectOpen = true">
                     @if (perfect > 0)
                     {
                         <StreakBadge Stage="Milestones.Stage(perfect)" Size="26" />
@@ -24,7 +24,7 @@
                     {
                         <span class="zero" aria-hidden="true"></span>
                     }
-                    @perfect @(perfect == 1 ? "day" : "days")
+                    @(perfect > 0 ? $"{perfect} {(perfect == 1 ? "day" : "days")}" : FreshStart)
                 </button>
             }
             else
@@ -51,7 +51,7 @@
     else
     {
         var (upLabel, upTitle, upHabit) = UpNextCard;
-        <a class="g-up g" href="summary" aria-label="@($"{DoneCount} of {Counted.Count} done. {upLabel}: {upTitle}. Open Progress")">
+        <a class="g-up g" href="@(upHabit is null ? "summary" : $"habit/{upHabit.Id}")" aria-label="@($"{DoneCount} of {Counted.Count} done. {upLabel}: {upTitle}. Open {(upHabit is null ? "Progress" : "the habit")}")">
             <span class="g-ring" aria-hidden="true">
                 <svg width="46" height="46" viewBox="0 0 46 46">
                     <circle cx="23" cy="23" r="20.5" class="trk" />
@@ -68,6 +68,11 @@
             </span>
             <Icon Name="chevron-right" Size="18" Stroke="2.5" />
         </a>
+
+        @if (Selected == Store.Today && !picking && !reordering)
+        {
+            <WeeklyRecap />
+        }
 
         @if (habits.Count == 0 && (Selected != Store.Today || Store.Quitting.Count == 0))
         {
@@ -186,6 +191,11 @@ else
 <WeekStrip Today="Store.Today" @bind-Selected="Selected" HasAllDone="AllDone" WeekStart="Store.WeekStart" />
 
 <ReminderSetupCard />
+
+@if (Selected == Store.Today && !picking && !reordering)
+{
+    <WeeklyRecap />
+}
 
 @if (Store.Active.Count == 0)
 {
@@ -374,6 +384,9 @@ else
         : Selected.ToString("dddd", Culture);
 
     private bool perfectOpen;
+
+    /// <summary>The chip with no run going: the best one so far to beat, never a bare "0 days".</summary>
+    private string FreshStart => PerfectDays().Best is > 0 and var best ? $"Best run {best}" : "Start today";
 
     /// <summary>
     /// Since the first habit was added: the days with something to do (today once it's perfect, as on the chip), how

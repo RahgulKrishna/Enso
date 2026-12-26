@@ -69,6 +69,7 @@
 .ap .ap-later { align-self: center; font-size: 1.3em; color: var(--mu); margin: 1.1em 0 .7em; }
 .ap-chips { align-self: center; display: flex; gap: 1em; }
 .ap-chips span { font-size: 1.4em; font-weight: 600; padding: .6em 1.05em; border-radius: 1.3em; background: #1c1c1e; white-space: nowrap; }
+.ap-put { margin-top: 1em; }
 .ap-full .ap-chips span { background: none; box-shadow: inset 0 0 0 1px var(--tx); }
 
 /* Poster and Sentence: words as large as they fit, one line each */

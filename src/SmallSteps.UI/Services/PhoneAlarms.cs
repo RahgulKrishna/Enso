@@ -269,6 +269,30 @@ public static class AlarmText
     public static AlarmReply Snoozed(Habit habit, int minutes, DateTime now) =>
         new($"Back in {minutes} min", $"{habit.Name} · {Clock(TimeOnly.FromDateTime(now.AddMinutes(minutes)))}");
 
+    /// <summary>
+    /// "Later today": about three hours on, at a full or half hour, but not past 9:30 PM; late in the evening, about an
+    /// hour on. Null at night (it would be tomorrow), and for a repeating reminder, which comes again anyway.
+    /// </summary>
+    public static DateTime? Later(Habit habit, DateTime now)
+    {
+        if (habit.Repeat is not null || now.Hour < 5)
+            return null;
+        var evening = now.Date.AddHours(21.5);
+        var at = Half(now.AddHours(3));
+        if (at > evening)
+            at = Half(now.AddHours(1)) is var soon && soon > evening ? soon : evening;
+        return at <= now.Date.AddHours(23.5) ? at : null;
+
+        static DateTime Half(DateTime t) => t.Date.AddMinutes(Math.Ceiling(t.TimeOfDay.TotalMinutes / 30) * 30);
+    }
+
+    /// <summary>"Later today · 7:30 PM", on the alarm screen's last button.</summary>
+    public static string LaterButton(DateTime at) => $"Later today · {Clock(TimeOnly.FromDateTime(at))}";
+
+    /// <summary>"Later today", "Read · 7:30 PM".</summary>
+    public static AlarmReply PutOff(Habit habit, DateTime at) =>
+        new("Later today", $"{habit.Name} · {Clock(TimeOnly.FromDateTime(at))}");
+
     /// <summary>"in 5 min · 7:00", or "7:00" when it's on time.</summary>
     public static string When(TimeOnly habitTime, DateTime now)
     {

@@ -1,4 +1,4 @@
-- Changes made on your phone and on the website are now both kept
-- Change a habit's goal or days, and your streak and past days stay
-- "I will" and "Not today" now stop the reminders still to come that day
-- Opened without internet, Ensō syncs by itself once you're back online
+- A look back at your last week, on Today when a new week starts
+- "Later today" on the reminder screen, for when now isn't the time
+- Glass: home-screen widgets in glass, and "Up next" opens the habit
+- A check-in now gives a short vibration you can feel

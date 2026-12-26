@@ -95,7 +95,7 @@ export function play(kind) {
     try {
         const a = audio();
         if (a && sounds[kind]) sounds[kind](a);
-        if (navigator.vibrate) navigator.vibrate(kind === 'done' ? [12, 40, 18] : 8);
+        if (navigator.vibrate) navigator.vibrate(kind === 'done' ? [25, 60, 40] : 20); // shorter ones can't be felt on many phones
     } catch { /* sound is a nicety; never break a tap */ }
 }
 

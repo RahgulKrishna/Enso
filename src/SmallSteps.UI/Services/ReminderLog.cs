@@ -66,6 +66,11 @@ public sealed class ReminderLog
     private ReminderEntry? Open(string habitId, DateTime now) =>
         Entries.LastOrDefault(e => e.HabitId == habitId && !e.Closed && e.Due > now.AddHours(-12));
 
+    /// <summary>When a snoozed reminder asks again, if that's still to come: the phone forgets it when it restarts.</summary>
+    public DateTime? SnoozedUntil(string habitId, DateTime now) =>
+        Open(habitId, now)?.Events.LastOrDefault() is { Mark: ReminderMark.Snoozed } last && last.At.AddMinutes(last.Minutes) is var at && at > now
+            ? at : null;
+
     /// <summary>
     /// The day the habit's open reminder is about: one from 11:50 PM answered after midnight is still about the day
     /// before, and "30 min before 12:10 AM" about the day after. Today when nothing is open.

@@ -589,12 +589,14 @@ if found in ("Use without an account", "Continue with Google"):
             adb("logcat", "-c")
             rang, xml = wait_for("Remind me in", seconds=120)
             shot("alarm-" + {"Ensō": "enso", "Full colour": "full"}.get(style, "sentence"))
-            answered = rang is not None and tap(button + "$", xml)
+            # by day the last one is put off with "Later today" (not offered late in the evening)
+            later = style == "Full colour" and find("Later today", xml) is not None
+            answered = rang is not None and (tap("Later today", xml) if later else tap(button + "$", xml))
             time.sleep(3)
             gone = not any("AlarmActivity" in line for line in adb("shell", "dumpsys", "activity", "activities").splitlines()
                            if "ResumedActivity" in line)
             step(f"Alarm screen: {style} with {reply} opens and is answered", bool(chose and answered and gone), xml,
-                 f"Chosen: {chose}. Shown: {rang is not None}. Answered: {answered}. Closed: {gone}\n{app_errors()[-1500:]}")
+                 f"Chosen: {chose}. Shown: {rang is not None}. Answered: {answered}{" with Later today" if later else ""}. Closed: {gone}\n{app_errors()[-1500:]}")
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             wait_for("Alarm screen", "Today", seconds=20)
             back()

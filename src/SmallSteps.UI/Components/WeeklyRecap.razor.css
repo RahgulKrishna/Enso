@@ -1,0 +1,46 @@
+.recap { margin: 10px 0; padding: 16px; border-radius: 16px; background: var(--fill); }
+.recap b, .recap small, .recap i, .recap em { font-style: normal; }
+
+.recap-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.recap-top b { display: block; font-size: 17px; font-weight: 600; }
+.recap-top small { display: block; margin-top: 1px; font-size: 13px; color: var(--sub); }
+
+.recap-x {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px 0;
+    color: var(--sub);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.recap-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.recap-num { flex: 1; min-width: 0; font-size: 15px; }
+.recap-num b { display: block; font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -.04em; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.recap-num i { font-size: 24px; letter-spacing: 0; }
+.recap-num small { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
+
+.recap-bars { flex: none; display: flex; gap: 6px; font-size: 12px; color: var(--sub); }
+.recap-bars > span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.recap-bars i { display: flex; align-items: flex-end; width: 13px; height: 74px; border-radius: 6.5px; overflow: hidden; background: var(--fill-2); }
+.recap-bars em { width: 100%; border-radius: 6.5px; background: var(--prog); opacity: .5; }
+.recap-bars .full em { opacity: 1; }
+
+.recap-facts { display: flex; gap: 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.recap-facts span { min-width: 0; flex: 0 1 auto; }
+.recap-facts span:nth-child(2) { flex: 1; }
+.recap-facts small { display: block; font-size: 12px; color: var(--sub); white-space: nowrap; }
+.recap-facts b { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.recap-line { margin: 12px 0 0; font-size: 14px; color: var(--sub); }
+
+/* the glass look: the .g card gives the glass itself */
+html[data-skin="glass"] .recap { border-radius: 24px; background: none; color: var(--g-ink); }
+html[data-skin="glass"] .recap :is(.recap-top small, .recap-num small, .recap-facts small, .recap-line, .recap-x, .recap-bars) { color: var(--g-mut); }
+html[data-skin="glass"] .recap-num b { font-weight: 800; }
+html[data-skin="glass"] .recap-bars i { background: var(--g-trk); }
+html[data-skin="glass"] .recap-bars em { background: var(--g-v); }
+html[data-skin="glass"] .recap-facts { border-color: var(--g-edge); }

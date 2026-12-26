@@ -57,6 +57,7 @@
     }
     <span class="ap-later">Remind me in</span>
     <div class="ap-chips">@foreach (var m in AlarmText.SnoozeMinutes) { <span>@m min</span> }</div>
+    @if (LaterAt is { } later) { <div class="ap-chips ap-put"><span>@AlarmText.LaterButton(later)</span></div> }
 </div>
 
 @code {
@@ -74,7 +75,10 @@
 
     // Poster and Sentence: the words fill the room the rest leaves, fitted as on the phone (in em, a 36th of the width)
     private const double Wide = 31.4, Ends = .97, Pitch = .98;
-    private double Tall => Height / (Width / 36.0) - (Answer == AlarmReplies.Buttons ? 35 : 31.5);
+    private double Tall => Height / (Width / 36.0) - (Answer == AlarmReplies.Buttons ? 35 : 31.5) - (LaterAt is null ? 0 : 4.3);
+
+    private DateTime? LaterAt => TimeOnly.TryParse($"{Hour}:{Minute} {Half}", CultureInfo.InvariantCulture, out var t)
+        ? AlarmText.Later(AlarmText.SampleHabit, new DateOnly(2026, 1, 1).ToDateTime(t)) : null;
 
     private BigLines TimeWords => Fit(BigWords.Of($"{Hour}:{Minute}", BigTone.Time), Tall, 17);
     private BigLines NameWords => Fit(BigWords.Of(Name, BigTone.Task), Tall - 5.5 - TimeWords.Size * .75, 17);

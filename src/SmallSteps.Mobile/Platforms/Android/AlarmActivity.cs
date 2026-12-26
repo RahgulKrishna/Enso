@@ -22,7 +22,7 @@ namespace SmallSteps.Mobile;
 
 /// <summary>
 /// The full-screen alarm, shaped like an incoming call: slide right for "I will", left for "Not today" (or tap two round
-/// buttons), or tap a "Remind me in" time. It is Android's own screen, not the app's web view, so it shows at once (no
+/// buttons), or tap a "Remind me in" time or "Later today". It is Android's own screen, not the app's web view, so it shows at once (no
 /// logo, no loading), in a task of its own: answering goes back to whatever was open (another app, the lock screen) and
 /// leaves no Ensō card in Recent apps. Its style (Poster, Sentence, Ensō, Full colour), answer and colour are chosen in You →
 /// Alarm screen, and are the same in both looks of the app; AlarmPreview.razor draws it in small. The habit's name is the
@@ -186,6 +186,12 @@ public sealed class AlarmActivity : Activity
             Say(AlarmText.Snoozed(habit, minutes, DateTime.Now), will: false, id => AndroidPhoneAlarms.Instance.Snooze(id, minutes));
     }
 
+    private void PutOff(DateTime at)
+    {
+        if (_habit is { } habit)
+            Say(AlarmText.PutOff(habit, at), will: false, id => AndroidPhoneAlarms.Instance.SnoozeUntil(id, at));
+    }
+
     /// <summary>
     /// The sound stops at once and the reply fills the screen: "Awesome! Read · 22 days in a row", on the alarm colour for
     /// "I will" and on black for the rest. A moment later, or at a tap, the answer is carried out and the screen closes.
@@ -254,6 +260,7 @@ public sealed class AlarmActivity : Activity
         var metrics = Resources!.DisplayMetrics!;
         var tall = metrics.HeightPixels / metrics.Density; // a short screen gets a smaller clock, so the answers always fit
         var large = style is AlarmStyles.Poster or AlarmStyles.Sentence; // the words take all the room there is
+        var later = AlarmText.Later(habit, DateTime.Now);
         var side = large ? GravityFlags.Start : GravityFlags.CenterHorizontal;
 
         var page = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical };
@@ -273,7 +280,7 @@ public sealed class AlarmActivity : Activity
         {
             if (style == AlarmStyles.Enso)
             {
-                var size = Math.Clamp(tall - 430, 150, 252);
+                var size = Math.Clamp(tall - (later is null ? 430 : 478), 130, 252);
                 var clock = new EnsoClock(this, p);
                 page.AddView(clock, new LinearLayout.LayoutParams(Dp(size), Dp(size)) { BottomMargin = Dp(16) });
                 _showTime = clock.Set;
@@ -300,6 +307,8 @@ public sealed class AlarmActivity : Activity
 
         page.AddView(Text(this, "Remind me in", 13, p.Muted, 600), Wrap(GravityFlags.CenterHorizontal, top: 16));
         page.AddView(Snoozes(p), Wrap(GravityFlags.CenterHorizontal, top: 2));
+        if (later is { } at)
+            page.AddView(Pill(AlarmText.LaterButton(at), p, () => PutOff(at)), Wrap(GravityFlags.CenterHorizontal));
 
         // the page keeps clear of the status and navigation bars
         var root = new FrameLayout(this);
@@ -415,21 +424,24 @@ public sealed class AlarmActivity : Activity
     {
         var row = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Horizontal };
         foreach (var minutes in AlarmText.SnoozeMinutes)
-        {
-            var chip = Text(this, $"{minutes} min", 14, p.Text, 600);
-            var pill = new GradientDrawable();
-            pill.SetCornerRadius(Dp(17));
-            pill.SetColor(p.Chip);
-            if (p.ChipRim is { } rim)
-                pill.SetStroke(Dp(1), rim);
-            chip.Background = new InsetDrawable(pill, Dp(5), Dp(7), Dp(5), Dp(7));
-            chip.SetPadding(Dp(20), 0, Dp(20), 0);
-            chip.SetMinHeight(Dp(48));
-            chip.Clickable = true;
-            chip.Click += (_, _) => Snooze(minutes);
-            row.AddView(chip);
-        }
+            row.AddView(Pill($"{minutes} min", p, () => Snooze(minutes)));
         return row;
+    }
+
+    private TextView Pill(string text, Palette p, Action tapped)
+    {
+        var chip = Text(this, text, 14, p.Text, 600);
+        var pill = new GradientDrawable();
+        pill.SetCornerRadius(Dp(17));
+        pill.SetColor(p.Chip);
+        if (p.ChipRim is { } rim)
+            pill.SetStroke(Dp(1), rim);
+        chip.Background = new InsetDrawable(pill, Dp(5), Dp(7), Dp(5), Dp(7));
+        chip.SetPadding(Dp(20), 0, Dp(20), 0);
+        chip.SetMinHeight(Dp(48));
+        chip.Clickable = true;
+        chip.Click += (_, _) => tapped();
+        return chip;
     }
 
     /// <summary>The status and navigation bars take the page's colour, with icons that stay readable on it.</summary>

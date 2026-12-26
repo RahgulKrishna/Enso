@@ -18,7 +18,8 @@ namespace SmallSteps.Mobile;
 /// <summary>
 /// The home screen widget: Today's habits with their circles, drawn by Android from the <see cref="WidgetBook"/> the
 /// app saves, so it works with the app closed. A tap on a circle counts one more at once and waits for the app to
-/// check it in (as "I will" does); a tap on a name, the title or + opens the app. Always dark, white marks only.
+/// check it in (as "I will" does); a tap on a name, the title or + opens the app. Always dark, in the app's look
+/// (<see cref="WidgetLook"/>).
 /// </summary>
 [BroadcastReceiver(Label = "Ensō today", Exported = true)]
 [IntentFilter(new[] { AppWidgetManager.ActionAppwidgetUpdate })]
@@ -31,15 +32,16 @@ public sealed class HomeWidget : AppWidgetProvider
     private const string BookKey = "book";
     internal static readonly object Lock = new();
 
-    internal static readonly Color White = Color.ParseColor("#F2F2F2");
+    internal static Color White => WidgetLook.Now.Ink;
     private static readonly Color Ink = Color.ParseColor("#0A0A0A");
-    internal static readonly Color Gray = Color.ParseColor("#8E8E93");
-    private static readonly Color Faint = Color.ParseColor("#4A4A4E");
-    private static readonly Color Tile = Color.ParseColor("#1C1C1E");
+    internal static Color Gray => WidgetLook.Now.Muted;
 
     internal static Context Ctx => Android.App.Application.Context;
 
     public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds) => Draw();
+
+    public override void OnAppWidgetOptionsChanged(Context? context, AppWidgetManager? appWidgetManager, int appWidgetId, Android.OS.Bundle? newOptions) =>
+        Draw(); // resized: the glass is drawn to size
 
     public override void OnReceive(Context? context, Intent? intent)
     {
@@ -107,7 +109,13 @@ public sealed class HomeWidget : AppWidgetProvider
             WidgetBook book;
             lock (Lock)
                 book = Load();
-            manager.UpdateAppWidget(ids, Build(book));
+            WidgetLook.Use(book.Glass);
+            foreach (var id in ids)
+            {
+                var views = Build(book);
+                WidgetLook.Back(views, manager, id, Resource.Id.widget_root, 320, 220);
+                manager.UpdateAppWidget(id, views);
+            }
         }
         catch (Exception e)
         {
@@ -121,6 +129,9 @@ public sealed class HomeWidget : AppWidgetProvider
         var rows = book.On(DateOnly.FromDateTime(DateTime.Now));
         var views = new RemoteViews(pkg, Resource.Layout.enso_widget);
         views.SetTextViewText(Resource.Id.widget_count, book.Habits.Count == 0 ? "Open Ensō to add a habit" : WidgetBook.CountText(rows));
+        views.SetTextColor(Resource.Id.widget_title, White);
+        views.SetTextColor(Resource.Id.widget_count, Gray);
+        views.SetTextColor(Resource.Id.widget_more, Gray);
         views.SetImageViewBitmap(Resource.Id.widget_add, Mark("plus", 20, White, 2.2f));
         var open = OpenApp();
         views.SetOnClickPendingIntent(Resource.Id.widget_head, open);
@@ -131,6 +142,8 @@ public sealed class HomeWidget : AppWidgetProvider
         {
             var r = new RemoteViews(pkg, Resource.Layout.enso_widget_row);
             r.SetTextViewText(Resource.Id.row_name, row.Name);
+            r.SetTextColor(Resource.Id.row_name, White);
+            r.SetTextColor(Resource.Id.row_hint, Gray);
             if (string.IsNullOrEmpty(row.Hint))
                 r.SetViewVisibility(Resource.Id.row_hint, ViewStates.Gone);
             else
@@ -193,7 +206,7 @@ public sealed class HomeWidget : AppWidgetProvider
     private static Bitmap IconTile(string icon)
     {
         var bitmap = NewBitmap(32, 32, out var canvas);
-        var fill = new Paint(PaintFlags.AntiAlias) { Color = Tile };
+        var fill = new Paint(PaintFlags.AntiAlias) { Color = WidgetLook.Now.Tile };
         canvas.DrawRoundRect(new RectF(0, 0, 32 * Dp, 32 * Dp), 9 * Dp, 9 * Dp, fill);
         DrawIcon(canvas, icon, 16 * Dp, 16 * Dp, 18 * Dp, 2f, White);
         return bitmap;
@@ -213,18 +226,26 @@ public sealed class HomeWidget : AppWidgetProvider
         var bitmap = NewBitmap(28, 28, out var canvas);
         var c = 14 * Dp;
         var r = 12.5f * Dp;
+        var look = WidgetLook.Now;
+        if (row.Done && look.Glass)
+        {
+            // as in the app: an outline tick in mint
+            canvas.DrawCircle(c, c, r, Line(look.Mark, 2 * Dp));
+            DrawIcon(canvas, "check", c, c, 14 * Dp, 3f, look.Mark);
+            return bitmap;
+        }
         if (row.Done)
         {
             canvas.DrawCircle(c, c, r + 0.75f * Dp, new Paint(PaintFlags.AntiAlias) { Color = White });
             DrawIcon(canvas, "check", c, c, 15 * Dp, 3f, Ink);
             return bitmap;
         }
-        var track = Line(row.Target > 1 ? Faint : Gray, 1.5f * Dp);
+        var track = Line(row.Target > 1 ? look.Faint : Gray, 1.5f * Dp);
         canvas.DrawCircle(c, c, r, track);
         if (row.Target > 1)
         {
             if (row.Count > 0)
-                canvas.DrawArc(new RectF(c - r, c - r, c + r, c + r), -90, 360f * row.Count / row.Target, false, Line(White, 2.5f * Dp));
+                canvas.DrawArc(new RectF(c - r, c - r, c + r, c + r), -90, 360f * row.Count / row.Target, false, Line(look.Mark, 2.5f * Dp));
             var text = new Paint(PaintFlags.AntiAlias) { Color = White, TextSize = 11 * Dp, TextAlign = Paint.Align.Center };
             text.SetTypeface(Typeface.DefaultBold);
             canvas.DrawText(row.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), c, c + 4 * Dp, text);

@@ -1,0 +1,79 @@
+@* The first day of a new week: how the last one went, shown on Today until it's closed *@
+@implements IDisposable
+@inject HabitStore Store
+
+@if (Store.WeeklyRecap() is { Total.Percent: { } pct } r)
+{
+    <section class="recap g" aria-label="Last week">
+        <div class="recap-top">
+            <span><b>Last week</b><small>@Range(r.Range)</small></span>
+            <button type="button" class="recap-x" aria-label="Close last week" @onclick="Store.CloseRecapAsync"><Icon Name="x" Size="18" Stroke="2" /></button>
+        </div>
+        <div class="recap-main">
+            <span class="recap-num">
+                <b>@pct<i>%</i></b>
+                <span>@r.Total.Done of @r.Total.Scheduled done</span>
+                @if (r.DeltaPoints is { } d)
+                {
+                    <small>@Change(d)</small>
+                }
+            </span>
+            <span class="recap-bars" role="img" aria-label="@Spoken(r)">
+                @foreach (var day in r.Daily)
+                {
+                    <span class="@(day.Tally.Percent == 100 ? "full" : "")">
+                        <i><em style="height:@(day.Tally.Percent ?? 0)%"></em></i>
+                        @day.Day.DayOfWeek.ToString()[..1]
+                    </span>
+                }
+            </span>
+        </div>
+        <div class="recap-facts">
+            <span><small>Perfect days</small><b>@r.PerfectDays of @r.Daily.Count(d => d.Tally.Scheduled > 0)</b></span>
+            @if (r.Strongest is { } s)
+            {
+                <span><small>Strongest</small><b>@s.Habit.Name</b></span>
+            }
+            @if (Hardest(r) is { } h)
+            {
+                <span><small>Hardest day</small><b>@h.DayOfWeek.ToString()[..3]</b></span>
+            }
+        </div>
+        <p class="recap-line">@Line(pct)</p>
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Store.Changed -= OnChanged;
+
+    /// <summary>"21–27 December", "28 December – 3 January".</summary>
+    private static string Range(DateRange r) => r.Start.Month == r.End.Month
+        ? $"{r.Start.Day}–{r.End.ToString("d MMMM", Culture)}"
+        : $"{r.Start.ToString("d MMMM", Culture)} – {r.End.ToString("d MMMM", Culture)}";
+
+    private static string Change(int d) => d == 0 ? "Same as the week before" : $"{Math.Abs(d)}% {(d > 0 ? "more" : "less")} than the week before";
+
+    /// <summary>The day with the least done; none when the whole week was perfect or every day was alike.</summary>
+    private static DateOnly? Hardest(SummaryReport r)
+    {
+        var days = r.Daily.Where(d => d.Tally.Percent is not null).OrderBy(d => d.Tally.Percent).ToList();
+        return days.Count > 1 && days[0].Tally.Percent < days[^1].Tally.Percent ? days[0].Day : null;
+    }
+
+    private static string Spoken(SummaryReport r) =>
+        string.Join(", ", r.Daily.Select(d => $"{d.Day.DayOfWeek} {(d.Tally.Percent is { } p ? $"{p}%" : "nothing planned")}"));
+
+    private static string Line(int pct) => pct switch
+    {
+        100 => "A full circle. Every habit, every day.",
+        >= 80 => "A strong week. Keep it going.",
+        >= 50 => "More than half done. This week, one more.",
+        _ => "A new week starts today. One small step is enough.",
+    };
+}
