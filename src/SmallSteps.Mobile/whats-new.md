@@ -1,4 +1,4 @@
-- Glass: habit names stay whole, with large text on the phone too
-- Reminders you answer outside the app now show as one message, at the bottom
-- Left open overnight, Today moves to the new day by itself
-- One tap too many takes back one, not the whole count; Restore asks first
+- Changes made on your phone and on the website are now both kept
+- Change a habit's goal or days, and your streak and past days stay
+- "I will" and "Not today" now stop the reminders still to come that day
+- Opened without internet, Ensō syncs by itself once you're back online

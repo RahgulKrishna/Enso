@@ -37,7 +37,6 @@ public sealed class FakeCloud : ICloud
 
     public event Func<CloudUser?, Task>? UserChanged;
     public event Func<string, Task>? RemoteChanged;
-    public event Action<bool>? Saved;
 
     public Task<bool> StartAsync() => Task.FromResult(Online);
 
@@ -58,11 +57,21 @@ public sealed class FakeCloud : ICloud
     public Task<string?> LoadAsync(string uid) =>
         Task.FromResult(Online ? Docs.GetValueOrDefault(uid, "") : null);
 
-    public Task SaveAsync(string uid, string json, long updatedAt)
+    public Task<CloudSave> SaveAsync(string uid, string json, long updatedAt, long? expected)
     {
+        if (!Online)
+            return Task.FromResult(new CloudSave("failed"));
+        var there = HabitStore.Parse(Docs.GetValueOrDefault(uid))?.UpdatedAt ?? 0;
+        if (expected is not null && there != expected && there != updatedAt)
+            return Task.FromResult(new CloudSave("conflict", Docs.GetValueOrDefault(uid, "")));
         Docs[uid] = json;
         Saves.Add(json);
-        Saved?.Invoke(true);
+        return Task.FromResult(new CloudSave("saved"));
+    }
+
+    public Task QueueAsync(string uid, string json, long updatedAt)
+    {
+        Docs[uid] = json;
         return Task.CompletedTask;
     }
 

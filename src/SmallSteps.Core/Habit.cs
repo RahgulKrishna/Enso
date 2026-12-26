@@ -14,6 +14,7 @@ namespace SmallSteps.Core;
 /// <param name="Starts">A habit to quit: how many times a run began (1, then one more after each slip).</param>
 /// <param name="Slips">A habit to quit: the days it slipped (each one began a new run).</param>
 /// <param name="QuitFrom">A habit to quit: the first day without it, when the year's cycle began. Kept through slips.</param>
+/// <param name="Before">The days and goal it had earlier, oldest first: an edit counts from the day it's made.</param>
 /// <param name="CostPerDay">A habit to quit: what it cost a day, in the phone's currency (0 = not set).</param>
 public sealed record Habit(
     string Id,
@@ -36,8 +37,32 @@ public sealed record Habit(
     int Starts = 1,
     IReadOnlySet<DateOnly>? Slips = null,
     double CostPerDay = 0,
-    DateOnly? QuitFrom = null)
+    DateOnly? QuitFrom = null,
+    IReadOnlyList<HabitRule>? Before = null)
 {
+    private HabitRule? RuleOn(DateOnly date) => Before?.FirstOrDefault(r => date < r.Until);
+
+    /// <summary>The weekdays it had on <paramref name="date"/>, before any later edit.</summary>
+    public IReadOnlySet<DayOfWeek> DaysOn(DateOnly date) => RuleOn(date)?.Days ?? Days;
+
+    /// <summary>The daily goal it had on <paramref name="date"/>, before any later edit.</summary>
+    public int TargetOn(DateOnly date) => RuleOn(date)?.Target ?? Target;
+
+    /// <summary>The habit as it was on <paramref name="date"/>, to show that day.</summary>
+    public Habit On(DateOnly date) =>
+        RuleOn(date) is { } was ? this with { Days = was.Days, Target = was.Target, Unit = was.Unit } : this;
+
+    /// <summary>New days and goal from <paramref name="today"/> on. The days before keep theirs, so no streak is lost.</summary>
+    public Habit Edited(IReadOnlySet<DayOfWeek> days, int target, string? unit, DateOnly today)
+    {
+        var rules = Before?.ToList() ?? [];
+        if ((!Days.SetEquals(days) || Target != target) && today > CreatedOn && (rules.Count == 0 || rules[^1].Until < today))
+            rules.Add(new(today, Days, Target, Unit));
+        if (rules.Count > 0 && rules[^1].Until == today && rules[^1].Target == target && rules[^1].Days.SetEquals(days))
+            rules.RemoveAt(rules.Count - 1); // changed back the same day
+        return this with { Days = days, Target = target, Unit = unit, Before = rules.Count > 0 ? rules : null };
+    }
+
     /// <summary>A habit to quit: it has no check-ins, its days free count up on their own.</summary>
     public bool IsQuit => QuitSince is not null;
 
@@ -111,7 +136,7 @@ public sealed record Habit(
     /// counts in streaks and summaries. Never for a habit to quit: it has nothing to check in.
     /// </summary>
     public bool IsDueOn(DateOnly date) =>
-        !Archived && !IsQuit && date >= CreatedOn && Days.Contains(date.DayOfWeek);
+        !Archived && !IsQuit && date >= CreatedOn && DaysOn(date).Contains(date.DayOfWeek);
 
     /// <summary>A rest day the user took: it doesn't count, so it never breaks a streak or lowers a percentage.</summary>
     public bool IsRestOn(DateOnly date) => Rests?.Contains(date) == true;
@@ -122,6 +147,9 @@ public sealed record Habit(
     /// <summary>"8 glasses", or "8 times" when no unit was given.</summary>
     public string GoalText => IsCounted ? $"{Target} {Unit ?? "times"}" : "Once";
 }
+
+/// <summary>The days and goal a habit had until (not including) <paramref name="Until"/>, when they were edited.</summary>
+public sealed record HabitRule(DateOnly Until, IReadOnlySet<DayOfWeek> Days, int Target, string? Unit);
 
 /// <summary>A reminder that comes again every <paramref name="Hours"/> hours, the last one at or before <paramref name="Until"/>.</summary>
 public sealed record ReminderRepeat(int Hours, TimeOnly Until)

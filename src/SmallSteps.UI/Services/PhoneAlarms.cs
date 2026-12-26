@@ -121,6 +121,12 @@ public sealed class AlarmBook
     /// <summary>Habit id → days ("yyyy-MM-dd") already done, so no reminder comes that day.</summary>
     public Dictionary<string, List<string>> Done { get; set; } = [];
 
+    /// <summary>Habit id → day → how many so far, so 8 glasses are reminded until the eighth.</summary>
+    public Dictionary<string, Dictionary<string, int>> Counts { get; set; } = [];
+
+    /// <summary>Habit id → days answered "Not today": no more reminders that day. Known only to the phone.</summary>
+    public Dictionary<string, List<string>> Skipped { get; set; } = [];
+
     /// <summary>Habit id → current streak, for the notification text.</summary>
     public Dictionary<string, int> Streaks { get; set; } = [];
 
@@ -135,11 +141,15 @@ public sealed class AlarmBook
         {
             book.Habits.Add(StoredHabit.From(h));
             book.Streaks[h.Id] = store.CurrentStreak(h);
-            // the day after too: "30 min before 00:10" rings the evening before
-            var done = new[] { today, today.AddDays(1) }.Where(d => store.IsDone(h.Id, d))
-                .Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList();
+            // the day before too (a snooze can come after midnight), and the day after: "30 min before 00:10" rings the
+            // evening before
+            var days = new[] { today.AddDays(-1), today, today.AddDays(1) };
+            var done = days.Where(d => store.IsDone(h.Id, d)).Select(Text).ToList();
             if (done.Count > 0)
                 book.Done[h.Id] = done;
+            var counts = days.Where(d => store.CountOn(h.Id, d) > 0).ToDictionary(Text, d => store.CountOn(h.Id, d));
+            if (counts.Count > 0)
+                book.Counts[h.Id] = counts;
         }
         return book;
     }
@@ -151,9 +161,49 @@ public sealed class AlarmBook
     {
         if (Find(habitId) is not { } habit)
             return null;
-        var done = Done.GetValueOrDefault(habitId) ?? [];
-        return AlarmTimes.Next(habit, now, d => done.Contains(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        return AlarmTimes.Next(habit, now, d => IsOver(habitId, d));
     }
+
+    /// <summary>No more reminders for this habit that day: it's done, or it was answered "Not today".</summary>
+    public bool IsOver(string habitId, DateOnly day) =>
+        Done.GetValueOrDefault(habitId)?.Contains(Text(day)) == true || Skipped.GetValueOrDefault(habitId)?.Contains(Text(day)) == true;
+
+    /// <summary>"I will" counts one more, and the day is done once the goal is reached. "Not today" ends the day.</summary>
+    public void Answered(string habitId, DateOnly day, bool will)
+    {
+        if (Find(habitId) is not { } habit || IsOver(habitId, day))
+            return;
+        var over = Skipped;
+        if (will)
+        {
+            if (!Counts.TryGetValue(habitId, out var counts))
+                Counts[habitId] = counts = [];
+            counts[Text(day)] = counts.GetValueOrDefault(Text(day)) + 1;
+            if (counts[Text(day)] < habit.Target)
+                return;
+            over = Done;
+        }
+        if (!over.TryGetValue(habitId, out var days))
+            over[habitId] = days = [];
+        days.Add(Text(day));
+    }
+
+    /// <summary>
+    /// The app saved its habits again: what it can't know, "Not today", is carried over. Not for a habit whose reminder
+    /// was changed since: its new time counts today too.
+    /// </summary>
+    public void Carry(AlarmBook old, DateOnly today)
+    {
+        foreach (var (id, days) in old.Skipped)
+        {
+            var kept = days.Where(d => string.CompareOrdinal(d, Text(today.AddDays(-1))) >= 0).ToList();
+            if (kept.Count > 0 && Find(id) is { } now && old.Find(id) is { } was
+                && now.Reminder == was.Reminder && now.Repeat == was.Repeat && now.RemindBefore == was.RemindBefore)
+                Skipped[id] = kept;
+        }
+    }
+
+    private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
 
 /// <summary>

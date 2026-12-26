@@ -39,9 +39,6 @@ public interface ICloud
     /// <summary>Raised when another device saved newer data. Carries the saved JSON.</summary>
     event Func<string, Task>? RemoteChanged;
 
-    /// <summary>Raised when a save reached the server (true) or failed (false).</summary>
-    event Action<bool>? Saved;
-
     /// <summary>False where Google sign-in can't work yet (the Android app): the app then runs on device data only.</summary>
     bool CanSignIn => true;
 
@@ -56,7 +53,14 @@ public interface ICloud
     /// <summary>The account's saved JSON, "" when it has nothing yet, or null when it couldn't be read.</summary>
     Task<string?> LoadAsync(string uid);
 
-    Task SaveAsync(string uid, string json, long updatedAt);
+    /// <summary>
+    /// Saves, but only over the copy this device knows (<paramref name="expected"/>: its time, 0 for an empty account,
+    /// null for whatever is there). Another device's newer copy comes back as a conflict instead of being lost.
+    /// </summary>
+    Task<CloudSave> SaveAsync(string uid, string json, long updatedAt, long? expected);
+
+    /// <summary>Signing out without a connection: the last changes are sent when the account is next used here.</summary>
+    Task QueueAsync(string uid, string json, long updatedAt);
 
     Task WatchAsync(string uid);
 
@@ -78,6 +82,9 @@ public interface ICloud
     Task<long?> LastReminderAsync();
 }
 
+/// <param name="Status">"saved", "conflict" (<paramref name="Json"/> is what the account holds) or "failed".</param>
+public sealed record CloudSave(string Status, string? Json = null);
+
 public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSignIn? native = null) : ICloud, IAsyncDisposable
 {
     private Task<IJSObjectReference>? _module;
@@ -87,7 +94,6 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSig
 
     public event Func<CloudUser?, Task>? UserChanged;
     public event Func<string, Task>? RemoteChanged;
-    public event Action<bool>? Saved;
 
     private Task<IJSObjectReference> Module =>
         _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/cloud.js").AsTask();
@@ -126,8 +132,14 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSig
 
     public async Task<string?> LoadAsync(string uid) => await (await Module).InvokeAsync<string?>("load", uid);
 
-    public async Task SaveAsync(string uid, string json, long updatedAt) =>
-        await (await Module).InvokeVoidAsync("save", uid, json, updatedAt);
+    public async Task<CloudSave> SaveAsync(string uid, string json, long updatedAt, long? expected)
+    {
+        var answer = await (await Module).InvokeAsync<string[]>("save", uid, json, updatedAt, expected);
+        return new CloudSave(answer[0], answer.Length > 1 ? answer[1] : null);
+    }
+
+    public async Task QueueAsync(string uid, string json, long updatedAt) =>
+        await (await Module).InvokeVoidAsync("queue", uid, json, updatedAt);
 
     public async Task WatchAsync(string uid) => await (await Module).InvokeVoidAsync("watch", uid);
 
@@ -158,9 +170,6 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSig
         if (RemoteChanged is { } handler)
             await handler(json);
     }
-
-    [JSInvokable]
-    public void OnSaved(bool ok) => Saved?.Invoke(ok);
 
     public async ValueTask DisposeAsync()
     {

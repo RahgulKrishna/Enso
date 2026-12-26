@@ -18,6 +18,7 @@ let M;              // firebase-messaging module, loaded only when reminders are
 
 export async function start(configJson, ref) {
     dotnet = ref;
+    if (auth) return;   // started already
     const [app, authModule, storeModule] = await Promise.all([
         import(CDN + 'firebase-app.js'),
         import(CDN + 'firebase-auth.js'),
@@ -79,7 +80,8 @@ export async function signInWithIdToken(idToken) {
 export async function signOut() {
     if (unwatch) { unwatch(); unwatch = null; }
     // this device stops getting the account's reminders
-    if (auth.currentUser) { try { await disableReminders(auth.currentUser.uid); } catch { /* offline */ } }
+    // (offline, Firestore waits for the network: a few seconds at most, then signing out goes on)
+    if (auth.currentUser) { try { await within(3000, disableReminders(auth.currentUser.uid)); } catch { /* offline */ } }
     await A.signOut(auth);
 }
 
@@ -96,11 +98,28 @@ export async function load(uid) {
     }
 }
 
-// Fire and forget: Firestore queues the write while offline and sends it later.
-export function save(uid, json, updatedAt) {
-    F.setDoc(docFor(uid), { json, updatedAt, savedAt: F.serverTimestamp() })
-        .then(() => dotnet.invokeMethodAsync('OnSaved', true))
-        .catch(() => dotnet.invokeMethodAsync('OnSaved', false));
+const within = (ms, work) => Promise.race([work, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+
+// Saves over the copy this device knows (expected: its updatedAt, 0 for an empty account, null for any).
+// Returns ['saved'], ['conflict', the account's json] when another device saved since, or ['failed'] (offline).
+export async function save(uid, json, updatedAt, expected) {
+    try {
+        return await within(20000, F.runTransaction(db, async t => {
+            const snap = await t.get(docFor(uid));
+            const there = snap.exists() ? snap.data().updatedAt || 0 : 0;
+            if (expected !== null && there !== expected && there !== updatedAt)
+                return ['conflict', snap.exists() ? snap.data().json : ''];
+            t.set(docFor(uid), { json, updatedAt, savedAt: F.serverTimestamp() });
+            return ['saved'];
+        }, { maxAttempts: 3 }));
+    } catch {
+        return ['failed'];
+    }
+}
+
+// Fire and forget, for signing out offline: Firestore keeps the write and sends it later.
+export function queue(uid, json, updatedAt) {
+    F.setDoc(docFor(uid), { json, updatedAt, savedAt: F.serverTimestamp() }).catch(() => { });
 }
 
 // Live updates from other devices. Our own pending writes are skipped.

@@ -298,6 +298,9 @@ else
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
     private DateOnly _selected;
     private IReadOnlyList<Habit> habits = [];
+
+    /// <summary>The day's habits, with the goal they had that day.</summary>
+    private List<Habit> HabitsOn(DateOnly day) => Store.ScheduledOn(day).Select(h => h.On(day)).ToList();
     private ElementReference listRef;
     private bool reordering;
 
@@ -491,7 +494,7 @@ else
     private DateOnly Selected
     {
         get => _selected;
-        set { _selected = value; habits = Store.ScheduledOn(value); }
+        set { _selected = value; habits = HabitsOn(value); }
     }
 
     protected override void OnInitialized()
@@ -607,7 +610,7 @@ else
     private void OnStoreChanged()
     {
         FollowDay();
-        habits = Store.ScheduledOn(_selected);
+        habits = HabitsOn(_selected);
         InvokeAsync(StateHasChanged);
     }
 

@@ -36,6 +36,12 @@ internal static class AlarmSound
         }
     }
 
+    public static bool IsRingingFor(string habitId)
+    {
+        lock (Lock)
+            return Ringing.Contains(habitId);
+    }
+
     /// <summary>The habit whose alarm rings now (the latest, if two ring at once), or null.</summary>
     public static string? Current { get; private set; }
 

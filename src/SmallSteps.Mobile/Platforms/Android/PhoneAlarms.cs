@@ -76,6 +76,9 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                 if (OperatingSystem.IsAndroidVersionAtLeast(30))
                     LogExits();
                 FindMissed(old, now, phoneWasOff: false);
+                book.Carry(old, DateOnly.FromDateTime(now));
+                foreach (var waiting in Waiting()) // answered, not checked in by the app yet
+                    book.Answered(waiting.HabitId, waiting.Day, will: true);
             }
             else if (from == Intent.ActionBootCompleted)
                 FindMissed(old, now, phoneWasOff: true);
@@ -86,6 +89,15 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
                 Alarms.Cancel(Fire(gone.Id, ActionSnoozed)); // a deleted habit's snooze and notification go too
                 NotificationManagerCompat.From(Ctx).Cancel(NotifyId(gone.Id));
                 Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.Remove(DuePrefix + gone.Id)?.Apply();
+            }
+            foreach (var h in book.Habits.Where(h => book.IsOver(h.Id, DateOnly.FromDateTime(now))))
+            {
+                // ticked in the app or on another device: a snooze still to come and a reminder still showing go too
+                Alarms.Cancel(Fire(h.Id, ActionSnoozed));
+                if (AlarmSound.IsRingingFor(h.Id))
+                    Stop(h.Id);
+                else
+                    CancelNotification(h.Id);
             }
             var plan = new List<string>();
             foreach (var h in book.Habits)
@@ -459,11 +471,11 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     /// </summary>
     public void Answer(string habitId, bool will)
     {
+        var day = DayAsked(habitId); // before the answer closes the reminder
         Record(log => log.Answered(habitId, will, DateTime.Now));
-        if (will)
-            NoteDone(habitId, DateOnly.FromDateTime(DateTime.Now));
         Alarms.Cancel(Fire(habitId, ActionSnoozed)); // a snooze still to come isn't needed now
         Stop(habitId);
+        Keep(habitId, day, will);
         Log($"answered {(will ? AlarmText.Will : AlarmText.NotToday)} for {habitId}");
         if (will)
             MarkedDone?.Invoke();
@@ -471,55 +483,80 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
 
     /// <summary>
     /// A circle tapped on the home screen widget: one more check-in, kept for the app like an "I will". The reminders
-    /// stop only once it's <paramref name="done"/> (8 glasses still need reminding after the first).
+    /// stop only once it's done (8 glasses still need reminding after the first).
     /// </summary>
-    public void TapFromWidget(string habitId, DateOnly day, bool done)
+    public void TapFromWidget(string habitId, DateOnly day)
     {
-        NoteDone(habitId, day, stopReminders: done);
-        Log($"checked in on the widget: {habitId}{(done ? ", done for today" : "")}");
+        Keep(habitId, day, will: true);
+        if (Load().IsOver(habitId, day))
+        {
+            Alarms.Cancel(Fire(habitId, ActionSnoozed));
+            CancelNotification(habitId);
+        }
+        Log($"checked in on the widget: {habitId}");
         MarkedDone?.Invoke();
     }
 
-    /// <summary>Keeps an "I will" for the app, and no more reminders for the habit that day.</summary>
-    private static void NoteDone(string habitId, DateOnly day, bool stopReminders = true)
+    /// <summary>The day the reminder now asking is about: it can be answered after midnight.</summary>
+    internal static DateOnly DayAsked(string habitId)
     {
-        var text = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         lock (LogLock)
-        {
-            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
-            var lines = (prefs?.GetString(DoneKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
-            lines.Add($"{habitId}|{text}");
-            prefs?.Edit()?.PutString(DoneKey, string.Join('\n', lines.TakeLast(50)))?.Commit();
-        }
-        var book = Load();
-        if (book.Find(habitId) is null)
-            return;
-        var done = book.Done.GetValueOrDefault(habitId) ?? [];
-        if (done.Contains(text))
-            return;
-        done.Add(text);
-        book.Done[habitId] = done;
-        Save(book);
+            return LoadHistory().DayOf(habitId, Load().Find(habitId)?.RemindBefore ?? 0, DateTime.Now);
     }
 
-    public IReadOnlyList<AlarmDone> TakeDone()
+    /// <summary>
+    /// Keeps an answer: an "I will" waits for the app to check it in. The habit's next reminder is set again, so none
+    /// comes once the day is done or answered "Not today".
+    /// </summary>
+    private static void Keep(string habitId, DateOnly day, bool will)
     {
-        string? text;
-        lock (LogLock)
+        if (will)
         {
-            var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
-            text = prefs?.GetString(DoneKey, null);
-            if (string.IsNullOrEmpty(text))
-                return [];
-            prefs!.Edit()?.Remove(DoneKey)?.Commit();
+            lock (LogLock)
+            {
+                var prefs = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private);
+                var lines = (prefs?.GetString(DoneKey, null) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
+                lines.Add($"{habitId}|{day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}");
+                prefs?.Edit()?.PutString(DoneKey, string.Join('\n', lines.TakeLast(50)))?.Commit();
+            }
         }
+        var book = Load();
+        if (book.Find(habitId) is not { } habit)
+            return;
+        book.Answered(habitId, day, will);
+        Save(book);
+        Log($"next for {habit.Name}: {ScheduleNext(book, habitId, DateTime.Now)}");
+    }
+
+    /// <summary>"I will" answers the app hasn't checked in yet.</summary>
+    private static List<AlarmDone> Waiting()
+    {
         var done = new List<AlarmDone>();
+        var text = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetString(DoneKey, null) ?? "";
         foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = line.Split('|');
             if (parts.Length == 2 && DateOnly.TryParseExact(parts[1], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.None, out var day))
                 done.Add(new AlarmDone(parts[0], day));
+        }
+        return done;
+    }
+
+    public IReadOnlyList<AlarmDone> TakeDone()
+    {
+        List<AlarmDone> done;
+        lock (LogLock)
+        {
+            var all = Waiting();
+            // asked this evening for just after midnight: it's checked in tomorrow, when that day has begun
+            var tomorrow = DateOnly.FromDateTime(DateTime.Now).AddDays(1);
+            done = all.Where(d => d.Day != tomorrow).ToList();
+            if (done.Count == 0)
+                return [];
+            var later = string.Join('\n', all.Where(d => d.Day == tomorrow)
+                .Select(d => $"{d.HabitId}|{d.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}"));
+            Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.Edit()?.PutString(DoneKey, later)?.Commit();
         }
         Log($"checked in from the phone: {done.Count}");
         return done;
@@ -913,14 +950,24 @@ public sealed class AlarmReceiver : BroadcastReceiver
         switch (intent.Action)
         {
             case AndroidPhoneAlarms.ActionRing:
+                var due = AndroidPhoneAlarms.Due(id) ?? DateTime.Now; // read before the next one is set
+                if (book.IsOver(id, DateOnly.FromDateTime(due.AddMinutes(habit.RemindBefore))))
+                {
+                    AndroidPhoneAlarms.Log($"{habit.Name} needs no reminder now; next: {AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1))}");
+                    break;
+                }
                 AndroidPhoneAlarms.Show(book, habit);
                 AndroidPhoneAlarms.NoteLast($"{habit.Name}, shown");
-                var due = AndroidPhoneAlarms.Due(id) ?? DateTime.Now; // read before the next one is set
                 AndroidPhoneAlarms.Record(log => log.Rang(habit, due, DateTime.Now));
                 if (book.Find(id) is not null)
                     AndroidPhoneAlarms.Log($"next for {habit.Name}: {AndroidPhoneAlarms.ScheduleNext(book, id, DateTime.Now.AddMinutes(1))}");
                 break;
             case AndroidPhoneAlarms.ActionSnoozed:
+                if (book.IsOver(id, AndroidPhoneAlarms.DayAsked(id)))
+                {
+                    AndroidPhoneAlarms.Log($"{habit.Name} was done meanwhile: no snooze");
+                    break;
+                }
                 AndroidPhoneAlarms.Show(book, habit);
                 AndroidPhoneAlarms.NoteLast($"{habit.Name} (snoozed), shown");
                 AndroidPhoneAlarms.Record(log => log.Rang(habit, DateTime.Now, DateTime.Now, again: true));

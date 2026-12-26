@@ -63,17 +63,16 @@ public sealed class HomeWidget : AppWidgetProvider
     private static void Tap(string habitId)
     {
         var today = DateOnly.FromDateTime(DateTime.Now);
-        bool counted, done;
+        bool counted;
         lock (Lock)
         {
             var book = Load();
             counted = book.Tap(habitId, today);
-            done = book.IsDone(habitId);
             if (counted)
                 Save(book);
         }
         if (counted)
-            AndroidPhoneAlarms.Instance.TapFromWidget(habitId, today, done);
+            AndroidPhoneAlarms.Instance.TapFromWidget(habitId, today);
         Draw();
     }
 

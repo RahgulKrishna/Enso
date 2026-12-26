@@ -67,6 +67,13 @@ public sealed class ReminderLog
         Entries.LastOrDefault(e => e.HabitId == habitId && !e.Closed && e.Due > now.AddHours(-12));
 
     /// <summary>
+    /// The day the habit's open reminder is about: one from 11:50 PM answered after midnight is still about the day
+    /// before, and "30 min before 12:10 AM" about the day after. Today when nothing is open.
+    /// </summary>
+    public DateOnly DayOf(string habitId, int remindBefore, DateTime now) =>
+        DateOnly.FromDateTime(Open(habitId, now)?.Due.AddMinutes(remindBefore) ?? now);
+
+    /// <summary>
     /// Only the reminders of habits that are on this device now, and test alarms: a habit that left with a sign-out,
     /// Erase all data or a delete has no rows.
     /// </summary>

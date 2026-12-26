@@ -73,3 +73,15 @@ test('a missed repeat is skipped once the next one is close', () => {
     assert.equal(dueReminders({ habits: [every1], counts: {} }, at(9, 59)).length, 1);
     assert.equal(dueReminders({ habits: [every1], counts: {} }, at(10, 0))[0].key, '2026-12-03@10:00');
 });
+
+test('a late evening reminder still comes when the job runs after midnight, once', () => {
+    const late = { ...water, reminder: '23:50' };
+    const midnight = { date: '2026-12-04', weekday: 5, minutes: 1 };
+    const [due] = dueReminders({ habits: [late], counts: {} }, midnight);
+    assert.equal(due.key, '2026-12-03');
+    assert.equal(dueReminders({ habits: [late], counts: {} }, midnight, { w: '2026-12-03' }).length, 0);
+    assert.equal(dueReminders({ habits: [late], counts: { '2026-12-03': { w: 8 } } }, midnight).length, 0);
+    assert.equal(dueReminders({ habits: [late], counts: {} }, { ...midnight, minutes: 81 }).length, 0);   // too late
+    const early = { ...water, reminder: '00:05', repeatHours: 0 };
+    assert.equal(dueReminders({ habits: [early], counts: {} }, { ...midnight, minutes: 6 })[0].key, '2026-12-04');
+});

@@ -19,7 +19,9 @@ public enum SyncState
 /// <list type="bullet">
 /// <item>First sign-in on a device: an empty account gets this device's habits; an empty device gets the account's;
 /// if both have habits they are merged so nothing is lost.</item>
-/// <item>After that the newer copy wins: local changes upload (debounced), other devices' saves download live.</item>
+/// <item>After that every change is kept: local ones upload (debounced), other devices' download live, and when both
+/// changed since they last agreed (<see cref="HabitStore.SyncedAsync"/>) the two are merged.</item>
+/// <item>Without a connection it tries again by itself, and at once when the app comes back on screen.</item>
 /// </list>
 /// </summary>
 public sealed class CloudSync
@@ -27,11 +29,20 @@ public sealed class CloudSync
     /// <summary>How long to wait after a change before uploading, so a burst of taps becomes one write.</summary>
     public TimeSpan UploadDelay { get; set; } = TimeSpan.FromMilliseconds(800);
 
+    /// <summary>How long to wait before trying again without a connection; twice as long each time, up to 5 minutes.</summary>
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(30);
+
     private readonly HabitStore _store;
     private readonly ICloud _cloud;
     private Task? _starting;
     private bool _applyingRemote;
     private CancellationTokenSource? _pendingUpload;
+    private CancellationTokenSource? _retry;
+    private int _retries;
+    private bool _connected;  // the account's copy was read, so this device may save over it
+    private bool _uploading;
+    private long? _expected;  // the time of the account's copy this device knows
+    private string? _waiting; // another device's save that came while uploading
 
     public CloudSync(HabitStore store, ICloud cloud)
     {
@@ -39,8 +50,8 @@ public sealed class CloudSync
         _cloud = cloud;
         _cloud.UserChanged += OnUserChangedAsync;
         _cloud.RemoteChanged += OnRemoteAsync;
-        _cloud.Saved += ok => SetState(ok ? SyncState.Synced : SyncState.Offline);
         _store.Changed += OnStoreChanged;
+        _store.Woke += () => _ = TryAgainAsync();
     }
 
     public event Action? Changed;
@@ -59,12 +70,19 @@ public sealed class CloudSync
     public string? Error { get; private set; }
 
     /// <summary>Starts once per app run, after the device data is loaded. Doesn't block the UI.</summary>
-    public Task EnsureStartedAsync() => _starting ??= StartAsync();
+    public Task EnsureStartedAsync()
+    {
+        if (_starting is { IsCompleted: true } && !Available && _cloud.CanSignIn)
+            _starting = null; // it couldn't start (offline): once more
+        return _starting ??= StartAsync();
+    }
 
     private async Task StartAsync()
     {
         await _store.EnsureLoadedAsync();
         Available = _cloud.CanSignIn && await _cloud.StartAsync();
+        if (!Available && _cloud.CanSignIn)
+            RetryLater();
         Changed?.Invoke();
     }
 
@@ -101,6 +119,19 @@ public sealed class CloudSync
     public async Task SignOutAsync()
     {
         _pendingUpload?.Cancel();
+        if (User is { } user && _connected && _store.UpdatedAt != _expected)
+        {
+            // the last changes go to the account first
+            try
+            {
+                if (State != SyncState.Offline)
+                    await UploadNowAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (TimeoutException) { /* no connection */ }
+            if (_store.UpdatedAt != _expected)
+                await _cloud.QueueAsync(user.Uid, _store.ExportCloudJson(), _store.UpdatedAt);
+        }
+        _connected = false;
         await _cloud.SignOutAsync();
         User = null; // before the reset, so the emptied device is never uploaded over the account
         await _store.SetAccountPhotoAsync(null);
@@ -113,6 +144,7 @@ public sealed class CloudSync
     private async Task OnUserChangedAsync(CloudUser? user)
     {
         User = user;
+        _connected = false;
         if (user is null)
         {
             await _store.SetAccountPhotoAsync(null);
@@ -128,48 +160,86 @@ public sealed class CloudSync
         try { await _store.RemoveSamplesAsync(); }
         finally { _applyingRemote = false; }
 
-        var remoteJson = await _cloud.LoadAsync(user.Uid);
-        if (remoteJson is null)
+        await ConnectAsync(user);
+    }
+
+    /// <summary>Reads the account's copy, brings the two together, then follows the account live.</summary>
+    private async Task ConnectAsync(CloudUser user)
+    {
+        var json = await _cloud.LoadAsync(user.Uid);
+        if (User != user)
+            return; // signed out meanwhile
+        if (json is null)
         {
-            // offline with nothing cached: don't overwrite anything, just listen for when it arrives
+            // offline with nothing cached: nothing is overwritten; it's read once there's a connection
             SetState(SyncState.Offline);
-            await _cloud.WatchAsync(user.Uid);
+            RetryLater();
             return;
         }
 
-        var remote = HabitStore.Parse(remoteJson);
-        if (remote is null || remote.Habits.Count == 0 && !remote.Onboarded)
-        {
-            await UploadNowAsync(); // new account: it gets this device's habits
-        }
-        else if (_store.LinkedUid == user.Uid)
-        {
-            // same account as before: the newer copy wins
-            if (remote.UpdatedAt > _store.UpdatedAt)
-                await ApplyRemoteAsync(remote);
-            else if (remote.UpdatedAt < _store.UpdatedAt)
-                await UploadNowAsync();
-            else
-                SetState(SyncState.Synced);
-        }
-        else if (!_store.HasData)
-        {
-            await ApplyRemoteAsync(remote); // new device: it gets the account's habits
-        }
-        else
-        {
-            // this device has its own habits and the account has others: keep both
-            await ApplyRemoteAsync(StoredDataMerge.Merge(_store.Export(), remote));
+        if (await TakeInAsync(user, json))
             await UploadNowAsync();
-        }
-
-        await _store.LinkAsync(user.Uid);
+        else
+            SetState(SyncState.Synced);
         await _cloud.WatchAsync(user.Uid);
 
         // greet them by their Google first name unless they already chose a name (this change syncs too)
         if (string.IsNullOrWhiteSpace(_store.Name) && user.GivenName is { } given)
             await _store.SetNameAsync(given);
         Changed?.Invoke();
+    }
+
+    /// <summary>Brings the account's copy into this device's. True when this device then has something to upload.</summary>
+    private async Task<bool> TakeInAsync(CloudUser user, string json)
+    {
+        var remote = HabitStore.Parse(json);
+        _expected = json.Length == 0 ? 0 : remote?.UpdatedAt; // unreadable: saved over
+        bool upload;
+        if (remote is null || remote.Habits.Count == 0 && !remote.Onboarded)
+        {
+            await _store.SetSyncedAsync(null);
+            upload = true; // new account: it gets this device's habits
+        }
+        else if (_store.LinkedUid == user.Uid)
+        {
+            var synced = await _store.SyncedAsync();
+            if (remote.UpdatedAt == _store.UpdatedAt || synced is null && remote.UpdatedAt < _store.UpdatedAt)
+                await _store.SetSyncedAsync(json); // the same, or (from before copies were kept) this device's is newer
+            else if (synced is null || synced.UpdatedAt == _store.UpdatedAt)
+            {
+                if (remote.UpdatedAt > _store.UpdatedAt) // else: an old copy from this device's cache
+                {
+                    await ReplaceAsync(remote);
+                    await _store.SetSyncedAsync(json);
+                }
+            }
+            else if (remote.UpdatedAt > synced.UpdatedAt)
+            {
+                // changed here and on another device: keep both
+                await ReplaceAsync(StoredDataMerge.Merge(synced, _store.Export(), remote));
+                await _store.SetSyncedAsync(json);
+            }
+            upload = _store.UpdatedAt != (await _store.SyncedAsync())?.UpdatedAt;
+        }
+        else
+        {
+            upload = _store.HasData;
+            if (upload)
+            {
+                // this device has its own habits and the account has others: keep both
+                var both = StoredDataMerge.Merge(_store.Export(), remote);
+                both.UpdatedAt++;
+                await ReplaceAsync(both);
+            }
+            else
+            {
+                await ReplaceAsync(remote); // new device: it gets the account's habits
+            }
+            await _store.SetSyncedAsync(json);
+        }
+        await _store.LinkAsync(user.Uid);
+        _connected = true;
+        return upload;
     }
 
     /// <summary>Keeps the account's photo on the device, and follows it when it changes.</summary>
@@ -193,24 +263,32 @@ public sealed class CloudSync
 
     private async Task OnRemoteAsync(string json)
     {
-        var remote = HabitStore.Parse(json);
-        if (remote is null || User is null || remote.UpdatedAt <= _store.UpdatedAt)
+        if (User is not { } user || !_connected)
+            return;
+        if (_uploading)
+        {
+            _waiting = json; // read once the upload is through
+            return;
+        }
+        if (HabitStore.Parse(json) is not { } remote || await _store.SyncedAsync() is { } synced && remote.UpdatedAt <= synced.UpdatedAt)
             return; // our own save echoing back, or older than what we have
-        await ApplyRemoteAsync(remote);
+        if (await TakeInAsync(user, json))
+            await UploadNowAsync();
+        else
+            SetState(SyncState.Synced);
     }
 
-    private async Task ApplyRemoteAsync(StoredData data)
+    private async Task ReplaceAsync(StoredData data)
     {
         _applyingRemote = true;
         try { await _store.ReplaceAsync(data); }
         finally { _applyingRemote = false; }
-        SetState(SyncState.Synced);
     }
 
     private void OnStoreChanged()
     {
-        if (_applyingRemote || User is null)
-            return;
+        if (_applyingRemote || User is null || !_connected)
+            return; // not connected yet: it goes along once the account was read
         _pendingUpload?.Cancel();
         var cts = _pendingUpload = new CancellationTokenSource();
         SetState(SyncState.Saving);
@@ -229,10 +307,82 @@ public sealed class CloudSync
 
     private async Task UploadNowAsync()
     {
-        if (User is null)
-            return;
+        if (User is not { } user || !_connected || _uploading)
+            return; // an upload under way goes on until everything is saved
+        _uploading = true;
         SetState(SyncState.Saving);
-        await _cloud.SaveAsync(User.Uid, _store.ExportCloudJson(), _store.UpdatedAt);
+        var saved = false;
+        try
+        {
+            for (var round = 0; round < 8 && !saved; round++)
+            {
+                var (json, at) = (_store.ExportCloudJson(), _store.UpdatedAt);
+                var answer = await _cloud.SaveAsync(user.Uid, json, at, _expected);
+                if (User != user)
+                    return; // signed out meanwhile
+                if (answer.Status == "saved")
+                {
+                    _expected = at;
+                    await _store.SetSyncedAsync(json);
+                    saved = _store.UpdatedAt == at; // else something changed while it was saving: that too
+                }
+                else if (answer.Status == "conflict")
+                    saved = !await TakeInAsync(user, answer.Json ?? ""); // another device saved first: bring it in, then again
+                else
+                    break;
+            }
+        }
+        catch (Exception) { /* no connection: tried again later */ }
+        finally { _uploading = false; }
+
+        if (saved)
+        {
+            _retries = 0;
+            SetState(SyncState.Synced);
+        }
+        else
+        {
+            SetState(SyncState.Offline);
+            RetryLater();
+        }
+        if (_waiting is { } json2)
+        {
+            _waiting = null;
+            await OnRemoteAsync(json2);
+        }
+    }
+
+    private void RetryLater()
+    {
+        _retry?.Cancel();
+        var cts = _retry = new CancellationTokenSource();
+        var wait = Math.Min(RetryDelay.TotalSeconds * Math.Pow(2, Math.Min(_retries++, 10)), 300);
+        _ = WaitAsync();
+
+        async Task WaitAsync()
+        {
+            try { await Task.Delay(TimeSpan.FromSeconds(wait), cts.Token); }
+            catch (OperationCanceledException) { return; }
+            await TryAgainAsync();
+        }
+    }
+
+    /// <summary>Goes on with whatever a missing connection stopped: starting, reading the account, or saving.</summary>
+    private async Task TryAgainAsync()
+    {
+        try
+        {
+            if (_starting is { IsCompleted: true } && !Available)
+                await EnsureStartedAsync();
+            else if (User is { } user && State == SyncState.Offline)
+            {
+                if (_connected)
+                    await UploadNowAsync();
+                else
+                    await ConnectAsync(user);
+            }
+        }
+        catch (Exception) { RetryLater(); }
     }
 
     private void SetState(SyncState state)

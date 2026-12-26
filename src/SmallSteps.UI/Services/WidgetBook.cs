@@ -54,6 +54,7 @@ public sealed class WidgetBook
                 Count = h.IsQuit ? 0 : store.CountOn(h.Id, today),
                 Days = h.Days.OrderBy(d => d).ToList(),
                 CreatedOn = Text(h.CreatedOn),
+                Rests = h.Rests?.Where(d => d >= today.AddDays(-1)).Order().Select(Text).ToList() is { Count: > 0 } rests ? rests : null,
                 QuitSince = h.QuitSince is { } since ? Text(since) : null,
                 QuitFrom = h.QuitStart is { } from ? Text(from) : null,
                 Slips = h.Slips is { Count: > 0 } slips ? slips.Order().Select(Text).ToList() : null,
@@ -115,7 +116,7 @@ public sealed class WidgetBook
     /// <summary>The day the counts were saved for, when it's now in the past (the app hasn't opened since).</summary>
     private (double Credit, int Scheduled) SavedDay(DateOnly day)
     {
-        var due = Habits.Where(h => h.QuitSince is null && h.Days.Contains(day.DayOfWeek) && Parse(h.CreatedOn) <= day).ToList();
+        var due = Habits.Where(h => h.QuitSince is null && IsDue(h, day)).ToList();
         return (due.Sum(h => Math.Min(1.0, (double)h.Count / Math.Max(1, h.Target))), due.Count);
     }
 
@@ -126,7 +127,7 @@ public sealed class WidgetBook
         var rows = new List<WidgetRow>();
         foreach (var h in Habits.Where(h => h.QuitSince is null))
         {
-            if (!h.Days.Contains(today.DayOfWeek) || Parse(h.CreatedOn) > today)
+            if (!IsDue(h, today))
                 continue;
             var count = sameDay ? h.Count : 0;
             var hint = h.Target > 1 ? $"{count} of {h.Target} {h.Unit ?? "times"}" : h.Note;
@@ -164,12 +165,17 @@ public sealed class WidgetBook
     {
         if (Day != Text(today))
         {
+            if (Parse(Day) is var before && before != DateOnly.MinValue && before < today && SavedDay(before) is { Scheduled: > 0 } saved)
+            {
+                Past.RemoveAll(p => p.Day == Day);
+                Past.Add(new WidgetDay { Day = Day, Credit = saved.Credit, Scheduled = saved.Scheduled }); // keeps its bar
+            }
             Day = Text(today);
             foreach (var h in Habits)
                 h.Count = 0;
         }
         if (Habits.FirstOrDefault(h => h.Id == habitId) is not { QuitSince: null } habit
-            || !habit.Days.Contains(today.DayOfWeek) || habit.Count >= Math.Max(1, habit.Target))
+            || !IsDue(habit, today) || habit.Count >= Math.Max(1, habit.Target))
             return false;
         habit.Count++;
         return true;
@@ -178,6 +184,9 @@ public sealed class WidgetBook
     /// <summary>This habit has all it needs today (so its reminders can stop).</summary>
     public bool IsDone(string habitId) =>
         Habits.FirstOrDefault(h => h.Id == habitId) is { } h && h.Count >= Math.Max(1, h.Target);
+
+    private static bool IsDue(WidgetHabit h, DateOnly day) =>
+        h.Days.Contains(day.DayOfWeek) && Parse(h.CreatedOn) <= day && h.Rests?.Contains(Text(day)) != true;
 
     private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -196,6 +205,9 @@ public sealed class WidgetHabit
     public int Count { get; set; }
     public List<DayOfWeek> Days { get; set; } = [];
     public string CreatedOn { get; set; } = "";
+
+    /// <summary>Rest days taken lately: not due then, as in the app.</summary>
+    public List<string>? Rests { get; set; }
     public string? QuitSince { get; set; }
 
     /// <summary>A habit to quit: the first day without it, kept through slips.</summary>

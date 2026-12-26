@@ -167,13 +167,13 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     public int CountOn(string habitId, DateOnly day) => _counts.GetValueOrDefault((habitId, day));
 
     public bool IsDone(string habitId, DateOnly day) =>
-        _counts.TryGetValue((habitId, day), out var n) && n >= (Get(habitId)?.Target ?? 1);
+        _counts.TryGetValue((habitId, day), out var n) && n >= (Get(habitId)?.TargetOn(day) ?? 1);
 
     public CheckIns CheckIns => IsDone;
 
     /// <summary>0–1: how far a habit got on a day (6 of 8 glasses = 0.75).</summary>
     public double ProgressOn(string habitId, DateOnly day) =>
-        Math.Clamp((double)CountOn(habitId, day) / (Get(habitId)?.Target ?? 1), 0, 1);
+        Math.Clamp((double)CountOn(habitId, day) / (Get(habitId)?.TargetOn(day) ?? 1), 0, 1);
 
     public Progress Progress => ProgressOn;
 
@@ -275,7 +275,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out var day))
                 continue;
             foreach (var id in ids)
-                _counts[(id, day)] = Get(id)?.Target ?? 1;
+                _counts[(id, day)] = Get(id)?.TargetOn(day) ?? 1;
         }
     }
 
@@ -298,10 +298,13 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
                 g => g.OrderBy(x => x.Key.HabitId).ToDictionary(x => x.Key.HabitId, x => x.Value)),
     };
 
-    /// <summary>A user change: stamps the time, tells the UI (and cloud sync), and saves on the device.</summary>
+    /// <summary>
+    /// A user change: stamps the time, tells the UI (and cloud sync), and saves on the device. Always later than the
+    /// change before it, also when that came from a device whose clock is ahead.
+    /// </summary>
     private async Task SaveAsync()
     {
-        UpdatedAt = time.GetUtcNow().ToUnixTimeMilliseconds();
+        UpdatedAt = Math.Max(time.GetUtcNow().ToUnixTimeMilliseconds(), UpdatedAt + 1);
         Changed?.Invoke();
         await PersistAsync();
     }
@@ -358,6 +361,34 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         await browser.SetThemeAsync(Theme);
     }
 
+    private const string SyncedKey = "smallsteps.synced";
+    private StoredData? _synced;
+    private bool _syncedRead;
+
+    /// <summary>The account's data as this device and the account last had it in common, or null when not known.</summary>
+    public async Task<StoredData?> SyncedAsync()
+    {
+        if (_syncedRead)
+            return _synced;
+        _syncedRead = true;
+        try { _synced = Parse(await browser.LoadAsync(SyncedKey)); }
+        catch (Exception) { /* storage unavailable: not known */ }
+        return _synced;
+    }
+
+    public async Task SetSyncedAsync(string? json)
+    {
+        _syncedRead = true;
+        _synced = Parse(json);
+        try { await browser.SaveAsync(SyncedKey, _synced is null ? "" : json!); }
+        catch (Exception)
+        {
+            // no room for it: an old copy would be wrong, so none
+            try { await browser.SaveAsync(SyncedKey, ""); }
+            catch (Exception) { /* storage unavailable */ }
+        }
+    }
+
     /// <summary>Records which Google account this device copy belongs to.</summary>
     public Task LinkAsync(string? uid)
     {
@@ -377,6 +408,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Wiped?.Invoke();
         Changed?.Invoke();
         await PersistAsync();
+        await SetSyncedAsync(null);
     }
 
     /// <summary>Restores a backup file. False when the file isn't an Ensō backup.</summary>
@@ -385,9 +417,10 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         var data = Parse(json);
         if (data is null)
             return false;
-        var linked = LinkedUid;
+        var (linked, before) = (LinkedUid, UpdatedAt);
         Apply(data);
         LinkedUid = linked;
+        UpdatedAt = Math.Max(UpdatedAt, before);
         Onboarded = true;
         await browser.SetThemeAsync(Theme);
         await SaveAsync(); // new timestamp, so it syncs to the account
@@ -412,13 +445,14 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
         var badgeBefore = BadgeOf(habitId);
         var n = CountOn(habitId, day);
-        var result = n >= habit.Target ? TapResult.Reset : n + 1 >= habit.Target ? TapResult.Completed : TapResult.Step;
-        var after = result == TapResult.Reset ? habit.Target - 1 : n + 1;
+        var target = habit.TargetOn(day);
+        var result = n >= target ? TapResult.Reset : n + 1 >= target ? TapResult.Completed : TapResult.Step;
+        var after = result == TapResult.Reset ? target - 1 : n + 1;
         Remember(habit, day, result switch
         {
             TapResult.Reset when after == 0 => $"{habit.Name} cleared",
             TapResult.Completed => $"{habit.Name} done",
-            _ => $"{habit.Name}: {after} of {habit.Target}",
+            _ => $"{habit.Name}: {after} of {target}",
         });
 
         if (habit.IsRestOn(day))   // tapping a rested habit means it got done after all
@@ -433,7 +467,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         await PlayAsync(SoundFor(habit, result));
         await SaveAsync();
         if (result == TapResult.Reset && after > 0)
-            Note("rotate-ccw", $"{habit.Name} · back to {after} of {habit.Target}", habitId, tick: false, lead: habit.Name);
+            Note("rotate-ccw", $"{habit.Name} · back to {after} of {target}", habitId, tick: false, lead: habit.Name);
         else
             Announce(habitId, day);
         return result;
@@ -501,10 +535,11 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             return;
         var badgeBefore = BadgeOf(habitId);
         var habit = _habits[i];
-        Remember(habit, day, count >= habit.Target ? $"{habit.Name} done" : count <= 0 ? $"{habit.Name} cleared" : $"{habit.Name}: {count} of {habit.Target}");
+        var target = habit.TargetOn(day);
+        Remember(habit, day, count >= target ? $"{habit.Name} done" : count <= 0 ? $"{habit.Name} cleared" : $"{habit.Name}: {count} of {target}");
         if (habit.IsRestOn(day))
             _habits[i] = WithoutRest(habit, day);
-        count = Math.Clamp(count, 0, habit.Target);
+        count = Math.Clamp(count, 0, target);
         if (count == 0)
             _counts.Remove((habitId, day));
         else
@@ -561,8 +596,8 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
             (text, tick) = ($"{habit.Name} · rest day cancelled", false);
         else if (CountOn(habitId, day) is var n && n <= 0)
             (text, tick, icon) = ($"{habit.Name} · not done yet", false, "rotate-ccw");
-        else if (n < habit.Target)
-            (text, tick) = ($"{habit.Name} · {n} of {habit.Target}, keep going", false);
+        else if (n < habit.TargetOn(day))
+            (text, tick) = ($"{habit.Name} · {n} of {habit.TargetOn(day)}, keep going", false);
         else if (day == Today && ScheduledOn(day).Where(h => !h.IsRestOn(day)).ToList() is { Count: > 1 } due && due.All(h => IsDone(h.Id, day)))
             (text, icon) = ($"All {due.Count} done. Day complete.", "sparkles");
         else if (day == Today && CurrentStreak(habit) is var streak && streak >= 2)
@@ -673,7 +708,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         if (IsDone(habitId, day))
             _counts.Remove((habitId, day));
         else
-            _counts[(habitId, day)] = habit.Target;
+            _counts[(habitId, day)] = habit.TargetOn(day);
         return SaveAsync();
     }
 
@@ -778,10 +813,9 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         var i = _habits.FindIndex(h => h.Id == id);
         if (i < 0)
             return Task.CompletedTask;
-        _habits[i] = _habits[i] with
+        _habits[i] = _habits[i].Edited(days, ClampTarget(target), target > 1 ? Clean(unit) : null, Today) with
         {
-            Name = name.Trim(), Icon = icon, Note = Clean(note), Days = days,
-            Target = ClampTarget(target), Unit = target > 1 ? Clean(unit) : null, Reminder = reminder,
+            Name = name.Trim(), Icon = icon, Note = Clean(note), Reminder = reminder,
             RemindBefore = CleanBefore(remindBefore), Alarm = alarm, Repeat = ReminderRepeat.Clean(repeat, reminder),
         };
         return SaveAsync();
@@ -931,18 +965,28 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     // ---------- export ----------
 
-    /// <summary>One row per habit per scheduled day: date, habit, count, goal, done.</summary>
+    /// <summary>
+    /// One row per habit per scheduled day: date, habit, count, goal, done. A habit to quit: its days free (done), and
+    /// the days it slipped (not done). Rest days are left out, as in every percentage.
+    /// </summary>
     public string ExportCsv()
     {
         var sb = new StringBuilder("date,habit,count,goal,done\n");
-        foreach (var habit in _habits.OrderBy(h => h.Order))
+        void Row(DateOnly day, string name, int count, int goal, bool done) =>
+            sb.Append(CultureInfo.InvariantCulture, $"{day:yyyy-MM-dd},{Csv(name)},{count},{goal},{(done ? 1 : 0)}\n");
+        foreach (var habit in _habits.OrderBy(h => h.Order).Select(h => h with { Archived = false }))
+        {
+            if (habit.QuitStart is { } start)
+            {
+                for (var day = start; day <= Today; day = day.AddDays(1))
+                    if (habit.WasFreeOn(day, Today) || habit.Slips?.Contains(day) == true)
+                        Row(day, habit.Name, habit.WasFreeOn(day, Today) ? 1 : 0, 1, habit.WasFreeOn(day, Today));
+                continue;
+            }
             for (var day = habit.CreatedOn; day <= Today; day = day.AddDays(1))
-                if (habit.Days.Contains(day.DayOfWeek))
-                    sb.Append(day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append(',')
-                      .Append(Csv(habit.Name)).Append(',')
-                      .Append(CountOn(habit.Id, day).ToString(CultureInfo.InvariantCulture)).Append(',')
-                      .Append(habit.Target.ToString(CultureInfo.InvariantCulture)).Append(',')
-                      .Append(IsDone(habit.Id, day) ? "1" : "0").Append('\n');
+                if (habit.IsScheduledOn(day))
+                    Row(day, habit.Name, CountOn(habit.Id, day), habit.TargetOn(day), IsDone(habit.Id, day));
+        }
         return sb.ToString();
     }
 

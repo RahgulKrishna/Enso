@@ -303,19 +303,20 @@
             var edCount = Store.CountOn(habit.Id, ed);
             var edDone = Store.IsDone(habit.Id, ed);
             var edRest = habit.IsRestOn(ed);
+            var edGoal = habit.TargetOn(ed);
             <div class="day-edit" role="group" aria-label="@($"Change {ed.ToString("dddd d MMMM", Culture)}")">
                 <div class="de-head">
                     <span class="de-date">@(ed == Store.Today ? "Today" : ed.ToString("ddd d MMM", Culture))</span>
-                    <span class="de-state">@(edRest ? "Rest day" : edDone ? "Done" : habit.IsCounted && edCount > 0 ? $"{edCount} of {habit.Target}" : "Not done")</span>
+                    <span class="de-state">@(edRest ? "Rest day" : edDone ? "Done" : edGoal > 1 && edCount > 0 ? $"{edCount} of {edGoal}" : "Not done")</span>
                     <button type="button" class="de-close" aria-label="Close" @onclick="() => editing = null"><Icon Name="x" Size="18" Stroke="2" /></button>
                 </div>
                 <div class="de-actions">
-                    @if (habit.IsCounted)
+                    @if (edGoal > 1)
                     {
                         <div class="stepper">
                             <button type="button" aria-label="One less" disabled="@(edCount <= 0)" @onclick="() => Store.SetCountAsync(habit.Id, ed, edCount - 1)"><Icon Name="minus" Size="18" Stroke="2.25" /></button>
                             <output>@edCount</output>
-                            <button type="button" aria-label="One more" disabled="@(edCount >= habit.Target)" @onclick="() => Store.SetCountAsync(habit.Id, ed, edCount + 1)"><Icon Name="plus" Size="18" Stroke="2.25" /></button>
+                            <button type="button" aria-label="One more" disabled="@(edCount >= edGoal)" @onclick="() => Store.SetCountAsync(habit.Id, ed, edCount + 1)"><Icon Name="plus" Size="18" Stroke="2.25" /></button>
                         </div>
                     }
                     else
@@ -631,7 +632,7 @@
     private DateOnly? editing;
 
     /// <summary>Past and today's due days can be changed; days before the habit, off days and the future can't.</summary>
-    private bool CanEdit(DateOnly day) => !habit!.Archived && day <= Store.Today && day >= habit.CreatedOn && habit.Days.Contains(day.DayOfWeek);
+    private bool CanEdit(DateOnly day) => !habit!.Archived && day <= Store.Today && day >= habit.CreatedOn && habit.DaysOn(day).Contains(day.DayOfWeek);
 
     private StreakStage stage => Milestones.Stage(current);
 
@@ -641,7 +642,7 @@
     {
         var h = habit!;
         if (day > Store.Today) return "future";
-        if (day < h.CreatedOn || !h.Days.Contains(day.DayOfWeek)) return "skip";
+        if (day < h.CreatedOn || !h.DaysOn(day).Contains(day.DayOfWeek)) return "skip";
         if (h.IsRestOn(day)) return "rest";
         if (Store.IsDone(h.Id, day)) return "on";
         if (Store.CountOn(h.Id, day) > 0) return "part";
@@ -656,8 +657,8 @@
     private string DotTitle(DateOnly day)
     {
         var text = day.ToString("ddd d MMM", Culture);
-        return habit!.IsCounted && day <= Store.Today && habit.IsScheduledOn(day)
-            ? $"{text}: {Store.CountOn(habit.Id, day)} of {habit.Target}"
+        return habit!.TargetOn(day) > 1 && day <= Store.Today && habit.IsScheduledOn(day)
+            ? $"{text}: {Store.CountOn(habit.Id, day)} of {habit.TargetOn(day)}"
             : text;
     }
 

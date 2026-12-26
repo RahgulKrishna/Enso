@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using SmallSteps.Core;
 
@@ -104,6 +106,10 @@ public sealed class StoredHabit
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Rests { get; set; }
 
+    /// <summary>The days and goal it had before each edit, oldest first, or null when never edited.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<StoredRule>? Before { get; set; }
+
     public Habit ToHabit() => new(Id, Name, Icon, Note, Days.ToHashSet(),
         DateOnly.ParseExact(CreatedOn, "yyyy-MM-dd"), Archived, Order,
         Math.Clamp(Target, 1, Habit.MaxTarget), Unit,
@@ -116,7 +122,9 @@ public sealed class StoredHabit
         Math.Max(0, BestRun), Math.Max(1, Starts),
         Slips is { Count: > 0 } ? Slips.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null,
         double.IsFinite(CostPerDay) && CostPerDay > 0 ? CostPerDay : 0,
-        DateOnly.TryParseExact(QuitFrom, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from) ? from : null);
+        DateOnly.TryParseExact(QuitFrom, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from) ? from : null,
+        Before is { Count: > 0 } ? Before.Select(r => new HabitRule(DateOnly.ParseExact(r.Until, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            r.Days.ToHashSet(), Math.Clamp(r.Target, 1, Habit.MaxTarget), r.Unit)).OrderBy(r => r.Until).ToList() : null);
 
     public static StoredHabit From(Habit h) => new()
     {
@@ -142,16 +150,134 @@ public sealed class StoredHabit
         Slips = h.Slips is { Count: > 0 } ? h.Slips.Order().Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList() : null,
         CostPerDay = h.CostPerDay,
         QuitFrom = h.QuitStart?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        Before = h.Before is { Count: > 0 } ? h.Before.Select(r => new StoredRule
+        {
+            Until = r.Until.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Days = r.Days.OrderBy(d => d).ToList(),
+            Target = r.Target,
+            Unit = r.Unit,
+        }).ToList() : null,
     };
+}
+
+/// <summary>What a habit asked for until a day it was edited.</summary>
+public sealed class StoredRule
+{
+    public string Until { get; set; } = "";
+    public List<DayOfWeek> Days { get; set; } = [];
+    public int Target { get; set; } = 1;
+    public string? Unit { get; set; }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(StoredData))]
 internal sealed partial class StoredDataJson : JsonSerializerContext;
 
-/// <summary>Combines two copies of the data so nothing is lost (used the first time a device signs in).</summary>
+/// <summary>Combines two copies of the data so nothing is lost.</summary>
 public static class StoredDataMerge
 {
+    // changed together, so they're kept together
+    private static readonly string[][] Groups = [["days", "target", "unit", "before"], ["quitSince", "bestRun", "starts", "slips", "quitFrom"]];
+
+    /// <summary>
+    /// Two devices changed the account's data since both had <paramref name="was"/>: every change is kept. Where both
+    /// changed the same thing, the newer copy decides; a day counted on both keeps the higher count. A habit deleted on
+    /// one side goes, unless the other side edited it.
+    /// </summary>
+    public static StoredData Merge(StoredData was, StoredData local, StoredData remote)
+    {
+        var localNewer = local.UpdatedAt >= remote.UpdatedAt;
+        var merged = Three(Settings(was), Settings(local), Settings(remote), localNewer).Deserialize(StoredDataJson.Default.StoredData)!;
+        merged.Version = StoredData.CurrentVersion;
+        merged.LinkedUid = local.LinkedUid;
+        merged.UpdatedAt = Math.Max(local.UpdatedAt, remote.UpdatedAt) + 1;
+
+        var (a, l, r) = (ById(was), ById(local), ById(remote));
+        var only = new Dictionary<string, StoredData>(); // a habit kept from one side: its history comes from there too
+        foreach (var id in remote.Habits.Concat(local.Habits).Select(h => h.Id).Distinct())
+        {
+            var (before, here, there) = (a.GetValueOrDefault(id), l.GetValueOrDefault(id), r.GetValueOrDefault(id));
+            JsonObject? kept;
+            if (here is not null && there is not null)
+                kept = Three(before ?? [], here, there, localNewer);
+            else
+            {
+                kept = here ?? there;
+                if (before is not null && JsonNode.DeepEquals(before, kept))
+                    continue; // deleted on the other side
+                only[id] = here is not null ? local : remote;
+            }
+            merged.Habits.Add(kept!.Deserialize(StoredDataJson.Default.StoredHabit)!);
+        }
+
+        foreach (var date in remote.Counts.Keys.Concat(local.Counts.Keys).Distinct().Order(StringComparer.Ordinal))
+        {
+            var day = new Dictionary<string, int>();
+            foreach (var h in merged.Habits)
+            {
+                var n = only.TryGetValue(h.Id, out var side) ? Count(side, date, h.Id)
+                    : Pick(Count(was, date, h.Id), Count(local, date, h.Id), Count(remote, date, h.Id), localNewer);
+                if (n > 0)
+                    day[h.Id] = n;
+            }
+            if (day.Count > 0)
+                merged.Counts[date] = day;
+        }
+        return merged;
+    }
+
+    private static int Count(StoredData data, string date, string id) =>
+        data.Counts.TryGetValue(date, out var day) ? day.GetValueOrDefault(id) : 0;
+
+    private static int Pick(int was, int local, int remote, bool localNewer) =>
+        local == was ? remote : remote == was ? local
+        : local > was && remote > was ? Math.Max(local, remote)
+        : localNewer ? local : remote;
+
+    private static JsonObject Settings(StoredData data)
+    {
+        var node = JsonSerializer.SerializeToNode(data, StoredDataJson.Default.StoredData)!.AsObject();
+        foreach (var key in new[] { "habits", "counts", "done", "updatedAt", "linkedUid", "version" })
+            node.Remove(key);
+        return node;
+    }
+
+    private static Dictionary<string, JsonObject> ById(StoredData data)
+    {
+        var all = new Dictionary<string, JsonObject>();
+        foreach (var h in data.Habits)
+            all[h.Id] = JsonSerializer.SerializeToNode(h, StoredDataJson.Default.StoredHabit)!.AsObject();
+        return all;
+    }
+
+    /// <summary>Field by field: the side that changed it wins, the newer one when both did.</summary>
+    private static JsonObject Three(JsonObject was, JsonObject local, JsonObject remote, bool localNewer)
+    {
+        var merged = new JsonObject();
+        foreach (var key in remote.Select(p => p.Key).Concat(local.Select(p => p.Key)).Distinct())
+        {
+            var keys = Groups.FirstOrDefault(g => g.Contains(key)) ?? [key];
+            bool Same(JsonObject x, JsonObject y) => keys.All(k => JsonNode.DeepEquals(x[k], y[k]));
+            JsonNode? value;
+            if (key == "rests" && !Same(local, was) && !Same(remote, was))
+                value = Days(was[key], local[key], remote[key]);
+            else
+                value = (Same(local, was) ? remote : Same(remote, was) ? local : localNewer ? local : remote)[key]?.DeepClone();
+            if (value is not null)
+                merged[key] = value;
+        }
+        return merged;
+    }
+
+    /// <summary>Rest days: the ones added on either side, without the ones taken away on either.</summary>
+    private static JsonArray? Days(JsonNode? was, JsonNode? local, JsonNode? remote)
+    {
+        static HashSet<string> Set(JsonNode? n) => n is JsonArray days ? days.Select(d => d!.GetValue<string>()).ToHashSet() : [];
+        var (a, l, r) = (Set(was), Set(local), Set(remote));
+        var kept = l.Union(r).Where(d => !a.Contains(d) || l.Contains(d) && r.Contains(d)).Order(StringComparer.Ordinal).ToList();
+        return kept.Count == 0 ? null : new JsonArray(kept.Select(d => (JsonNode?)JsonValue.Create(d)).ToArray());
+    }
+
     /// <summary>
     /// Settings come from <paramref name="remote"/>. Habits are the union by id (remote wins for a habit both have).
     /// For each habit and day the higher tap count is kept.

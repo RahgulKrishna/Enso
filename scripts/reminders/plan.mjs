@@ -50,6 +50,19 @@ export function reminderTimes(first, repeatHours, until) {
  * @returns      [{ habit, count, target, key }]   key: what to save in sent once it's sent
  */
 export function dueReminders(data, local, sent = {}) {
+    const due = dueOn(data, local, sent);
+    if (local.minutes > LATE_LIMIT) return due;
+    // just after midnight: a reminder from late last evening may still be waiting for this run
+    const yesterday = {
+        date: new Date(Date.parse(local.date) - 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        weekday: (local.weekday + 6) % 7,
+        minutes: local.minutes + 24 * 60,
+    };
+    const known = habit => due.some(d => d.habit.id === habit.id) || String(sent[habit.id] ?? '').startsWith(local.date);
+    return [...due, ...dueOn(data, yesterday, sent).filter(d => !known(d.habit))];
+}
+
+function dueOn(data, local, sent) {
     const due = [];
     for (const habit of data?.habits ?? []) {
         const at = minutesOf(habit.reminder);
