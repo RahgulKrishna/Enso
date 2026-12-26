@@ -36,11 +36,12 @@ public sealed record AlarmOption(string Key, string Name);
 /// <summary>The alarm screen's styles. The first is the default.</summary>
 public static class AlarmStyles
 {
-    public const string Poster = "poster", Enso = "enso", Full = "full";
+    public const string Poster = "poster", Sentence = "sentence", Enso = "enso", Full = "full";
 
     public static readonly IReadOnlyList<AlarmOption> All =
     [
         new(Poster, "Poster"),
+        new(Sentence, "Sentence"),
         new(Enso, "Ensō"),
         new(Full, "Full colour"),
     ];

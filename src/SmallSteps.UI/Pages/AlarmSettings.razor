@@ -13,7 +13,7 @@
     <div class="shown"><AlarmPreview Style="@Store.AlarmStyle" Answer="@Store.AlarmAnswer" Colour="@Store.AlarmColour" Width="200" Height="396" /></div>
 
     <p class="gt">Style</p>
-    <div class="pick" role="radiogroup" aria-label="Style">
+    <div class="pick four" role="radiogroup" aria-label="Style">
         @foreach (var s in AlarmStyles.All)
         {
             var on = s.Key == Store.AlarmStyle;

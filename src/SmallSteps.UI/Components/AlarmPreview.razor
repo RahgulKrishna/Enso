@@ -5,7 +5,7 @@
     var full = Style == AlarmStyles.Full;
 }
 <div class="ap ap-@Style" aria-hidden="true"
-     style="width:@(Width)px;height:@(Height)px;font-size:@Num(Width / 36.0)px;--pg:@(full ? c.Page : "#000");--tx:@(full ? c.OnPage : "#f5f5f7");--mu:@(full ? c.OnPage : "#a1a1a6");--ink:@(full ? c.OnPage : c.Ink);--main:@(full ? c.OnPage : c.Base);--on:@(full ? c.Page : c.OnBase);--dig:@Num(Digit)em;--tall:@Num(Tall);--digh:@Num(Digit * 1.64 * Tall)em">
+     style="width:@(Width)px;height:@(Height)px;font-size:@Num(Width / 36.0)px;--pg:@(full ? c.Page : "#000");--tx:@(full ? c.OnPage : "#f5f5f7");--mu:@(full ? c.OnPage : "#a1a1a6");--ink:@(full ? c.OnPage : c.Ink);--main:@(full ? c.OnPage : c.Base);--on:@(full ? c.Page : c.OnBase)">
     @if (Style == AlarmStyles.Enso)
     {
         <div class="ap-ring"><Logo Size="100" /><span class="ap-time">@Hour:@Minute<small>@Half</small></span></div>
@@ -14,15 +14,32 @@
     {
         <span class="ap-top">@Hour:@Minute @Half</span>
     }
+    @if (Style is AlarmStyles.Poster or AlarmStyles.Sentence)
+    {
+        @if (Style == AlarmStyles.Poster)
+        {
+            <span class="ap-top">@Day · @Half</span>
+            <span class="ap-clock">@Large(TimeWords)</span>
+        }
+        <span class="ap-space"></span>
+        @if (Style == AlarmStyles.Poster)
+        {
+            <span class="ap-lead">@AlarmText.Lead(Name)</span>
+            <b class="ap-name">@Large(NameWords)</b>
+        }
+        else
+        {
+            <b class="ap-words">@Large(SentenceWords)</b>
+        }
+        <span class="ap-detail">@Detail</span>
+    }
     else
     {
-        <span class="ap-top">@Day · @Half</span>
-        <span class="ap-digits"><span class="ap-hm"><span>@Hour</span><span>@Minute</span></span></span>
+        <span class="ap-lead">@AlarmText.Lead(Name)</span>
+        <b class="ap-name">@Name</b>
+        <span class="ap-detail">@Detail</span>
+        <span class="ap-space"></span>
     }
-    <span class="ap-lead">@AlarmText.Lead(Name)</span>
-    <b class="ap-name">@Name</b>
-    <span class="ap-detail">@Detail</span>
-    <span class="ap-space"></span>
     @if (Answer == AlarmReplies.Buttons)
     {
         <div class="ap-round">
@@ -55,11 +72,34 @@
     [Parameter] public int Width { get; set; } = 230;
     [Parameter] public int Height { get; set; } = 470;
 
-    // Poster: the digits are as wide as the screen and stretch a little to fill the height that's left, as on the phone
-    private const double WidestDigit = 25.5;
-    private double Room => Height / (Width / 36.0) - (Answer == AlarmReplies.Buttons ? 40 : 36.5);
-    private double Digit => Math.Min(WidestDigit, Room / (1.64 * .76));
-    private double Tall => Math.Clamp(Room / (1.64 * Digit), .76, 1.25);
+    // Poster and Sentence: the words fill the room the rest leaves, fitted as on the phone (in em, a 36th of the width)
+    private const double Wide = 31.4, Ends = .97, Pitch = .98;
+    private double Tall => Height / (Width / 36.0) - (Answer == AlarmReplies.Buttons ? 35 : 31.5);
+
+    private BigLines TimeWords => Fit(BigWords.Of($"{Hour}:{Minute}", BigTone.Time), Tall, 17);
+    private BigLines NameWords => Fit(BigWords.Of(Name, BigTone.Task), Tall - 5.5 - TimeWords.Size * .75, 17);
+    private BigLines SentenceWords => Fit(BigWords.Sentence(Name, $"{Hour}:{Minute}"), Tall, 10);
+
+    private static BigLines Fit(IReadOnlyList<IReadOnlyList<BigWord>> rows, double tall, double max) =>
+        BigWords.Fit(rows, Wide, tall, max, 2.8, Em, Ends, Pitch);
+
+    private static RenderFragment Large(BigLines f) => @<span class="ap-big" style="font-size:@Num(f.Size)em">@foreach (var line in f.Lines) {<span>@for (var i = 0; i < line.Count; i++) {<span class="@Tone(line[i].Tone)">@(i > 0 ? " " : "")@line[i].Text</span>}</span>}</span>;
+
+    private static string Tone(BigTone tone) => tone switch { BigTone.Time => "t-time", BigTone.Task => "t-task", _ => "t-quiet" };
+
+    /// <summary>A text's width in Inter extra bold at size 1, with the letters set close (-0.05em).</summary>
+    private static double Em(string text) => text.Sum(c => Letters.GetValueOrDefault(c, .7) - .05);
+
+    private static readonly Dictionary<char, double> Letters = new()
+    {
+        ['0'] = .69, ['1'] = .44, ['2'] = .64, ['3'] = .66, ['4'] = .69, ['5'] = .63, ['6'] = .66, ['7'] = .59, ['8'] = .66, ['9'] = .66, [':'] = .35,
+        ['.'] = .35, ['\''] = .35, ['’'] = .33, [' '] = .22, ['a'] = .59, ['b'] = .64, ['c'] = .60, ['d'] = .64, ['e'] = .60, ['f'] = .41, ['g'] = .64,
+        ['h'] = .64, ['i'] = .28, ['j'] = .28, ['k'] = .59, ['l'] = .28, ['m'] = .93, ['n'] = .64, ['o'] = .62, ['p'] = .64, ['q'] = .64, ['r'] = .42,
+        ['s'] = .57, ['t'] = .38, ['u'] = .64, ['v'] = .62, ['w'] = .86, ['x'] = .59, ['y'] = .62, ['z'] = .58, ['A'] = .77, ['B'] = .66, ['C'] = .74,
+        ['D'] = .72, ['E'] = .61, ['F'] = .59, ['G'] = .75, ['H'] = .75, ['I'] = .29, ['J'] = .59, ['K'] = .74, ['L'] = .57, ['M'] = .94, ['N'] = .77,
+        ['O'] = .77, ['P'] = .65, ['Q'] = .78, ['R'] = .66, ['S'] = .66, ['T'] = .68, ['U'] = .73, ['V'] = .77, ['W'] = 1.06, ['X'] = .76, ['Y'] = .75,
+        ['Z'] = .68,
+    };
 
     private static string Num(double n) => Math.Round(n, 2).ToString(CultureInfo.InvariantCulture);
 }

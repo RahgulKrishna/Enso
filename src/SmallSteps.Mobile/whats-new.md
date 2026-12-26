@@ -1,4 +1,3 @@
-- Alarm: the Poster time fills the screen, and each answer gets its own message
-- Opens with one ensō, and your profile photo is there at once
-- Perfect days: a day with nothing planned no longer ends your run
-- Permissions: a ring shows how many are allowed
+- Reminder screen, Poster: your habit is now as large as the time
+- Reminder screen, a new style: Sentence ("It's 9:30. You need to Read.")
+- Long habit names fit without cutting a word

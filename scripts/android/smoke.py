@@ -574,7 +574,7 @@ if found in ("Use without an account", "Continue with Google"):
              f"In front while ringing: {' / '.join(ringing)[:160]}; after: {' / '.join(top)[:160]}")
 
         # the other styles and the round buttons: chosen in You → Alarm screen, then a test alarm for each
-        for style, reply, button in (("Ensō", "Buttons", "I will"), ("Full colour", "Slide", "Not today")):
+        for style, reply, button in (("Sentence", "Slide", "I will"), ("Ensō", "Buttons", "I will"), ("Full colour", "Slide", "Not today")):
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
             found, xml = wait_for("Today", "Something went wrong", seconds=30)
             tap("You$", xml)
@@ -588,7 +588,7 @@ if found in ("Use without an account", "Continue with Google"):
             adb("shell", "input", "keyevent", "3")  # home, so only the alarm itself can show its words
             adb("logcat", "-c")
             rang, xml = wait_for("Remind me in", seconds=120)
-            shot("alarm-" + ("enso" if reply == "Buttons" else "full"))
+            shot("alarm-" + {"Ensō": "enso", "Full colour": "full"}.get(style, "sentence"))
             answered = rang is not None and tap(button + "$", xml)
             time.sleep(3)
             gone = not any("AlarmActivity" in line for line in adb("shell", "dumpsys", "activity", "activities").splitlines()

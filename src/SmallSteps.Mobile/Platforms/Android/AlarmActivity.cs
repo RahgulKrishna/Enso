@@ -24,7 +24,7 @@ namespace SmallSteps.Mobile;
 /// The full-screen alarm, shaped like an incoming call: slide right for "I will", left for "Not today" (or tap two round
 /// buttons), or tap a "Remind me in" time. It is Android's own screen, not the app's web view, so it shows at once (no
 /// logo, no loading), in a task of its own: answering goes back to whatever was open (another app, the lock screen) and
-/// leaves no Ensō card in Recent apps. Its style (Poster, Ensō, Full colour), answer and colour are chosen in You →
+/// leaves no Ensō card in Recent apps. Its style (Poster, Sentence, Ensō, Full colour), answer and colour are chosen in You →
 /// Alarm screen, and are the same in both looks of the app; AlarmPreview.razor draws it in small. The habit's name is the
 /// biggest thing to read. A volume button silences it, as with a call; the screen stays, to be answered.
 /// </summary>
@@ -37,8 +37,7 @@ public sealed class AlarmActivity : Activity
     private Java.Lang.Runnable? _tick;
     private string? _habitId;
     private Habit? _habit;
-    private TextView? _top;
-    private ClockView? _clockView;
+    private Action<string, string>? _showTime; // "9:30" and "PM", wherever this style shows them
     private FrameLayout? _root;
     private Palette? _palette;
     private int _streak;
@@ -254,46 +253,44 @@ public sealed class AlarmActivity : Activity
         var p = new Palette(AlarmColours.Of(look.Colour), style == AlarmStyles.Full);
         var metrics = Resources!.DisplayMetrics!;
         var tall = metrics.HeightPixels / metrics.Density; // a short screen gets a smaller clock, so the answers always fit
-        var side = style == AlarmStyles.Poster ? GravityFlags.Start : GravityFlags.CenterHorizontal;
+        var large = style is AlarmStyles.Poster or AlarmStyles.Sentence; // the words take all the room there is
+        var side = large ? GravityFlags.Start : GravityFlags.CenterHorizontal;
 
         var page = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical };
         page.SetGravity(side);
         page.SetPadding(Dp(22), Dp(style == AlarmStyles.Full ? 48 : 32), Dp(22), Dp(24));
 
-        _top = null;
-        _clockView = null;
-        float nameSize;
-        if (style == AlarmStyles.Enso)
+        var name = habit.Name.Trim();
+        var detail = AlarmText.Detail(habit.Note, streak);
+        if (large)
         {
-            var size = Math.Clamp(tall - 430, 150, 252);
-            _clockView = new EnsoClock(this, p);
-            page.AddView(_clockView, new LinearLayout.LayoutParams(Dp(size), Dp(size)) { BottomMargin = Dp(16) });
-            nameSize = 52;
-        }
-        else if (style == AlarmStyles.Full)
-        {
-            _top = Text(this, "", 22, p.Text, 600);
-            page.AddView(_top, Wrap(side));
-            nameSize = 76;
+            LargeWords(page, style, name, p);
+            if (detail.Length > 0)
+                page.AddView(Text(this, detail, 15, p.Muted), Wrap(side, top: 10));
+            page.AddView(new View(this), new LinearLayout.LayoutParams(1, Dp(24)));
         }
         else
         {
-            _top = Text(this, "", 17, p.Ink, 700);
-            page.AddView(_top, Wrap(side));
-            _clockView = new PosterClock(this, p); // takes all the room the rest leaves
-            page.AddView(_clockView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f) { TopMargin = Dp(14) });
-            nameSize = 46;
+            if (style == AlarmStyles.Enso)
+            {
+                var size = Math.Clamp(tall - 430, 150, 252);
+                var clock = new EnsoClock(this, p);
+                page.AddView(clock, new LinearLayout.LayoutParams(Dp(size), Dp(size)) { BottomMargin = Dp(16) });
+                _showTime = clock.Set;
+            }
+            else
+            {
+                var top = Text(this, "", 22, p.Text, 600);
+                page.AddView(top, Wrap(side));
+                _showTime = (time, half) => top.Text = $"{time} {half}";
+            }
+            page.AddView(Text(this, AlarmText.Lead(name), 15, p.Ink, 600), Wrap(side, top: style == AlarmStyles.Enso ? 0 : 22));
+            page.AddView(NameView(name, style == AlarmStyles.Enso ? 52 : 76, p, side), Wrap(side, top: 5));
+            if (detail.Length > 0)
+                page.AddView(Text(this, detail, 15, p.Muted), Wrap(side, top: 6));
+            page.AddView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f)); // the space between
         }
         ShowTime();
-
-        page.AddView(Text(this, AlarmText.Lead(habit.Name), 15, p.Ink, 600), Wrap(side, top: style == AlarmStyles.Enso ? 0 : 22));
-        page.AddView(NameView(habit.Name.Trim(), nameSize, p, side), Wrap(side, top: 5));
-        if (AlarmText.Detail(habit.Note, streak) is { Length: > 0 } detail)
-            page.AddView(Text(this, detail, 15, p.Muted), Wrap(side, top: 6));
-
-        page.AddView(new View(this), style == AlarmStyles.Poster
-            ? new LinearLayout.LayoutParams(1, Dp(24))
-            : new LinearLayout.LayoutParams(1, 0, 1f)); // the space between
 
         if (AlarmReplies.Of(look.Answer).Key == AlarmReplies.Buttons)
             page.AddView(RoundButtons(p), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
@@ -313,6 +310,39 @@ public sealed class AlarmActivity : Activity
         _palette = p;
         Bars(p.Page, p.LightIcons);
         return root;
+    }
+
+    /// <summary>
+    /// Poster: the time over the habit's name, both as wide as the screen. Sentence: "It’s 9:30. You need to Read.", one
+    /// block of words. A long name gets smaller and takes more lines; it stands on the answers, with the free room above.
+    /// </summary>
+    private void LargeWords(LinearLayout page, string style, string name, Palette p)
+    {
+        if (style == AlarmStyles.Sentence)
+        {
+            var sentence = new WordsView(this, p, 100);
+            page.AddView(sentence, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
+            _showTime = (time, half) => sentence.Set(BigWords.Sentence(name, time), $"It's {time} {half}. {AlarmText.Title(name)}");
+            return;
+        }
+
+        var top = Text(this, "", 17, p.Ink, 700);
+        page.AddView(top, Wrap(GravityFlags.Start));
+        var clock = new WordsView(this, p, 170);
+        page.AddView(clock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(14) });
+        _showTime = (time, half) =>
+        {
+            top.Text = $"{DateTime.Now.DayOfWeek} · {half}";
+            clock.Set(BigWords.Of(time, BigTone.Time), $"{time} {half}");
+        };
+
+        var room = new LinearLayout(this) { Orientation = Android.Widget.Orientation.Vertical };
+        room.SetGravity(GravityFlags.Bottom | GravityFlags.Start);
+        room.AddView(Text(this, AlarmText.Lead(name), 17, p.Ink, 600), Wrap(GravityFlags.Start));
+        var task = new WordsView(this, p, 170);
+        task.Set(BigWords.Of(name, BigTone.Task), name);
+        room.AddView(task, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(12) });
+        page.AddView(room, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f) { TopMargin = Dp(20) });
     }
 
     /// <summary>The reply over the whole screen: a tick for "I will", the words, and what the answer did.</summary>
@@ -337,13 +367,9 @@ public sealed class AlarmActivity : Activity
     /// <summary>The time now, wherever this style shows it.</summary>
     private void ShowTime()
     {
-        var now = DateTime.Now;
-        var time = AlarmText.Clock(TimeOnly.FromDateTime(now)); // "9:30 PM"
+        var time = AlarmText.Clock(TimeOnly.FromDateTime(DateTime.Now)); // "9:30 PM"
         var space = time.LastIndexOf(' ');
-        if (_clockView is { } clock)
-            clock.Set(time[..space], time[(space + 1)..]);
-        if (_top is not null)
-            _top.Text = _clockView is null ? time : $"{now.DayOfWeek} · {time[(space + 1)..]}";
+        _showTime?.Invoke(time[..space], time[(space + 1)..]);
     }
 
     /// <summary>The habit's name, the biggest words on the screen. A long one gets smaller, so that no word is cut.</summary>
@@ -442,6 +468,7 @@ public sealed class AlarmActivity : Activity
         public Color? ChipRim { get; } = full ? Color.ParseColor(colour.OnPage) : null;
         public Color Fill { get; } = Color.ParseColor(colour.Page);
         public Color OnFill { get; } = Color.ParseColor(colour.OnPage);
+        public Color Filler { get; } = Color.ParseColor("#7C7C82"); // "It's", "You need to"
         public Color Quiet { get; } = Color.ParseColor("#A1A1A6");
         public bool FillIsDark { get; } = colour.OnPage == "#FFFFFF";
         public bool LightIcons { get; } = !full || colour.OnPage == "#FFFFFF";
@@ -519,41 +546,93 @@ public sealed class AlarmActivity : Activity
         }
     }
 
-    /// <summary>
-    /// Poster: the hour over the minutes, two digits as wide as the screen, stretched a little to fill the height it has.
-    /// </summary>
-    private sealed class PosterClock : ClockView
+    /// <summary>Words as large as the room allows, standing on its bottom edge: a time, a habit's name or a sentence.</summary>
+    private sealed class WordsView : View
     {
-        private const float DigitHeight = 0.711f; // of the font size, in Roboto
-        private const float Row = 0.82f;
-        private const float Rows = DigitHeight + Row + 0.03f;
-        private const float Flattest = 0.76f, Tallest = 1.25f;
+        private const float Smallest = 28;
+        private readonly Palette _p;
+        private readonly float _largest;
         private readonly Paint _paint;
+        private IReadOnlyList<IReadOnlyList<BigWord>> _rows = [];
+        private (int Width, int Height, BigLines Lines)? _fitted;
+        private float _above, _below, _pitch; // of the font size
 
-        public PosterClock(Context context, Palette p) : base(context)
+        public WordsView(Context context, Palette p, float largest) : base(context)
         {
-            _paint = new Paint(PaintFlags.AntiAlias) { Color = p.Main };
+            _p = p;
+            _largest = Dp(context, largest);
+            _paint = new Paint(PaintFlags.AntiAlias);
             _paint.SetTypeface(Weight(800));
-            _paint.LetterSpacing = -0.06f;
+            _paint.LetterSpacing = -0.04f;
+        }
+
+        public void Set(IReadOnlyList<IReadOnlyList<BigWord>> rows, string spoken)
+        {
+            if (spoken == ContentDescription)
+                return; // the same minute still
+            _rows = rows;
+            ContentDescription = spoken;
+            // the tallest and deepest letters used, so that every script keeps clear of the lines round it
+            var all = string.Join(' ', rows.SelectMany(r => r).Select(w => w.Text));
+            var box = new Android.Graphics.Rect();
+            _paint.TextSize = 100;
+            _paint.GetTextBounds(all, 0, all.Length, box);
+            _above = -box.Top / 100f;
+            _below = Math.Max(0, box.Bottom) / 100f;
+            _pitch = Math.Max(0.98f, _above + _below + 0.03f);
+            _fitted = null;
+            RequestLayout();
+            Invalidate();
+        }
+
+        private BigLines Fitted(int width, int height)
+        {
+            if (_fitted is { } f && f.Width == width && f.Height == height)
+                return f.Lines;
+            _paint.TextSize = 100;
+            var lines = BigWords.Fit(_rows, width, height, _largest, Dp(Context!, Smallest), s => _paint.MeasureText(s) / 100, _above + _below, _pitch);
+            _fitted = (width, height, lines);
+            return lines;
+        }
+
+        private int Tall(BigLines f) => (int)Math.Ceiling(f.Size * (_above + _below + _pitch * Math.Max(0, f.Lines.Count - 1)));
+
+        protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
+        {
+            var width = MeasureSpec.GetSize(widthMeasureSpec);
+            var height = MeasureSpec.GetSize(heightMeasureSpec);
+            var mode = MeasureSpec.GetMode(heightMeasureSpec);
+            if (mode == MeasureSpecMode.Unspecified)
+                height = Resources!.DisplayMetrics!.HeightPixels;
+            if (mode != MeasureSpecMode.Exactly && width > 0)
+                height = Math.Min(height, Tall(Fitted(width, height)));
+            SetMeasuredDimension(width, height);
         }
 
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas);
-            if (Width <= 0 || Height <= 0)
+            if (Width <= 0 || Height <= 0 || _rows.Count == 0)
                 return;
-            _paint.TextSize = 100;
-            var wide = Width / (_paint.MeasureText("00") / 100 - 0.02f); // the size at which two digits fill the width
-            var size = Math.Min(wide, Height / (Rows * Flattest));
-            var stretch = Math.Clamp(Height / (Rows * size), Flattest, Tallest);
+            // measured with more room than it took: the same lines, not a new fit into the smaller box
+            var f = _fitted is { } known && known.Width == Width && Tall(known.Lines) <= Height ? known.Lines : Fitted(Width, Height);
+            var size = (float)f.Size;
             _paint.TextSize = size;
-            canvas.Save();
-            canvas.Scale(1, stretch);
-            var parts = Time.Split(':');
-            var left = -size * 0.04f; // a digit's own side space, so it lines up with the words below
-            for (var i = 0; i < parts.Length; i++)
-                canvas.DrawText(parts[i], left, size * (DigitHeight + 0.015f + i * Row), _paint);
-            canvas.Restore();
+            var space = _paint.MeasureText("a b") - _paint.MeasureText("ab");
+            var y = Height - _below * size - (f.Lines.Count - 1) * _pitch * size;
+            var box = new Android.Graphics.Rect();
+            foreach (var line in f.Lines)
+            {
+                _paint.GetTextBounds(line[0].Text, 0, line[0].Text.Length, box);
+                float x = -box.Left; // past the letter's own side space, so it lines up with the small words
+                foreach (var word in line)
+                {
+                    _paint.Color = word.Tone switch { BigTone.Time => _p.Main, BigTone.Task => _p.Text, _ => _p.Filler };
+                    canvas.DrawText(word.Text, x, y, _paint);
+                    x += _paint.MeasureText(word.Text) + space;
+                }
+                y += _pitch * size;
+            }
         }
     }
 

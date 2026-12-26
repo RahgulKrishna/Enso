@@ -47,7 +47,7 @@ public class TourTests : AppTestContext
         Assert.Equal(["I will", "Not today", "Remind me later"], cut.FindAll(".art-ask .chip").Select(c => c.TextContent));
 
         cut.FindAll(".dot")[4].Click();
-        Assert.Equal(["7", "00"], cut.FindAll(".ap-hm span").Select(c => c.TextContent));
+        Assert.Equal("7:00", cut.Find(".ap-clock").TextContent);
         Assert.Equal(["5 min", "10 min", "15 min"], cut.FindAll(".ap-chips span").Select(c => c.TextContent));
         Assert.Equal("You need to", cut.Find(".ap-lead").TextContent);
         Assert.Equal("Stretch", cut.Find(".ap-name").TextContent); // the habit keeps its capital

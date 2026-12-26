@@ -14,15 +14,11 @@
     box-shadow: 0 0 0 1px #2c2c2e;
 }
 
-.ap-poster { align-items: flex-start; text-align: left; }
+.ap-poster, .ap-sentence { align-items: flex-start; text-align: left; }
 
 .ap span, .ap b { font-size: inherit; }
 .ap .ap-top { font-size: 1.7em; font-weight: 700; color: var(--ink); }
 .ap-full .ap-top { font-size: 2.2em; font-weight: 600; margin-bottom: 1.1em; }
-
-.ap-digits { display: block; flex: none; height: var(--digh); margin: 1.2em 0 1.6em -.9em; color: var(--main); }
-.ap-hm { display: flex; flex-direction: column; transform: scaleY(var(--tall)); transform-origin: 0 0; }
-.ap .ap-hm span { font-size: var(--dig); font-weight: 800; line-height: .82; letter-spacing: -.07em; }
 
 .ap-ring { position: relative; width: 23em; height: 23em; margin-bottom: 1.6em; color: var(--main); display: grid; place-items: center; flex: none; }
 .ap-ring ::deep .logo { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -74,3 +70,13 @@
 .ap-chips { align-self: center; display: flex; gap: 1em; }
 .ap-chips span { font-size: 1.4em; font-weight: 600; padding: .6em 1.05em; border-radius: 1.3em; background: #1c1c1e; white-space: nowrap; }
 .ap-full .ap-chips span { background: none; box-shadow: inset 0 0 0 1px var(--tx); }
+
+/* Poster and Sentence: words as large as they fit, one line each */
+.ap .ap-big { display: block; font-weight: 800; letter-spacing: -.05em; line-height: .98; white-space: pre; margin-left: -.05em; }
+.ap-big > span { display: block; }
+.ap-big span span { font-size: inherit; }
+.ap .ap-clock { margin-top: 1em; }
+.t-time { color: var(--main); }
+.t-quiet { color: #7c7c82; }
+.ap-poster .ap-name, .ap-poster .ap-clock, .ap .ap-words { font-size: 1em; line-height: 1; letter-spacing: 0; }
+.ap.ap-poster .ap-detail, .ap.ap-sentence .ap-detail { margin: 1.4em 0 1.3em; } /* clear of a y or g above it */

@@ -127,6 +127,9 @@ public class AlarmBookTests : AppTestContext
         Assert.Equal("You need to", cut.Find(".ap-lead").TextContent);
         Assert.NotEmpty(cut.FindAll(".ap-poster .ap-slider"));
 
+        cut.Find(".style-sentence").Click();
+        Assert.Equal("It’s 9:30. You need to Read.", string.Join(' ', cut.FindAll(".ap-sentence .ap-big > span").Select(l => l.TextContent)));
+
         cut.Find(".style-full").Click();
         cut.Find(".answer-buttons").Click();
         cut.Find(".col-plum").Click();
@@ -137,6 +140,40 @@ public class AlarmBookTests : AppTestContext
         Assert.Equal("full", Browser.Storage["ss-alarm-style"]);
         Assert.Equal("buttons", Browser.Storage["ss-alarm-answer"]);
         Assert.Equal("plum", Browser.Storage["ss-alarm-colour"]);
+    }
+
+    [Fact]
+    public void Large_alarm_words_take_the_largest_size_that_fits()
+    {
+        // every letter half as wide as the size, so the numbers can be worked out by hand; lines 1 apart
+        static BigLines Fit(string text, double width, double height) =>
+            BigWords.Fit(BigWords.Of(text, BigTone.Task), width, height, max: 100, min: 20, s => s.Length * .5, ends: 1, pitch: 1);
+        static string[] Lines(BigLines f) => f.Lines.Select(l => string.Join(' ', l.Select(w => w.Text))).ToArray();
+
+        var read = Fit("Read", 180, 400); // 4 letters: 2 × size = 180
+        Assert.Equal(["Read"], Lines(read));
+        Assert.InRange(read.Size, 89, 90);
+
+        var water = Fit("Drink water", 200, 400); // 5 letters a line: 2.5 × size = 200
+        Assert.Equal(["Drink", "water"], Lines(water));
+        Assert.InRange(water.Size, 79, 80);
+
+        Assert.InRange(Fit("Drink water", 200, 100).Size, 49, 50); // a low box: two lines share the height
+
+        // nothing fits even at the smallest: the word is cut into pieces, the rest ends in "…"
+        var endless = Fit(new string('a', 100), 100, 40);
+        Assert.Equal(20, endless.Size);
+        Assert.Equal([new string('a', 10), new string('a', 9) + "…"], Lines(endless));
+    }
+
+    [Fact]
+    public void The_sentence_style_reads_as_one_sentence()
+    {
+        static string Say(string name) => string.Join(' ', BigWords.Sentence(name, "9:30").SelectMany(r => r).Select(w => w.Text));
+
+        Assert.Equal("It’s 9:30. You need to Read.", Say("Read"));
+        Assert.Equal("It’s 9:30. You need to do Gym.", Say(" Gym "));
+        Assert.Equal("It’s 9:30. You need to Go outside!", Say("Go outside!")); // its own ending stays
     }
 
     [Theory]

@@ -3,6 +3,7 @@
 /* one row of choices; the chosen one is filled */
 .pick { display: flex; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: 24px; background: var(--fill); }
 .pick button { all: unset; box-sizing: border-box; flex: 1; height: 40px; border-radius: 20px; text-align: center; font-size: 15px; font-weight: 500; color: var(--sub); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.four button { flex: 1 1 auto; padding: 0 8px; font-size: 14px; } /* four names in one row, each as wide as it needs */
 .pick .on { background: var(--text); color: var(--bg); font-weight: 600; }
 .pick button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 html[data-skin="glass"] .pick { background: var(--g-gl2); box-shadow: var(--g-rimsh); }
