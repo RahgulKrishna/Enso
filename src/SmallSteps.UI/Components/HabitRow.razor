@@ -30,28 +30,13 @@
         <a class="main" href="@($"habit/{Habit.Id}")">
             <span class="tile"><Icon Name="@Habit.Icon" /></span>
             <span class="meta">
-                <span class="name-line"><span class="name">@Habit.Name</span>@if (Stage is { Streak: > 0 }) { <StreakBadge Stage="Stage" Size="28" /> }</span>
+                <span class="name-line"><span class="name">@Habit.Name</span></span>
                 @if (!string.IsNullOrEmpty(Hint))
                 {
                     <span class="hint">@Hint</span>
                 }
             </span>
         </a>
-        @if (Habit.IsQuit)
-        {
-            @* a habit to quit has nothing to tap: its days free count up on their own *@
-            <a class="free" href="@($"habit/{Habit.Id}")" aria-label="@($"{Habit.Name}, {FreeDays} {(FreeDays == 1 ? "day" : "days")} free")">
-                <span class="free-ring">
-                    <svg viewBox="0 0 44 44" aria-hidden="true">
-                        <circle class="track" cx="22" cy="22" r="19" />
-                        <circle class="fill" cx="22" cy="22" r="19" stroke-dasharray="@FreeDash" />
-                    </svg>
-                    <span class="free-n">@FreeDays</span>
-                </span>
-            </a>
-        }
-        else
-        {
         <button type="button" class="tick" aria-pressed="@(Done ? "true" : "false")" aria-label="@AriaLabel" @onclick="OnToggle">
             @if (Habit.IsCounted)
             {
@@ -78,7 +63,6 @@
                 <span class="circle"><Icon Name="check" Size="15" Stroke="3" /></span>
             }
         </button>
-        }
     }
 </div>
 
@@ -107,20 +91,6 @@
         if (!Reordering && OnLongPress.HasDelegate)
             await OnLongPress.InvokeAsync();
     }
-    /// <summary>A habit to quit: days without it so far.</summary>
-    [Parameter] public int FreeDays { get; set; }
-
-    /// <summary>A habit to quit: the ring fills from the last goal towards the next.</summary>
-    private string FreeDash
-    {
-        get
-        {
-            const double c = 2 * Math.PI * 19;
-            var part = QuitMilestones.Progress(FreeDays) * c;
-            return string.Create(CultureInfo.InvariantCulture, $"{part:0.##} {c:0.##}");
-        }
-    }
-
     private string Dash
     {
         get

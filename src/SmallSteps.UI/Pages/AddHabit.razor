@@ -87,7 +87,7 @@ else if (step == Step.Details && Quitting)
             <span class="preview-name">@Name</span>
         </div>
 
-        <p class="sentence"><span class="what">@HabitGuess.QuitPhrase(Name)</span>, counting from @QuitWord@if (Store.Glass && quitCost > 0) {<text>, saving </text><b class="g-save">@Store.Money.Format(quitCost.Value)</b><text> a day</text>}<text>.</text></p>
+        <p class="sentence"><span class="what">@HabitGuess.QuitPhrase(Name)</span>, counting from @QuitWord@if (quitCost > 0) {<text>, saving </text><b class="g-save">@Store.Money.Format(quitCost.Value)</b><text> a day</text>}<text>.</text></p>
 
         @if (askSince)
         {
@@ -103,18 +103,11 @@ else if (step == Step.Details && Quitting)
                     </label>
                 </div>
                 <span class="help">@SinceHelp</span>
-                @if (!Store.Glass)
-                {
-                    @* the glass look has one Next, at the bottom *@
-                    <div class="next-row">
-                        <button type="button" class="next-step" @onclick="() => { askSince = false; sinceSet = true; }">Next</button>
-                    </div>
-                }
             </section>
         }
-        else if (Store.Glass && sinceSet)
+        else if (sinceSet)
         {
-            @* the glass look: what it cost a day, asked here so the habit's page can show what's saved from day one *@
+            @* what it cost a day, asked here so the habit's page can show what's saved from day one *@
             <section class="panel" aria-live="polite">
                 <span class="lab">What did it cost you a day?</span>
                 <div class="g-cost">
@@ -128,9 +121,9 @@ else if (step == Step.Details && Quitting)
         }
 
         <div class="foot center">
-            @if (Store.Glass && askSince)
+            @if (askSince)
             {
-                @* the glass look: one button, Next until everything is set *@
+                @* one button, Next until everything is set *@
                 <button type="button" class="add-btn g-next" @onclick="() => { askSince = false; sinceSet = true; }">Next</button>
             }
             else
@@ -216,11 +209,6 @@ else if (step == Step.Details)
                 default:
                     <span class="lab">How should it remind you?</span>
                     <div class="seg @(Phone is null ? "" : "three")" role="radiogroup" aria-label="Reminder">
-                        @if (!Store.Glass)
-                        {
-                            <button type="button" role="radio" class="@(remind ? "" : "on")" aria-checked="@(remind ? "false" : "true")"
-                                    @onclick="() => remind = false">No reminder</button>
-                        }
                         @if (Phone is null)
                         {
                             <button type="button" role="radio" class="@(remind ? "on" : "")" aria-checked="@(remind ? "true" : "false")"
@@ -233,12 +221,9 @@ else if (step == Step.Details)
                             <button type="button" role="radio" class="@(remind && alarm ? "on" : "")" aria-checked="@(remind && alarm ? "true" : "false")"
                                     @onclick="() => RemindAsync(true)">Alarm</button>
                         }
-                        @if (Store.Glass)
-                        {
-                            @* the glass look: the reminders first, "No reminder" last *@
-                            <button type="button" role="radio" class="@(remind ? "" : "on")" aria-checked="@(remind ? "false" : "true")"
-                                    @onclick="() => remind = false">No reminder</button>
-                        }
+                        @* the reminders first, "No reminder" last *@
+                        <button type="button" role="radio" class="@(remind ? "" : "on")" aria-checked="@(remind ? "false" : "true")"
+                                @onclick="() => remind = false">No reminder</button>
                     </div>
                     @if (remind && Phone is not null)
                     {
@@ -269,19 +254,13 @@ else if (step == Step.Details)
                     }
                     break;
             }
-            @if (!AllSet && !Store.Glass)
-            {
-                <div class="next-row">
-                    <button type="button" class="next-step" @onclick="ConfirmStep">Next</button>
-                </div>
-            }
         </section>
         }
 
         <div class="foot center">
-            @if (Store.Glass && !AllSet)
+            @if (!AllSet)
             {
-                @* the glass look: one button, Next until everything is set, then Add habit *@
+                @* one button, Next until everything is set, then Add habit *@
                 <button type="button" class="add-btn g-next" @onclick="ConfirmStep">Next</button>
             }
             else
@@ -351,7 +330,7 @@ else if (step == Step.Details)
     private bool repeating; // the reminder comes every few hours until repeatUntil
     private int repeatHours = 2;
     private TimeOnly repeatUntil = new(21, 0);
-    private bool repeatTouched; // Once or Repeat was tapped: the glass look stops choosing it
+    private bool repeatTouched; // Once or Repeat was tapped: it is no longer chosen for them
     private bool remind;
     private bool alarm;
     private int before;
@@ -428,12 +407,12 @@ else if (step == Step.Details)
     }
 
     /// <summary>
-    /// The glass look: a habit done more than once a day gets repeating reminders on its own when the time is asked
+    /// A habit done more than once a day gets repeating reminders on its own when the time is asked
     /// (one per time, at most 12, every few hours so they end by 10 PM), until Once or Repeat is tapped.
     /// </summary>
     private void AutoRepeat()
     {
-        if (!Store.Glass || panel != Panel.Time || repeatTouched)
+        if (panel != Panel.Time || repeatTouched)
             return;
         repeating = target > 1;
         if (!repeating)
@@ -700,7 +679,7 @@ else if (step == Step.Details)
             if (!sinceSet)
                 return;
             var quit = await Store.AddQuitAsync(Name, icon, since);
-            if (Store.Glass && quitCost is > 0 and var cost)
+            if (quitCost is > 0 and var cost)
                 await Store.SetCostAsync(quit.Id, cost);
             ShowOnToday(quit);
             return;
@@ -718,14 +697,8 @@ else if (step == Step.Details)
     private void ShowOnToday(Habit habit)
     {
         added = true;
-        if (Store.Glass)
-        {
-            // the glass look: no note; Today scrolls to the new card and it lands with a green glow
-            Store.Landing = habit.Id;
-            Nav.NavigateTo("", replace: true);
-            return;
-        }
-        Store.Note(habit.Icon, habit.IsQuit ? $"{habit.Name} · {habit.QuitYearOn(Store.Today)!.Total} days to win this year" : $"{habit.Name} added", habit.Id);
+        // no note: Today scrolls to the new card and it lands with a green glow
+        Store.Landing = habit.Id;
         Nav.NavigateTo("", replace: true); // Back from Today must not come back here
     }
 }

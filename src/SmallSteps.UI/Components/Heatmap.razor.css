@@ -1,107 +1,4 @@
-/* ---- 7D / 30D: the chosen days as a calendar, each with its date ---- */
-.heat {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
-}
-
-.hd, .mname {
-    font-size: 11px;
-    line-height: 1;
-    color: var(--sub);
-    font-weight: 500;
-}
-
-.hd { text-align: center; padding-bottom: 3px; }
-
-.heat i, .mgrid i, .heat-key i {
-    display: block;
-    border-radius: 3px;
-    background: var(--fill);
-    transition: opacity .3s ease, background .3s ease;
-}
-
-.heat i {
-    height: 34px;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
-    font: 600 12px/1 var(--font);
-    font-variant-numeric: tabular-nums;
-    color: var(--sub);
-}
-
-.heat i.l1, .heat i.l2 { color: var(--text); }
-.heat i.l3 { color: #0a0a0a; }
-.heat i.l4 { color: var(--bg); }
-
-i.l0 { background: var(--fill-2); }
-i.l1 { background: color-mix(in srgb, var(--prog, var(--accent)) 30%, var(--fill-2)); }
-i.l2 { background: color-mix(in srgb, var(--prog, var(--accent)) 55%, var(--fill-2)); }
-i.l3 { background: color-mix(in srgb, var(--prog, var(--accent)) 78%, var(--fill-2)); }
-i.l4 { background: var(--prog, var(--accent)); }
-
-/* outside the chosen days: dimmed, no data */
-.heat i.out, .mgrid i.out {
-    background: var(--fill);
-    opacity: .4;
-}
-
-i.f { background: transparent; }
-
-i.today { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text); }
-
-i.today.n { background: transparent; }
-
-/* ---- 3M and 1Y: small month calendars ---- */
-.months {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 12px;
-}
-
-.months.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-.mname {
-    display: block;
-    margin-bottom: 5px;
-}
-
-.mgrid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 2px;
-}
-
-.mgrid i, .mgrid .pad { aspect-ratio: 1; }
-
-.mgrid i { border-radius: 2px; }
-
-.mgrid i.today { box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--text); }
-
-.heat-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--sub);
-}
-
-.heat-key {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-}
-
-.heat-key i {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-}
-
-/* ---------- the glass look: rings, a full disc for a day with every habit done ---------- */
+/* ---------- rings, a full disc for a day with every habit done ---------- */
 .g-heat { padding: 2px 0 0; }
 
 .g-hdays {
@@ -116,7 +13,6 @@ i.today.n { background: transparent; }
 }
 
 .g-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.g-cal.h90 { grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 3px; }
 
 .g-cal i, .g-leg i {
     position: relative;
@@ -137,7 +33,6 @@ i.today.n { background: transparent; }
     overflow: visible;
 }
 
-.g-cal.h90 ::deep svg { inset: 0; width: 100%; height: 100%; }
 .g-heat ::deep .trk { stroke: var(--g-trk); }
 .g-heat ::deep .arc { stroke: var(--g-acc); }
 .g-heat ::deep .disc { fill: var(--g-disc); } /* a perfect day: a shade darker than the accent in light, so its white date reads 5:1 */

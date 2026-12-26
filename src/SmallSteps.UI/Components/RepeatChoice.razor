@@ -9,9 +9,9 @@
     <button type="button" role="radio" class="@(Repeating ? "on" : "")" aria-checked="@(Repeating ? "true" : "false")"
             @onclick="() => SetRepeating(true)">Repeat</button>
 </div>
-@if (Repeating && Store.Glass)
+@if (Repeating)
 {
-    @* the glass look: when it starts, how often, and how many reminders a day; the end follows from those *@
+    @* when it starts, how often, and how many reminders a day; the end follows from those *@
     <label class="end g-start"><span class="sub-lab">Starts at</span>@ChildContent</label>
     <span class="sub-lab">Every</span>
     <div class="chips fit" role="radiogroup" aria-label="Every">
@@ -45,25 +45,6 @@
         <span class="repeat-help error">@Help(Start, Repeat, Target, Unit)</span>
     }
 }
-else if (Repeating)
-{
-    <span class="sub-lab">Every</span>
-    <div class="chips" role="radiogroup" aria-label="Every">
-        @foreach (var h in ReminderRepeat.HourChoices)
-        {
-            <button type="button" role="radio" class="chip @(Hours == h ? "on" : "")" aria-checked="@(Hours == h ? "true" : "false")"
-                    @onclick="() => HoursChanged.InvokeAsync(h)">@HoursText(h)</button>
-        }
-    </div>
-    <div class="from-to">
-        <label class="end"><span class="sub-lab">From</span>@ChildContent</label>
-        <label class="end">
-            <span class="sub-lab">Until</span>
-            <TimeField @bind-Value:get="Until" @bind-Value:set="v => UntilChanged.InvokeAsync(v)" Label="Until" ShowLabel="false" Title="End time" Class="until" />
-        </label>
-    </div>
-    <span class="repeat-help @(Repeat is null ? "error" : "")">@Help(Start, Repeat, Target, Unit)</span>
-}
 else
 {
     <div class="once">@ChildContent</div>
@@ -87,7 +68,7 @@ else
 
     private Task SetRepeating(bool on) => RepeatingChanged.InvokeAsync(on);
 
-    // ---------- the glass look: reminders a day ----------
+    // ---------- reminders a day ----------
 
     /// <summary>How many reminders the day gets now.</summary>
     private int Count => Repeat is { } r ? TimesOf(Start, r).Count : 1;

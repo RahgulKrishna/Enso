@@ -1,6 +1,6 @@
 /* =====================================================================================================
-   The glass look (Settings → Appearance → Look → Glass). Everything here is scoped to html[data-skin="glass"],
-   so the classic look is untouched. Clear glass as in iOS 26 "Clear": near-clear fill, a light blur, a bright
+   The app's look, over the layout in app.css. <html> always has data-skin="glass"; the prefix also makes these
+   rules win over app.css and the pages' own. Clear glass as in iOS 26 "Clear": near-clear fill, a light blur, a bright
    rim strongest at the top-left and bottom-right corners, and soft green colour moving slowly behind it.
    Pages add their own glass rules in their .razor.css files, under the same html[data-skin="glass"] prefix.
    ===================================================================================================== */
@@ -91,10 +91,10 @@ html[data-skin="glass"] {
     --up: var(--g-acc-ink);
     --down: var(--g-danger-ink);
     --accent: var(--g-acc);
-    --accent-ink: var(--g-acc-ink); /* words in the accent (Classic has none, so its rules fall back to --accent) */
+    --accent-ink: var(--g-acc-ink); /* words in the accent */
     --on-accent: var(--g-on);
     --green: var(--g-acc);
-    --prog: initial; /* Classic keeps green for progress only; Glass draws progress in its accent */
+    --prog: initial; /* progress is drawn in the accent */
     --quit: var(--g-quit);
     --on-quit: #ffffff;
     --c-line: var(--g-ink);
@@ -176,7 +176,7 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-bar-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .38) 18%, rgba(255, 255, 255, .14) 45%, rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .38) 82%, rgba(255, 255, 255, .85) 100%);
     --fill-2: rgba(255, 255, 255, .14);
     --on-quit: #05202B;
-    /* Classic's dark colours are set by a stronger rule (:root[data-theme]), so the greens are said again here */
+    /* app.css sets its dark colours by a stronger rule (:root[data-theme]), so the greens are said again here */
     --accent: #8db33a;
     --on-accent: #0b0b0b;
     --up: #32d74b;
@@ -255,7 +255,7 @@ html[data-skin="glass"][data-theme="dark"] {
     --g-bar-rim: linear-gradient(135deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .38) 18%, rgba(255, 255, 255, .14) 45%, rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .38) 82%, rgba(255, 255, 255, .85) 100%);
         --fill-2: rgba(255, 255, 255, .14);
         --on-quit: #05202B;
-    /* Classic's dark colours are set by a stronger rule (:root[data-theme]), so the greens are said again here */
+    /* app.css sets its dark colours by a stronger rule (:root[data-theme]), so the greens are said again here */
     --accent: #8db33a;
     --on-accent: #0b0b0b;
     --up: #32d74b;
@@ -594,8 +594,8 @@ html.g-moving[data-skin="glass"] .lg-bend {
 @keyframes g-sheet-up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
 @keyframes g-fade { from { opacity: 0; } }
 
-/* any bottom sheet (glass or classic) while its top is dragged down, and as it springs back or slides away */
-.g-sheet, .tw-sheet { touch-action: none; }
-.g-sheet.dragging, .tw-sheet.dragging { animation: none; transition: none; }
-.g-sheet.settle, .tw-sheet.settle { animation: none; transition: translate .22s cubic-bezier(.3, .8, .3, 1); }
+/* any bottom sheet while its top is dragged down, and as it springs back or slides away */
+.g-sheet { touch-action: none; }
+.g-sheet.dragging { animation: none; transition: none; }
+.g-sheet.settle { animation: none; transition: translate .22s cubic-bezier(.3, .8, .3, 1); }
 

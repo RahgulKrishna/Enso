@@ -15,9 +15,6 @@ public sealed class FakeBrowser : IBrowser
     public Task<string?> LoadAsync(string key) => Task.FromResult(Storage.GetValueOrDefault(key));
     public Task SaveAsync(string key, string value) { Storage[key] = value; return Task.CompletedTask; }
     public Task SetThemeAsync(string theme) { Theme = theme; return Task.CompletedTask; }
-
-    /// <summary>As the page does: the look is kept on the device, so a later load finds it.</summary>
-    public Task SetSkinAsync(string skin) { Storage["ss-skin"] = skin == "glass" ? "glass" : "classic"; return Task.CompletedTask; }
     public Task DownloadAsync(string fileName, string text, string mime) { LastDownload = (fileName, text); return Task.CompletedTask; }
     public List<string> Sounds { get; } = [];
     public Task PlaySoundAsync(string kind) { Sounds.Add(kind); return Task.CompletedTask; }

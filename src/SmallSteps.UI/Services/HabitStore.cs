@@ -59,25 +59,17 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
     public int Hour => time.GetLocalNow().Hour;
 
-    /// <summary>The time of day now (the glass look's "Up next" card).</summary>
+    /// <summary>The time of day now (the "Up next" card).</summary>
     public TimeOnly Now => TimeOnly.FromDateTime(time.GetLocalNow().DateTime);
     public bool Onboarded { get; private set; }
     public string? Name { get; private set; }
     public bool SoundsOn { get; private set; } = true;
     public string Theme { get; private set; } = "system";
 
-    /// <summary>The look: "classic" (the default) or "glass". Kept on this device only: never synced or backed up.</summary>
-    public string Skin { get; private set; } = "classic";
+    /// <summary>How something is shown on this device changed (grid or list, the alarm screen). Apart from <see cref="Changed"/>, so it never uploads anything.</summary>
+    public event Action? LookChanged;
 
-    /// <summary>The glass look is on: pages show its own layout where it differs.</summary>
-    public bool Glass => Skin == "glass";
-
-    /// <summary>The look changed. Apart from <see cref="Changed"/>, so switching it never uploads anything.</summary>
-    public event Action? SkinChanged;
-
-    private const string SkinKey = "ss-skin";
-
-    /// <summary>The glass look's Today: habits as a "grid" of cards (the default) or a "list". Kept on this device.</summary>
+    /// <summary>Today's habits as a "grid" of cards (the default) or a "list". Kept on this device.</summary>
     public string HabitsAs { get; private set; } = "grid";
 
     private const string HabitsAsKey = "ss-habits-as";
@@ -92,7 +84,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         AlarmColour = AlarmColours.Of(key).Key;
         try { await browser.SaveAsync(AlarmColourKey, AlarmColour); }
         catch (Exception) { /* used this time; the default again next start */ }
-        SkinChanged?.Invoke();
+        LookChanged?.Invoke();
     }
 
     /// <summary>The alarm screen's style (a key of <see cref="AlarmStyles"/>). Kept on this device.</summary>
@@ -105,7 +97,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         AlarmStyle = AlarmStyles.Of(key).Key;
         try { await browser.SaveAsync(AlarmStyleKey, AlarmStyle); }
         catch (Exception) { /* used this time; the default again next start */ }
-        SkinChanged?.Invoke();
+        LookChanged?.Invoke();
     }
 
     /// <summary>How the alarm screen is answered (a key of <see cref="AlarmReplies"/>). Kept on this device.</summary>
@@ -118,7 +110,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         AlarmAnswer = AlarmReplies.Of(key).Key;
         try { await browser.SaveAsync(AlarmAnswerKey, AlarmAnswer); }
         catch (Exception) { /* used this time; the default again next start */ }
-        SkinChanged?.Invoke();
+        LookChanged?.Invoke();
     }
 
     /// <summary>The Google account's photo, kept on this device so it's there from the first frame. Never synced.</summary>
@@ -138,10 +130,10 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         HabitsAs = view == "list" ? "list" : "grid";
         try { await browser.SaveAsync(HabitsAsKey, HabitsAs); }
         catch (Exception) { /* shown this time; the grid again next start */ }
-        SkinChanged?.Invoke();
+        LookChanged?.Invoke();
     }
 
-    /// <summary>The glass look: a habit just added, so Today scrolls to it and lets it glow once. Taken once.</summary>
+    /// <summary>A habit just added, so Today scrolls to it and lets it glow once. Taken once.</summary>
     public string? Landing { get; set; }
     public DayOfWeek WeekStart { get; private set; } = DayOfWeek.Monday;
 
@@ -214,14 +206,13 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     {
         try
         {
-            Skin = await browser.LoadAsync(SkinKey) == "glass" ? "glass" : "classic";
             HabitsAs = await browser.LoadAsync(HabitsAsKey) == "list" ? "list" : "grid";
             AlarmColour = AlarmColours.Of(await browser.LoadAsync(AlarmColourKey)).Key;
             AlarmStyle = AlarmStyles.Of(await browser.LoadAsync(AlarmStyleKey)).Key;
             AlarmAnswer = AlarmReplies.Of(await browser.LoadAsync(AlarmAnswerKey)).Key;
             AccountPhoto = await browser.LoadAsync(AccountPhotoKey) is { Length: > 0 } photo ? photo : null;
         }
-        catch (Exception) { /* storage unavailable: the classic look */ }
+        catch (Exception) { /* storage unavailable: the defaults */ }
 
         string? json = null;
         try { json = await browser.LoadAsync(Key); }
@@ -756,18 +747,6 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         return habit;
     }
 
-    /// <summary>A slip: the run starts again today; the best run is kept.</summary>
-    public Task StartAgainAsync(string id)
-    {
-        var i = _habits.FindIndex(h => h.Id == id);
-        if (i < 0 || !_habits[i].IsQuit)
-            return Task.CompletedTask;
-        var h = _habits[i];
-        var slips = new HashSet<DateOnly>(h.Slips ?? (IEnumerable<DateOnly>)[]) { Today };
-        _habits[i] = h with { BestRun = h.BestFree(Today), Starts = h.Starts + 1, QuitSince = Today, Slips = slips, QuitFrom = h.QuitStart };
-        return SaveAsync();
-    }
-
     /// <summary>
     /// A slip on a day the person picks (today, yesterday or an earlier day since they began): the run starts again from
     /// that day, and the run it ended counts toward the best run. A slip before the current run only marks the day.
@@ -902,15 +881,6 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Theme = theme;
         await browser.SetThemeAsync(theme);
         await SaveAsync();
-    }
-
-    /// <summary>Switches the look ("classic" or "glass"). The habits and their data stay exactly as they are.</summary>
-    public async Task SetSkinAsync(string skin)
-    {
-        Skin = skin == "glass" ? "glass" : "classic";
-        try { await browser.SetSkinAsync(Skin); }
-        catch (Exception) { /* the look still changes on the next start */ }
-        SkinChanged?.Invoke();
     }
 
     /// <summary>Start of the week whose recap was closed, "yyyy-MM-dd".</summary>

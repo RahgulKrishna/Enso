@@ -66,7 +66,7 @@ svg {
 
 /* the glass look: a straight line in ink, small dots, the last point in green */
 html[data-skin="glass"] .grid { stroke: var(--g-edge); }
-html[data-skin="glass"] .axis-y { color: var(--g-mut); } /* the page's own grey; the classic one was 2:1 on the dark glass */
+html[data-skin="glass"] .axis-y { color: var(--g-mut); } /* the page's own grey; the lighter one was 2:1 on the dark glass */
 html[data-skin="glass"] .area { display: none; }
 html[data-skin="glass"] .line { stroke: var(--g-ink); stroke-width: 1.75; }
 html[data-skin="glass"] .pt { fill: var(--g-ink); opacity: .55; }

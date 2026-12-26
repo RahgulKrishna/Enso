@@ -4,48 +4,37 @@
 @inject HabitStore Store
 @inject IJSRuntime JS
 
-<PageTitle>@(Store.Glass ? "Badges and levels" : "Badges") · Ensō</PageTitle>
+<PageTitle>Badges and levels · Ensō</PageTitle>
 
 <nav class="nav">
     <button type="button" class="nav-link back" @onclick="BackAsync"><Icon Name="chevron-left" Size="20" Stroke="2" /> Back</button>
 </nav>
 
-<h1 class="large-title">@(Store.Glass ? "Badges and levels" : "Badges")</h1>
+<h1 class="large-title">Badges and levels</h1>
 
-@if (Store.Glass)
+@* one line, then where each habit stands *@
+<p class="g-intro">Eight levels, each named after a Japanese colour. A habit earns them with its streak.</p>
+@{ var mine = Store.Active.Where(h => !h.IsQuit).ToList(); }
+@if (mine.Count > 0)
 {
-    @* the glass look, as in the design: one line, then where each habit stands *@
-    <p class="g-intro">Eight levels, each named after a Japanese colour. A habit earns them with its streak.</p>
-    var mine = Store.Active.Where(h => !h.IsQuit).ToList();
-    @if (mine.Count > 0)
-    {
-        <p class="gt">Your habits</p>
-        <div class="g-mine">
-            @foreach (var h in mine)
-            {
-                var stage = Store.StageOf(h);
-                <a class="hb" href="habit/@h.Id">
-                    <span class="tile"><Icon Name="@h.Icon" Size="18" /></span>
-                    <span class="m">
-                        <b>@h.Name</b>
-                        <small>@(stage.Next is { } next ? $"{next.Name} in {next.Days - stage.Streak} {(next.Days - stage.Streak == 1 ? "day" : "days")}" : "Every level reached")@(stage.Reached ? $" · {stage.Colour.Name} now" : "")</small>
-                    </span>
-                    <StreakBadge Stage="stage" Size="38" />
-                </a>
-            }
-        </div>
-    }
-}
-else
-{
-<section class="intro">
-    <p>Your <strong>streak</strong> is the number of days in a row you've done a habit. It shows in the ring next to the habit's name.</p>
-    <p>The ring fills in the colour of the badge you're working towards. Reach it and the badge is yours; the ring takes that badge's colour and starts filling towards the next one.</p>
-    <p>Missed a day? The streak starts again. Take a <strong>rest day</strong> (one a week) and it keeps going.</p>
-</section>
+    <p class="gt">Your habits</p>
+    <div class="g-mine">
+        @foreach (var h in mine)
+        {
+            var stage = Store.StageOf(h);
+            <a class="hb" href="habit/@h.Id">
+                <span class="tile"><Icon Name="@h.Icon" Size="18" /></span>
+                <span class="m">
+                    <b>@h.Name</b>
+                    <small>@(stage.Next is { } next ? $"{next.Name} in {next.Days - stage.Streak} {(next.Days - stage.Streak == 1 ? "day" : "days")}" : "Every level reached")@(stage.Reached ? $" · {stage.Colour.Name} now" : "")</small>
+                </span>
+                <StreakBadge Stage="stage" Size="38" />
+            </a>
+        }
+    </div>
 }
 
-<p class="gt">@(Store.Glass ? "The eight levels" : "The eight badges")</p>
+<p class="gt">The eight levels</p>
 <ul class="list">
     @foreach (var m in Milestones.All)
     {

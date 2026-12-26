@@ -160,31 +160,7 @@ html:not([data-skin="glass"]) .tok.done {
     outline-offset: 2px;
 }
 
-.next-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 16px;
-}
-
-.next-step {
-    all: unset;
-    box-sizing: border-box;
-    height: 42px;
-    padding: 0 26px;
-    border-radius: 21px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.next-step:active {
-    opacity: .85;
-}
-
-.next-step:focus-visible, .add-btn:focus-visible {
+ .add-btn:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
@@ -354,10 +330,6 @@ html:not([data-skin="glass"]) .tok.done {
 
 @keyframes pop {
     from { transform: scale(.6); opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .done-ring { animation: none; }
 }
 
 /* ---------- shared with Edit habit ---------- */
@@ -582,8 +554,7 @@ html:not([data-skin="glass"]) .tok.done {
 
 /* ===================== the glass look ===================== */
 /* no preview: the sentence says it all; one button at the bottom does Next, then Add */
-html[data-skin="glass"] .preview,
-html[data-skin="glass"] .next-row { display: none; }
+html[data-skin="glass"] .preview{ display: none; }
 
 html[data-skin="glass"] .ask { font-weight: 800; letter-spacing: -.03em; }
 

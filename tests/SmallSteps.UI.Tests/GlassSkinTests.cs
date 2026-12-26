@@ -5,38 +5,16 @@ using SmallSteps.UI.Services;
 
 namespace SmallSteps.UI.Tests;
 
-/// <summary>The glass look: a choice on Appearance, kept on this device only; the same habits and the same steps.</summary>
+/// <summary>The app has one look, glass; only the theme is a choice. Today's cards and list do the same.</summary>
 public class GlassSkinTests : AppTestContext
 {
     [Fact]
-    public void Classic_is_the_default()
-    {
-        Assert.Equal("classic", Store.Skin);
-
-        var cut = Render<Today>();
-
-        Assert.Empty(cut.FindAll(".gc"));
-        Assert.NotEmpty(cut.FindAll(".row"));
-    }
+    public void Appearance_offers_the_theme_only() =>
+        Assert.Equal(["System", "Light", "Dark"], Render<AppearanceSettings>().FindAll("[role=radio]").Select(b => b.TextContent.Trim()));
 
     [Fact]
-    public void Look_switches_to_glass_and_back_without_touching_the_habits()
+    public void Glass_today_shows_cards_and_a_tap_still_counts()
     {
-        var before = Browser.Storage.GetValueOrDefault("smallsteps.v1");
-        var cut = Render<AppearanceSettings>();
-
-        cut.FindAll("[role=radio]").Single(b => b.TextContent.Contains("Glass")).Click();
-        Assert.True(Store.Glass);
-
-        cut.FindAll("[role=radio]").Single(b => b.TextContent.Contains("Classic")).Click();
-        Assert.False(Store.Glass);
-        Assert.Equal(before, Browser.Storage.GetValueOrDefault("smallsteps.v1")); // the look is the device's, not the habits'
-    }
-
-    [Fact]
-    public async Task Glass_today_shows_cards_and_a_tap_still_counts()
-    {
-        await Store.SetSkinAsync("glass");
         var cut = Render<Today>();
 
         Assert.Empty(cut.FindAll(".list .row"));
@@ -49,9 +27,8 @@ public class GlassSkinTests : AppTestContext
     }
 
     [Fact]
-    public async Task Glass_list_view_is_the_same_rows()
+    public void Glass_list_view_is_the_same_rows()
     {
-        await Store.SetSkinAsync("glass");
         var cut = Render<Today>();
 
         cut.Find(".g-vt button[aria-label=List]").Click();
@@ -62,10 +39,10 @@ public class GlassSkinTests : AppTestContext
     }
 }
 
-/// <summary>Add habit in the glass look: one button, Next until everything is set, then Add habit; no note after.</summary>
+/// <summary>Add habit: one button, Next until everything is set, then Add habit; no note after.</summary>
 public class GlassAddHabitTests : AppTestContext
 {
-    public GlassAddHabitTests() : base(withSamples: false) => Store.SetSkinAsync("glass").GetAwaiter().GetResult();
+    public GlassAddHabitTests() : base(withSamples: false) { }
 
     private IRenderedComponent<AddHabit> Named(string name)
     {
@@ -176,13 +153,13 @@ public class GlassAddHabitTests : AppTestContext
     }
 }
 
-/// <summary>A habit to quit in the glass look: "I slipped" asks when, as in the design; the count starts again from that day.</summary>
+/// <summary>A habit to quit: "I slipped" asks when, as in the design; the count starts again from that day.</summary>
 public class GlassQuitTests : AppTestContext
 {
     // the test clock is Thursday 3 Dec 2026
     private static readonly DateOnly Today = new(2026, 12, 3);
 
-    public GlassQuitTests() : base(withSamples: false) => Store.SetSkinAsync("glass").GetAwaiter().GetResult();
+    public GlassQuitTests() : base(withSamples: false) { }
 
     [Fact]
     public async Task I_slipped_asks_when_and_marks_yesterday()
@@ -232,11 +209,9 @@ public class GlassQuitTests : AppTestContext
     }
 }
 
-/// <summary>You in the glass look: the same rows as Settings, grouped as in the design.</summary>
+/// <summary>You: the profile, three numbers, and the settings in groups.</summary>
 public class GlassYouTests : AppTestContext
 {
-    public GlassYouTests() => Store.SetSkinAsync("glass").GetAwaiter().GetResult();
-
     [Fact]
     public void You_has_the_profile_three_numbers_and_the_groups()
     {

@@ -71,7 +71,7 @@
     protected override void OnInitialized()
     {
         Store.Changed += OnChanged;
-        Store.SkinChanged += OnChanged;
+        Store.LookChanged += OnChanged;
     }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
@@ -79,6 +79,6 @@
     public void Dispose()
     {
         Store.Changed -= OnChanged;
-        Store.SkinChanged -= OnChanged;
+        Store.LookChanged -= OnChanged;
     }
 }

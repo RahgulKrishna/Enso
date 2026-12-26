@@ -22,13 +22,11 @@ public interface IBrowser
     /// </summary>
     Task SetBackAsync(object? target) => Task.CompletedTask;
 
-    /// <summary>Sets the look ("classic" or "glass") on the page and keeps it for the next start.</summary>
-    Task SetSkinAsync(string skin) => Task.CompletedTask;
 
-    /// <summary>The glass look: scrolls to a habit just added (its element has data-land="id") and lets it glow once.</summary>
+    /// <summary>Scrolls to a habit just added (its element has data-land="id") and lets it glow once.</summary>
     Task LandAsync(string habitId) => Task.CompletedTask;
 
-    /// <summary>The glass look: makes a habit's name on its card small enough that no word is broken in two.</summary>
+    /// <summary>Makes a habit's name on its card small enough that no word is broken in two.</summary>
     Task FitNamesAsync() => Task.CompletedTask;
 
     /// <summary>Calls OnWake() on <paramref name="target"/> each time the app comes back on screen, until it's disposed.</summary>
@@ -65,7 +63,6 @@ public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
 
     public async Task SetBackAsync(object? target) => await (await Module).InvokeVoidAsync("setBack", target);
 
-    public async Task SetSkinAsync(string skin) => await (await Module).InvokeVoidAsync("setSkin", skin);
 
     public async Task LandAsync(string habitId) => await (await Module).InvokeVoidAsync("land", habitId);
 

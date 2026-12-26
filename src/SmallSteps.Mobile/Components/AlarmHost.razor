@@ -18,7 +18,7 @@
         Store.Wiped += OnWiped;
         Store.Changed += OnChanged;
         Store.Woke += OnChanged; // a new day: the widgets and the days already done
-        Store.SkinChanged += OnChanged; // the alarm screen follows the look and its colour
+        Store.LookChanged += OnChanged; // the alarm screen follows its style and colour
         Alarms.MarkedDone += OnMarkedDone;
         Alarms.Changed += OnMarkedDone; // back in the app: anything answered while it was closed
         Sync();
@@ -86,7 +86,7 @@
         Store.Wiped -= OnWiped;
         Store.Changed -= OnChanged;
         Store.Woke -= OnChanged;
-        Store.SkinChanged -= OnChanged;
+        Store.LookChanged -= OnChanged;
         Alarms.MarkedDone -= OnMarkedDone;
         Alarms.Changed -= OnMarkedDone;
     }

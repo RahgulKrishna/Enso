@@ -26,18 +26,18 @@ public class QuitHabitTests : AppTestContext
         cut.Find("form").Submit();
 
         Assert.Equal("No smoking, counting from today.", Sentence(cut));
-        Assert.True(cut.Find(".add-btn").HasAttribute("disabled"));
+        Assert.Equal("Next", cut.Find(".add-btn").TextContent.Trim());
         cut.FindAll(".chip").Single(b => b.TextContent.Trim() == "Yesterday").Click();
         Assert.Equal("That's 1 day already. Today shows the count, going up on its own.", cut.Find(".help").TextContent);
-        cut.Find(".next-step").Click();
+        cut.Find(".add-btn").Click();
         Assert.Equal("Quit a habit", cut.Find(".nav-title").TextContent);
-        Assert.Equal("Start quitting", cut.Find(".add-btn").TextContent);
+        Assert.Equal("Start quitting", cut.Find(".add-btn").TextContent.Trim());
         cut.Find(".add-btn").Click();
 
         var habit = Assert.Single(Store.Quitting);
         Assert.Equal(Today.AddDays(-1), habit.QuitSince);
         Assert.Equal(1, habit.DaysFree(Today));
-        Assert.Equal("No smoking · 30 days to win this year", Store.TakeNote()!.Text);
+        Assert.Equal(habit.Id, Store.Landing); // Today scrolls to its card
     }
 
     [Fact]
@@ -59,10 +59,10 @@ public class QuitHabitTests : AppTestContext
 
         var cut = Render<Today>();
 
-        Assert.Equal("0 of 1 done", cut.Find(".count-main").TextContent);
-        Assert.Equal("Quitting", cut.Find(".quit-lab").TextContent.Trim());
-        Assert.Equal("12", cut.Find(".free-n").TextContent);
-        Assert.Equal("12 of 41 days free", cut.FindAll(".hint").Last().TextContent);
+        Assert.Equal("0/1", cut.Find(".g-ring b").TextContent);
+        Assert.Equal("Quitting", cut.Find(".g-grp").TextContent.Trim());
+        Assert.Equal("12", cut.Find(".gc.quit .qn b").TextContent);
+        Assert.StartsWith("Next goal: ", cut.Find(".gc.quit .me").TextContent);
     }
 
     [Fact]
@@ -72,10 +72,10 @@ public class QuitHabitTests : AppTestContext
 
         var today = Render<Today>();
         Assert.DoesNotContain("Nothing scheduled", today.Markup);
-        Assert.Equal("3", today.Find(".free-n").TextContent);
+        Assert.Equal("3", today.Find(".gc.quit .qn b").TextContent);
 
         var progress = Render<Summary>();
-        Assert.Equal("3", progress.Find(".q-n").TextContent);
+        Assert.Equal("3", progress.Find(".g-qrow .r b").TextContent);
         Assert.NotNull(progress.Find(".quit-only"));
         Assert.Empty(progress.FindAll(".seg"));
         Assert.DoesNotContain("Trend", progress.Markup);
@@ -87,20 +87,18 @@ public class QuitHabitTests : AppTestContext
         var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-30));
 
         var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
-        Assert.Equal("30", cut.Find(".quit-n").TextContent);
-        cut.Find(".slip").Click();
-        cut.FindAll(".confirm button").Single(b => b.TextContent == "Start again").Click();
+        Assert.Equal("30", cut.Find(".g-qring b").TextContent);
+        cut.Find(".g-slip").Click(); // today, unless another day is picked
+        cut.FindAll(".g-sheet button").Single(b => b.TextContent == "Mark the slip").Click();
 
         var now = Store.Get(h.Id)!;
         Assert.Equal(0, now.DaysFree(Today));
         Assert.Equal(30, now.BestFree(Today));
         Assert.Equal(2, now.Starts);
-        Assert.Equal("0", cut.Find(".quit-n").TextContent);
+        Assert.Equal("0", cut.Find(".g-qring b").TextContent);
         Assert.Contains(Today, now.Slips!);
-        Assert.Contains("best run 30 days", cut.Find(".year-sub").TextContent);
-        Assert.Equal("/59 days free", cut.Find(".year-of").TextContent); // a slip keeps the year going: 3 Nov – 31 Dec
-        Assert.Equal("30", cut.Find(".year-n").TextContent);
-        Assert.Equal("−1", cut.Find(".year-minus").TextContent);
+        Assert.Equal(["30", "1"], cut.FindAll(".g-qtiles div b").Select(b => b.TextContent)); // the best run, the slips
+        Assert.Contains("30 of 59 days free", cut.Find(".g-qsec").TextContent); // a slip keeps the year going: 3 Nov – 31 Dec
         Assert.Single(cut.FindAll(".year-slip"));
     }
 
@@ -140,16 +138,16 @@ public class QuitHabitTests : AppTestContext
         var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
 
         Assert.Empty(cut.FindAll(".goal")); // the row of goal chips is gone; "Next goal" says enough
-        cut.Find(".saved-btn").Click();
+        cut.Find(".g-qtiles button").Click();
         Assert.Equal(Store.Money.Symbol.Trim(), cut.Find(".cost-sym").TextContent);
         cut.Find("#cost").Change("12");
         cut.Find(".cost-save").Click();
 
         Assert.Equal(12, Store.Get(h.Id)!.CostPerDay);
         Assert.Equal(120, Store.Get(h.Id)!.Saved(Today));
-        Assert.Contains("120", cut.Find(".saved-v").TextContent);
+        Assert.Contains("120", cut.Find(".g-qtiles button b").TextContent);
 
-        cut.Find(".saved-btn").Click();
+        cut.Find(".g-qtiles button").Click();
         cut.Find(".cost-actions .btn-plain").Click(); // Cancel keeps the cost
         Assert.Equal(12, Store.Get(h.Id)!.CostPerDay);
     }
@@ -160,7 +158,7 @@ public class QuitHabitTests : AppTestContext
         var h = await Store.AddQuitAsync("No smoking", "cigarette-off", Today.AddDays(-2));
         var cut = Render<HabitDetail>(p => p.Add(x => x.Id, h.Id));
 
-        cut.Find(".breathe-btn").Click();
+        cut.Find(".g-breathe").Click();
         Assert.Equal("Breathe in", cut.Find(".b-say").TextContent);
         Assert.Equal("4", cut.Find(".b-count").TextContent);
         Assert.Equal("Breath 1 of 4 · 60 s left", cut.Find(".b-left").TextContent);

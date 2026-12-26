@@ -18,11 +18,11 @@ public class NewDayTests : AppTestContext
         await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
         Render<DayWatch>();
         var cut = Render<Today>();
-        Assert.Equal("Thursday, 3 December", cut.Find(".eyebrow").TextContent);
+        Assert.Equal("Thursday, 3 December", cut.Find(".g-date").TextContent);
 
         Clock.Advance(TimeSpan.FromHours(20));
 
-        cut.WaitForAssertion(() => Assert.Equal("Friday, 4 December", cut.Find(".eyebrow").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Friday, 4 December", cut.Find(".g-date").TextContent));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class NewDayTests : AppTestContext
         var yesterday = Store.Today;
         Clock.Advance(TimeSpan.FromHours(20)); // nothing told the page
 
-        await cut.InvokeAsync(() => cut.Find(".tick").Click());
+        await cut.InvokeAsync(() => cut.Find(".gc .mk").Click());
 
         Assert.True(Store.IsDone(read.Id, yesterday.AddDays(1)));
         Assert.False(Store.IsDone(read.Id, yesterday));
@@ -49,7 +49,7 @@ public class NewDayTests : AppTestContext
         Clock.Advance(TimeSpan.FromHours(20));
         await cut.InvokeAsync(() => Store.Wake());
 
-        Assert.Equal("Wednesday, 2 December", cut.Find(".eyebrow").TextContent);
+        Assert.Equal("Wednesday, 2 December", cut.Find(".g-date").TextContent);
     }
 }
 
@@ -61,15 +61,12 @@ public class RestoreTests : AppTestContext
     private static void Choose(IRenderedComponent<DataSettings> cut, string json) =>
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(json, "backup.json"));
 
-    [Theory]
-    [InlineData("classic")]
-    [InlineData("glass")]
-    public async Task Restore_asks_first_and_replaces_only_on_yes(string skin)
+    [Fact]
+    public async Task Restore_asks_first_and_replaces_only_on_yes()
     {
         await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
         var backup = Store.ExportJson();
         await Store.AddAsync("Walk", "footprints", null, Habit.EveryDay);
-        await Store.SetSkinAsync(skin);
         var cut = Render<DataSettings>();
 
         Choose(cut, backup);

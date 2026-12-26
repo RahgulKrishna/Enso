@@ -31,17 +31,17 @@ public class SettingsPagesTests : AppTestContext
     {
         var cut = Render<Settings>();
 
-        Assert.Equal(["Reminders", "Preferences", "Habits", "General"], cut.FindAll(".gt").Select(e => e.TextContent));
+        Assert.Equal(["Look", "Reminders", "Preferences", "Habits", "General"], cut.FindAll(".gt").Select(e => e.TextContent));
         Assert.Contains("System", cut.Find(".appearance-link .val").TextContent);
         Assert.Contains("Monday", cut.Find(".week-link .val").TextContent);
         Assert.Contains("None", cut.Find(".archived-link .val").TextContent);
-        Assert.Empty(cut.FindAll(".access-row")); // the web app has no phone permissions
+        Assert.Empty(cut.FindAll(".g-alert")); // the web app has no phone permissions
 
         cut.Find(".appearance-link").Click();
         Assert.EndsWith("/settings/appearance", Uri);
         cut.Find(".data-link").Click();
         Assert.EndsWith("/settings/data", Uri);
-        cut.Find(".profile").Click();
+        cut.Find(".g-prof").Click();
         Assert.EndsWith("/settings/account", Uri);
     }
 
@@ -50,7 +50,7 @@ public class SettingsPagesTests : AppTestContext
     {
         await Store.SetNameAsync("Arun Kumar");
 
-        Assert.Equal("AK", Render<Settings>().Find(".avatar").TextContent);
+        Assert.Equal("AK", Render<Settings>().Find(".g-av").TextContent);
         Assert.Equal("A", AccountSettings.InitialsOf("arun"));
         Assert.Equal("", AccountSettings.InitialsOf("  "));
     }

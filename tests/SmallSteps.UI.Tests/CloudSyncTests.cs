@@ -281,7 +281,7 @@ public class SettingsAccountTests : AppTestContext
     public void Signed_out_shows_sign_in()
     {
         Assert.Contains("Sign in with Google", Render<AccountSettings>().Markup);
-        Assert.Contains("Not signed in", Render<Settings>().Find(".profile").TextContent);
+        Assert.Contains("Saved on this device", Render<Settings>().Find(".g-prof").TextContent);
         Assert.Contains("Your habits are stored only in this browser.", Render<AboutSettings>().Markup);
     }
 
@@ -302,22 +302,21 @@ public class SettingsAccountTests : AppTestContext
 public class YouTabTests : AppTestContext
 {
     [Fact]
-    public void Signed_out_the_tab_is_a_person_and_Settings_offers_Google()
+    public void Signed_out_the_tab_is_a_person_and_Account_offers_Google()
     {
-        var tab = Render<TabBar>().FindAll(".tab")[2];
+        var tab = Render<TabBar>().FindAll(".gtab")[2];
         Assert.Equal("You", tab.TextContent.Trim());
         Assert.Empty(tab.QuerySelectorAll("img"));
         Assert.NotNull(tab.QuerySelector(".me svg"));
 
-        var cut = Render<Settings>();
-        Assert.Contains("Not signed in", cut.Find(".pmail").TextContent);
-        Assert.Equal("Sign in with Google", cut.Find(".google").TextContent.Trim());
+        var cut = Render<AccountSettings>();
+        Assert.Contains("Not signed in", cut.Find(".who-mail").TextContent);
 
-        cut.Find(".google").Click();
+        cut.Find(".sign-in").Click();
 
         Assert.NotNull(Sync.User);
-        Assert.Contains("r@example.com", cut.Find(".pmail").TextContent);
-        Assert.Empty(cut.FindAll(".google"));
+        Assert.Contains("r@example.com", cut.Find(".who-mail").TextContent);
+        Assert.Empty(cut.FindAll(".sign-in"));
     }
 
     [Fact]
@@ -342,8 +341,8 @@ public class YouTabTests : AppTestContext
         Assert.Equal("https://photos.example/me.jpg", img.GetAttribute("src"));
         Assert.Equal("no-referrer", img.GetAttribute("referrerpolicy"));
         var cut = Render<Settings>();
-        Assert.Equal("https://photos.example/me.jpg", cut.Find(".avatar img").GetAttribute("src"));
-        Assert.Contains("r@example.com", cut.Find(".profile").TextContent);
+        Assert.Equal("https://photos.example/me.jpg", cut.Find(".g-av img").GetAttribute("src"));
+        Assert.Contains("Synced to your Google account", cut.Find(".g-prof").TextContent);
     }
 }
 

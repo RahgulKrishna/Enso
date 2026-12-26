@@ -298,39 +298,6 @@
     margin-bottom: 8px;
 }
 
-.q-row {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 10px 0;
-    color: var(--text);
-    text-decoration: none;
-    border-bottom: 1px solid var(--line);
-}
-
-.q-name {
-    flex: 1;
-    font-size: 16px;
-    font-weight: 600;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.q-best {
-    font-size: 13px;
-    color: var(--sub);
-}
-
-.q-n {
-    font-size: 22px;
-    font-weight: 700;
-    min-width: 36px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-
 /* only habits to quit */
 .quit-only {
     margin: 24px 0 0;

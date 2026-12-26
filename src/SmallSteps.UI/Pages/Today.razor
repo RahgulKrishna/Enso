@@ -6,196 +6,36 @@
 
 <PageTitle>Today · Ensō</PageTitle>
 
-@if (Store.Glass)
-{
-    @* the glass look: the same day, habits and taps, laid out as in the new design *@
-    <header class="g-head">
-        <div class="g-dl">
-            <span class="g-date">@Selected.ToString("dddd, d MMMM", Culture)</span>
-            @if (Selected == Store.Today)
-            {
-                var perfect = PerfectStreak;
-                <button type="button" class="g-pchip g" aria-haspopup="dialog" aria-label="@(perfect > 0 ? $"{perfect} perfect {(perfect == 1 ? "day" : "days")} in a row" : $"Perfect days: {FreshStart}")" @onclick="() => perfectOpen = true">
-                    @if (perfect > 0)
-                    {
-                        <StreakBadge Stage="Milestones.Stage(perfect)" Size="26" />
-                    }
-                    else
-                    {
-                        <span class="zero" aria-hidden="true"></span>
-                    }
-                    @(perfect > 0 ? $"{perfect} {(perfect == 1 ? "day" : "days")}" : FreshStart)
-                </button>
-            }
-            else
-            {
-                <button type="button" class="g-back g" @onclick="() => Selected = Store.Today"><Icon Name="chevron-left" Size="15" Stroke="2.5" />Today</button>
-            }
-        </div>
-        <h1 class="g-hi">@GlassTitle</h1>
-    </header>
-
-    <WeekStrip Today="Store.Today" @bind-Selected="Selected" HasAllDone="AllDone" WeekStart="Store.WeekStart" />
-
-    <ReminderSetupCard />
-
-    @if (Store.Active.Count == 0)
-    {
-        <section class="empty first">
-            <div class="empty-art"><LeafMark Size="132" /></div>
-            <h2>Every circle starts with one stroke</h2>
-            <p>Pick one small thing you can do today. Ensō will help you come back to it tomorrow.</p>
-            <a class="btn btn-go" href="habit/new">Add your first habit</a>
-        </section>
-    }
-    else
-    {
-        var (upLabel, upTitle, upHabit) = UpNextCard;
-        <a class="g-up g" href="@(upHabit is null ? "summary" : $"habit/{upHabit.Id}")" aria-label="@($"{DoneCount} of {Counted.Count} done. {upLabel}: {upTitle}. Open {(upHabit is null ? "Progress" : "the habit")}")">
-            <span class="g-ring" aria-hidden="true">
-                <svg width="46" height="46" viewBox="0 0 46 46">
-                    <circle cx="23" cy="23" r="20.5" class="trk" />
-                    @if (GlassPart > 0)
-                    {
-                        <circle cx="23" cy="23" r="20.5" class="arc" stroke-dasharray="@RingDash(GlassPart, 20.5)" />
-                    }
-                </svg>
-                <b>@DoneCount/@Counted.Count</b>
-            </span>
-            <span class="g-up-t">
-                <span class="lab">@upLabel</span>
-                <b>@if (upHabit is not null) { <Icon Name="@upHabit.Icon" Size="19" Stroke="2" /> }@upTitle</b>
-            </span>
-            <Icon Name="chevron-right" Size="18" Stroke="2.5" />
-        </a>
-
-        @if (Selected == Store.Today && !picking && !reordering)
+@* the same day, habits and taps, laid out as in the new design *@
+<header class="g-head">
+    <div class="g-dl">
+        <span class="g-date">@Selected.ToString("dddd, d MMMM", Culture)</span>
+        @if (Selected == Store.Today)
         {
-            <WeeklyRecap />
-        }
-
-        @if (habits.Count == 0 && (Selected != Store.Today || Store.Quitting.Count == 0))
-        {
-            <section class="empty">
-                <h2>Nothing scheduled</h2>
-                <p>None of your habits repeat on this day.</p>
-            </section>
+            var perfect = PerfectStreak;
+            <button type="button" class="g-pchip g" aria-haspopup="dialog" aria-label="@(perfect > 0 ? $"{perfect} perfect {(perfect == 1 ? "day" : "days")} in a row" : $"Perfect days: {FreshStart}")" @onclick="() => perfectOpen = true">
+                @if (perfect > 0)
+                {
+                    <StreakBadge Stage="Milestones.Stage(perfect)" Size="26" />
+                }
+                else
+                {
+                    <span class="zero" aria-hidden="true"></span>
+                }
+                @(perfect > 0 ? $"{perfect} {(perfect == 1 ? "day" : "days")}" : FreshStart)
+            </button>
         }
         else
         {
-            <div class="g-ttl">
-                @if (picking)
-                {
-                    <b>@picked.Count selected</b>
-                    <span class="g-ttl-acts">
-                        <button type="button" class="link" @onclick="PickAll">@(AllPicked ? "Select none" : "Select all")</button>
-                        <button type="button" class="link strong cancel-pick" @onclick="StopPicking">Cancel</button>
-                    </span>
-                }
-                else if (reordering)
-                {
-                    <b>Reorder</b>
-                    <button type="button" class="link strong" @onclick="() => reordering = false">Done</button>
-                }
-                else
-                {
-                    <b>Habits</b>
-                    <span class="g-vt g" role="radiogroup" aria-label="Show habits as">
-                        <button type="button" role="radio" class="@(GridView ? "on" : "")" aria-checked="@(GridView ? "true" : "false")" aria-label="Grid" @onclick='() => Store.SetHabitsAsAsync("grid")'><Icon Name="layout-grid" Size="17" Stroke="2" /></button>
-                        <button type="button" role="radio" class="@(GridView ? "" : "on")" aria-checked="@(GridView ? "false" : "true")" aria-label="List" @onclick='() => Store.SetHabitsAsAsync("list")'><Icon Name="list" Size="17" Stroke="2" /></button>
-                    </span>
-                }
-            </div>
-
-            @if (habits.Count > 0)
-            {
-                @if (GridView && !reordering)
-                {
-                    var (left, right) = Columns;
-                    <div class="g-mas">
-                        @foreach (var column in new[] { left, right })
-                        {
-                            <div class="g-col">
-                                @foreach (var habit in column)
-                                {
-                                    <GlassCard @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                                               Rest="habit.IsRestOn(Selected)" UpNext="habit == UpNextHabit" OnToggle="() => TapAsync(habit)"
-                                               Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
-                                }
-                            </div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="list g-lst g" @ref="listRef">
-                        @foreach (var habit in habits)
-                        {
-                            <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                                      Hint="@GlassHint(habit)" Rest="habit.IsRestOn(Selected)" Reordering="reordering" OnToggle="() => TapAsync(habit)"
-                                      Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
-                        }
-                    </div>
-                }
-
-                @if (habits.Count > 1 && !picking && !reordering)
-                {
-                    <div class="list-foot g-foot">
-                        <button type="button" class="link pick-start" @onclick="() => StartPicking(null)">Select</button>
-                        <button type="button" class="link" @onclick="() => reordering = true">Reorder</button>
-                    </div>
-                }
-            }
-
-            @if (Selected == Store.Today && Store.Quitting is { Count: > 0 } gquitting)
-            {
-                <p class="g-grp quit-scope"><Icon Name="shield" Size="15" Stroke="2" /> Quitting</p>
-                <section class="g-quits quit-scope" aria-label="Quitting">
-                    @foreach (var habit in gquitting)
-                    {
-                        <GlassCard @key="habit.Id" Habit="habit" FreeDays="habit.DaysFree(Store.Today)"
-                                   Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
-                    }
-                </section>
-            }
+            <button type="button" class="g-back g" @onclick="() => Selected = Store.Today"><Icon Name="chevron-left" Size="15" Stroke="2.5" />Today</button>
         }
-    }
-
-    @if (perfectOpen)
-    {
-        @* on every kind of day, one with nothing planned too; the chip's story: perfect days since the first day, the run now and the best run *@
-        var pd = PerfectDays();
-        <div class="g-sheet-bg" @onclick="() => perfectOpen = false"></div>
-        <div class="g-sheet g-perfect" role="dialog" aria-label="Perfect days">
-            <span class="g-grab"></span>
-            <h2>Perfect days</h2>
-            <p class="g-d">A perfect day is one where every habit planned for it is done.</p>
-            <ul class="g-pnums">
-                <li><b>@PerfectStreak</b><span>@(PerfectStreak == 1 ? "Day" : "Days") in a row now<small>Miss one habit and it goes back to 0</small></span></li>
-                <li><b>@pd.Best</b><span>Best<small>Your most perfect days in a row</small></span></li>
-                <li><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><span>Days that were perfect<small>@pd.Perfect of @pd.Days @(pd.Days == 1 ? "day" : "days") since @pd.Start.ToString("d MMMM yyyy", Culture)</small></span></li>
-            </ul>
-        </div>
-    }
-}
-else
-{
-<header class="today-head">
-    <div>
-        <p class="eyebrow accent">@Selected.ToString("dddd, d MMMM", Culture)</p>
-        <h1 class="greet">@if (string.IsNullOrWhiteSpace(Store.Name)) { @Store.GreetingPart } else { @Store.GreetingPart<text>, </text><span class="accent">@Store.Name</span> }</h1>
     </div>
-    <a class="round-btn" href="habit/new" aria-label="Add habit"><Icon Name="plus" Size="18" Stroke="2" /></a>
+    <h1 class="g-hi">@GlassTitle</h1>
 </header>
 
 <WeekStrip Today="Store.Today" @bind-Selected="Selected" HasAllDone="AllDone" WeekStart="Store.WeekStart" />
 
 <ReminderSetupCard />
-
-@if (Selected == Store.Today && !picking && !reordering)
-{
-    <WeeklyRecap />
-}
 
 @if (Store.Active.Count == 0)
 {
@@ -206,80 +46,134 @@ else
         <a class="btn btn-go" href="habit/new">Add your first habit</a>
     </section>
 }
-else if (habits.Count == 0 && (Selected != Store.Today || Store.Quitting.Count == 0))
-{
-    <section class="empty">
-        <h2>Nothing scheduled</h2>
-        <p>None of your habits repeat on this day.</p>
-    </section>
-}
 else
 {
-    <div class="count">
-        <svg class="ring" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="14" class="ring-track" />
-            @if (DonePart > 0)
-            {
-                <circle cx="18" cy="18" r="14" class="ring-fill" transform="rotate(-90 18 18)"
-                        stroke-dasharray="@($"{(DonePart * RingLength).ToString("0.##", CultureInfo.InvariantCulture)} {RingLength.ToString("0.##", CultureInfo.InvariantCulture)}")" />
-            }
-        </svg>
-        <div class="count-texts">
-            <span class="count-main" aria-live="polite">@if (DoneCount == Counted.Count) { @CountText } else { <span class="accent">@DoneCount</span>@($" of {Counted.Count} done") }</span>
-            <span class="count-sub">@CountSub</span>
-        </div>
-        @if (Selected != Store.Today)
-        {
-            <button type="button" class="link" @onclick="() => Selected = Store.Today">Back to today</button>
-        }
-    </div>
+    var (upLabel, upTitle, upHabit) = UpNextCard;
+    <a class="g-up g" href="@(upHabit is null ? "summary" : $"habit/{upHabit.Id}")" aria-label="@($"{DoneCount} of {Counted.Count} done. {upLabel}: {upTitle}. Open {(upHabit is null ? "Progress" : "the habit")}")">
+        <span class="g-ring" aria-hidden="true">
+            <svg width="46" height="46" viewBox="0 0 46 46">
+                <circle cx="23" cy="23" r="20.5" class="trk" />
+                @if (GlassPart > 0)
+                {
+                    <circle cx="23" cy="23" r="20.5" class="arc" stroke-dasharray="@RingDash(GlassPart, 20.5)" />
+                }
+            </svg>
+            <b>@DoneCount/@Counted.Count</b>
+        </span>
+        <span class="g-up-t">
+            <span class="lab">@upLabel</span>
+            <b>@if (upHabit is not null) { <Icon Name="@upHabit.Icon" Size="19" Stroke="2" /> }@upTitle</b>
+        </span>
+        <Icon Name="chevron-right" Size="18" Stroke="2.5" />
+    </a>
 
-    <div class="list" @ref="listRef">
-        @foreach (var habit in habits)
-        {
-            <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
-                      Hint="@HintFor(habit)" Rest="habit.IsRestOn(Selected)" Stage="Selected == Store.Today ? Store.StageOf(habit) : null" Reordering="reordering" OnToggle="() => TapAsync(habit)"
-                      Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
-        }
-    </div>
-
-    @if (habits.Count > 1 || picking)
+    @if (Selected == Store.Today && !picking && !reordering)
     {
-        <div class="list-foot">
+        <WeeklyRecap />
+    }
+
+    @if (habits.Count == 0 && (Selected != Store.Today || Store.Quitting.Count == 0))
+    {
+        <section class="empty">
+            <h2>Nothing scheduled</h2>
+            <p>None of your habits repeat on this day.</p>
+        </section>
+    }
+    else
+    {
+        <div class="g-ttl">
             @if (picking)
             {
-                <span class="sub">@picked.Count selected</span>
-                <button type="button" class="link" @onclick="PickAll">@(AllPicked ? "Select none" : "Select all")</button>
-                <button type="button" class="link strong cancel-pick" @onclick="StopPicking">Cancel</button>
+                <b>@picked.Count selected</b>
+                <span class="g-ttl-acts">
+                    <button type="button" class="link" @onclick="PickAll">@(AllPicked ? "Select none" : "Select all")</button>
+                    <button type="button" class="link strong cancel-pick" @onclick="StopPicking">Cancel</button>
+                </span>
             }
             else if (reordering)
             {
-                <span class="sub">Drag the handles to change the order</span>
+                <b>Reorder</b>
                 <button type="button" class="link strong" @onclick="() => reordering = false">Done</button>
             }
             else
             {
-                <button type="button" class="link pick-start" @onclick="() => StartPicking(null)">Select</button>
-                <button type="button" class="link" @onclick="() => reordering = true">Reorder</button>
+                <b>Habits</b>
+                <span class="g-vt g" role="radiogroup" aria-label="Show habits as">
+                    <button type="button" role="radio" class="@(GridView ? "on" : "")" aria-checked="@(GridView ? "true" : "false")" aria-label="Grid" @onclick='() => Store.SetHabitsAsAsync("grid")'><Icon Name="layout-grid" Size="17" Stroke="2" /></button>
+                    <button type="button" role="radio" class="@(GridView ? "" : "on")" aria-checked="@(GridView ? "false" : "true")" aria-label="List" @onclick='() => Store.SetHabitsAsAsync("list")'><Icon Name="list" Size="17" Stroke="2" /></button>
+                </span>
             }
         </div>
+
+        @if (habits.Count > 0)
+        {
+            @if (GridView && !reordering)
+            {
+                var (left, right) = Columns;
+                <div class="g-mas">
+                    @foreach (var column in new[] { left, right })
+                    {
+                        <div class="g-col">
+                            @foreach (var habit in column)
+                            {
+                                <GlassCard @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
+                                           Rest="habit.IsRestOn(Selected)" UpNext="habit == UpNextHabit" OnToggle="() => TapAsync(habit)"
+                                           Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="list g-lst g" @ref="listRef">
+                    @foreach (var habit in habits)
+                    {
+                        <HabitRow @key="habit.Id" Habit="habit" Done="Store.IsDone(habit.Id, Selected)" Count="Store.CountOn(habit.Id, Selected)"
+                                  Hint="@GlassHint(habit)" Rest="habit.IsRestOn(Selected)" Reordering="reordering" OnToggle="() => TapAsync(habit)"
+                                  Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
+                    }
+                </div>
+            }
+
+            @if (habits.Count > 1 && !picking && !reordering)
+            {
+                <div class="list-foot g-foot">
+                    <button type="button" class="link pick-start" @onclick="() => StartPicking(null)">Select</button>
+                    <button type="button" class="link" @onclick="() => reordering = true">Reorder</button>
+                </div>
+            }
+        }
+
+        @if (Selected == Store.Today && Store.Quitting is { Count: > 0 } gquitting)
+        {
+            <p class="g-grp quit-scope"><Icon Name="shield" Size="15" Stroke="2" /> Quitting</p>
+            <section class="g-quits quit-scope" aria-label="Quitting">
+                @foreach (var habit in gquitting)
+                {
+                    <GlassCard @key="habit.Id" Habit="habit" FreeDays="habit.DaysFree(Store.Today)"
+                               Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
+                }
+            </section>
+        }
     }
 }
 
-@if (Selected == Store.Today && Store.Quitting is { Count: > 0 } quitting)
+@if (perfectOpen)
 {
-    @* habits to quit: no check-in, only the days free *@
-    <section class="quit-card quit-scope" aria-label="Quitting">
-        <p class="quit-lab"><Icon Name="shield" Size="14" Stroke="2" /> Quitting</p>
-        <div class="list">
-            @foreach (var habit in quitting)
-            {
-                <HabitRow @key="habit.Id" Habit="habit" Hint="@QuitHint(habit)" FreeDays="habit.DaysFree(Store.Today)"
-                          Selecting="picking" Selected="picked.Contains(habit.Id)" OnSelect="() => Pick(habit.Id)" OnLongPress="() => StartPicking(habit.Id)" />
-            }
-        </div>
-    </section>
-}
+    @* on every kind of day, one with nothing planned too; the chip's story: perfect days since the first day, the run now and the best run *@
+    var pd = PerfectDays();
+    <div class="g-sheet-bg" @onclick="() => perfectOpen = false"></div>
+    <div class="g-sheet g-perfect" role="dialog" aria-label="Perfect days">
+        <span class="g-grab"></span>
+        <h2>Perfect days</h2>
+        <p class="g-d">A perfect day is one where every habit planned for it is done.</p>
+        <ul class="g-pnums">
+            <li><b>@PerfectStreak</b><span>@(PerfectStreak == 1 ? "Day" : "Days") in a row now<small>Miss one habit and it goes back to 0</small></span></li>
+            <li><b>@pd.Best</b><span>Best<small>Your most perfect days in a row</small></span></li>
+            <li><b>@(pd.Days == 0 ? 0 : (int)Math.Round(100.0 * pd.Perfect / pd.Days))%</b><span>Days that were perfect<small>@pd.Perfect of @pd.Days @(pd.Days == 1 ? "day" : "days") since @pd.Start.ToString("d MMMM yyyy", Culture)</small></span></li>
+        </ul>
+    </div>
 }
 
 @if (picking)
@@ -373,7 +267,6 @@ else
     }
     private DotNetObjectReference<Today>? selfRef;
 
-    // ---------- the glass look ----------
 
     private bool GridView => Store.HabitsAs != "list";
 
@@ -520,63 +413,14 @@ else
         Selected = today = Store.Today;
         Store.Changed += OnStoreChanged;
         Store.Woke += OnWoke;
-        Store.SkinChanged += OnSkinChanged;
+        Store.LookChanged += OnLookChanged;
     }
 
-    private void OnSkinChanged() => InvokeAsync(StateHasChanged);
+    private void OnLookChanged() => InvokeAsync(StateHasChanged);
 
     private List<Habit> Counted => habits.Where(h => !h.IsRestOn(Selected)).ToList();
 
     private int DoneCount => Counted.Count(h => Store.IsDone(h.Id, Selected));
-
-    private string CountText
-    {
-        get
-        {
-            var counted = Counted.Count;
-            var done = DoneCount;
-            return done == counted ? "All done" : $"{done} of {counted} done";
-        }
-    }
-
-    private static readonly double RingLength = 2 * Math.PI * 14;
-
-    /// <summary>How much of the day is done, 0 to 1, for the ring.</summary>
-    private double DonePart => Counted.Count == 0 ? 1 : (double)DoneCount / Counted.Count;
-
-    /// <summary>"3 left this evening", "Everything's done for today", "2 weren't done".</summary>
-    private string CountSub
-    {
-        get
-        {
-            var left = Counted.Count - DoneCount;
-            var today = Store.Today;
-            if (left == 0)
-                return Selected == today ? "Everything's done for today" : Selected < today ? "Every habit was done" : "Nothing left to do";
-            if (Selected > today)
-                return $"{left} planned";
-            if (Selected < today)
-                return left == 1 ? "1 wasn't done" : $"{left} weren't done";
-            var hour = Store.Hour;
-            var when = hour >= 21 ? "tonight" : hour >= 17 ? "this evening" : hour >= 12 ? "this afternoon" : hour >= 5 ? "this morning" : "tonight";
-            return $"{left} left {when}";
-        }
-    }
-
-    private string? HintFor(Habit habit)
-    {
-        if (habit.IsRestOn(Selected))
-            return "Rest day";
-        // its description, or how far it is today; never its days (Today only lists what is due today anyway)
-        return habit.IsCounted ? $"{Store.CountOn(habit.Id, Selected)} of {habit.GoalText}" : habit.Note;
-    }
-
-    /// <summary>A habit to quit, this year: "88 of 111 days free · 3 slips".</summary>
-    private string QuitHint(Habit habit)
-    {
-        var y = habit.QuitYearOn(Store.Today)!;
-        return $"{y.Free} of {y.Total} days free{(y.Slips > 0 ? $" · {y.Slips} {(y.Slips == 1 ? "slip" : "slips")}" : "")}";
-    }
 
     internal static string DaysText(IReadOnlySet<DayOfWeek> days) =>
         days.Count == 7 ? "Every day"
@@ -629,12 +473,12 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (Store.Glass && GridView)
+        if (GridView)
         {
             try { await Browser.FitNamesAsync(); }
             catch (Exception) { /* a long word breaks instead */ }
         }
-        if (Store.Landing is { } landing && Store.Glass)
+        if (Store.Landing is { } landing)
         {
             // a habit just added: scroll to its card and let it glow once
             Store.Landing = null;
@@ -685,7 +529,7 @@ else
     {
         Store.Changed -= OnStoreChanged;
         Store.Woke -= OnWoke;
-        Store.SkinChanged -= OnSkinChanged;
+        Store.LookChanged -= OnLookChanged;
         if (backTaken)
             _ = Browser.SetBackAsync(null);
         selfRef?.Dispose();

@@ -17,11 +17,11 @@ export function setTheme(theme) {
 }
 
 // The browser's status bar (and an installed web app's top bar) takes the theme-color: match the app's own
-// Light/Dark choice, not only the phone's, so the bar is white over a light page and black over a dark one.
+// Light/Dark choice, not only the phone's, so the bar has the page's own green (--g-page) in both.
 export function paintBars(theme) {
     document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
         const dark = theme === 'dark' || (theme !== 'light' && meta.media.includes('dark'));
-        meta.content = dark ? '#000000' : '#ffffff';
+        meta.content = dark ? '#060B06' : '#B4D09F';
     });
 }
 
@@ -196,22 +196,9 @@ function woke() {
     });
 }
 
-// ---------- the glass look ----------
-
-// Sets the look ("classic" or "glass") on <html> and keeps it for the next start (index.html reads it before
-// anything paints). The glass tab bar bends what passes under its edges, as real glass does.
-export function setSkin(skin) {
-    const glass = skin === 'glass';
-    if (glass) document.documentElement.setAttribute('data-skin', 'glass');
-    else document.documentElement.removeAttribute('data-skin');
-    localStorage.setItem('ss-skin', glass ? 'glass' : 'classic');
-    refraction(glass);
-    scrollWatch(glass);
-}
-
 // The glass tab bar: + shows only at the top of a page; scrolled down, it slips away. While the page moves, the bar's
 // bend (an SVG filter the CPU redraws every frame) gives way to a plain blur, and comes back once the page is still.
-let gScrollOn = false, gScrollRaf = 0, gStill = 0;
+let gScrollRaf = 0, gStill = 0;
 function gScroll() {
     const root = document.documentElement;
     if (!root.classList.contains('g-moving')) root.classList.add('g-moving');
@@ -224,11 +211,6 @@ function gScroll() {
         root.classList.toggle('g-scrolled', y > 40);
     });
 }
-function scrollWatch(on) {
-    if (on && !gScrollOn) { window.addEventListener('scroll', gScroll, { passive: true }); gScrollOn = true; gScroll(); }
-    else if (!on && gScrollOn) { window.removeEventListener('scroll', gScroll); gScrollOn = false; document.documentElement.classList.remove('g-scrolled', 'g-moving'); }
-}
-
 // A Glass card's name takes more lines when it's long, but one word wider than the card (large text on the phone, a
 // narrow screen) would be broken in two: that name gets just small enough for its longest word. Never under 65%.
 export function fitNames() {
@@ -278,7 +260,7 @@ export function land(id) {
 // A sheet from the bottom follows a finger dragged down from its top strip (the grab line and title), and closes past
 // a third of its height or on a quick flick, as a tap outside would; otherwise it springs back.
 (function sheetDrag() {
-    const sheets = '.g-sheet, .tw-sheet';
+    const sheets = '.g-sheet';
     let sheet = null, y0 = 0, dy = 0, t0 = 0;
     document.addEventListener('pointerdown', e => {
         const s = e.target.closest && e.target.closest(sheets);
@@ -316,7 +298,7 @@ export function land(id) {
 // near the edges. Only Chromium (the Android app's WebView) applies url() in backdrop-filter; elsewhere the CSS
 // blur stays as it is.
 const lgMade = new Set();
-let lgObserver, lgResize, lgTimer;
+let lgResize, lgTimer;
 
 function lgMap(w, h, r, band) {
     const c = document.createElement('canvas');
@@ -354,7 +336,6 @@ function lgFilter(w, h, r) {
 }
 
 function lgApply() {
-    if (document.documentElement.getAttribute('data-skin') !== 'glass') return;
     document.querySelectorAll('.lg-bend').forEach(el => {
         if (!el.dataset.lgSeen) { el.dataset.lgSeen = '1'; lgResize.observe(el); }
         const w = el.offsetWidth, h = el.offsetHeight;
@@ -379,23 +360,11 @@ function lgNew() {
     });
 }
 
-function refraction(on) {
-    if (!on) {
-        lgObserver?.disconnect();
-        lgResize?.disconnect();
-        lgObserver = lgResize = null;
-        document.querySelectorAll('.lg-bend').forEach(el => {
-            el.style.backdropFilter = el.style.webkitBackdropFilter = '';
-            delete el.dataset.lgSeen;
-        });
-        return;
-    }
-    if (lgObserver || typeof ResizeObserver === 'undefined') { lgSoon(); return; }
+window.addEventListener('scroll', gScroll, { passive: true });
+gScroll();
+if (typeof ResizeObserver !== 'undefined') {
     lgResize = new ResizeObserver(lgSoon);
     // the tab bar comes and goes with the page: bend each new one
-    lgObserver = new MutationObserver(lgNew);
-    lgObserver.observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+    new MutationObserver(lgNew).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
     lgSoon();
 }
-
-if (document.documentElement.getAttribute('data-skin') === 'glass') { refraction(true); scrollWatch(true); }

@@ -408,22 +408,21 @@ public class EditHabitPhoneTests : AppTestContext
     }
 
     [Fact]
-    public void Settings_says_permissions_are_required_and_Give_access_opens_them()
+    public void Settings_says_permissions_are_needed_and_Allow_opens_them()
     {
         phone.BatteryAllowed = false;
         phone.State = new(null, null, null, false); // exact alarms off too
         var cut = Render<Settings>();
 
-        Assert.Contains("2 permissions required", cut.Find(".access-row").TextContent);
-        Assert.Contains("Give access", cut.Find(".access-row").TextContent);
-        Assert.Contains("2 required", cut.Find(".phone-permissions").TextContent);
-        cut.Find(".access-row").Click();
+        Assert.Contains("2 permissions needed", cut.Find(".g-alert").TextContent);
+        Assert.Contains("2 needed", cut.Find(".phone-permissions").TextContent);
+        cut.Find(".g-alert button").Click(); // Allow
         Assert.EndsWith("/settings/permissions", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
 
         phone.BatteryAllowed = true;
         phone.State = new(null, null, null, true);
         phone.Change();
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".access-row")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".g-alert")));
         Assert.Contains("All allowed", cut.Find(".phone-permissions").TextContent);
     }
 

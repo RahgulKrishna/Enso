@@ -62,12 +62,6 @@
     outline-offset: 2px;
 }
 
-.from-to {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
 .end {
     display: flex;
     flex-direction: column;

@@ -72,8 +72,9 @@ public class CountGoalTests : AppTestContext
     }
 
     [Fact]
-    public void Counted_row_shows_progress()
+    public async Task Counted_row_shows_progress()
     {
+        await Store.SetHabitsAsAsync("list");
         var cut = Render<Today>();
 
         var water = cut.FindAll(".row")[1];

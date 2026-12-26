@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- Ensō for Android: the host page inside the app. Kept in step with src/SmallSteps.Web/wwwroot/index.html. -->
-<html lang="en">
+<html lang="en" data-skin="glass">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Ensō, a calm habit tracker. Small steps, full circle." />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#B4D09F" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060B06" media="(prefers-color-scheme: dark)" />
     <title>Ensō</title>
     <base href="/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,14 +35,12 @@
         (function () {
             var t = localStorage.getItem('ss-theme');
             if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-            // the look: classic unless the glass one was chosen on this device
-            if (localStorage.getItem('ss-skin') === 'glass') document.documentElement.setAttribute('data-skin', 'glass');
         })();
     </script>
 </head>
 
 <body>
-    <!-- the glass look's moving colour, behind everything; hidden in the classic look -->
+    <!-- the glass's moving colour, behind everything -->
     <div class="amb" aria-hidden="true"></div>
     <div id="boot" class="boot" role="status" aria-label="Loading Ensō">
         <!-- the ensō is painted in one brush stroke: a mask follows the stroke's centre line -->

@@ -625,47 +625,7 @@
     from { opacity: 0; transform: translateY(-4px); }
 }
 
-/* ---- badges ---- */
-.badges {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px 6px;
-    text-align: center;
-}
-
-.bd {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-}
-
-.bd-name {
-    margin-top: 4px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.bd-sub {
-    font-size: 11px;
-    color: var(--sub);
-}
-
-.bd.locked .bd-name {
-    color: var(--sub);
-    font-weight: 500;
-}
-
 /* ---- live streak toward the next badge ---- */
-.stage {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 14px 16px;
-    margin-bottom: 18px;
-    border-radius: var(--radius);
-    background: var(--fill);
-}
 
 .stage-text {
     display: flex;
@@ -683,142 +643,7 @@
     font-size: 14px;
 }
 
-.stage-note {
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--sub);
-}
-
-/* the full set lives on the Badges page */
-.all-badges {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 4px 0 8px;
-    padding: 14px 16px;
-    border-radius: var(--radius);
-    background: var(--fill);
-    color: var(--text);
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-}
-
-.badges + .all-badges { margin-top: 18px; }
-
-.all-badges .chev { color: var(--sub); font-size: 20px; line-height: 1; }
-
-/* a habit to quit: the days without it, big */
-.quit {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    margin: 18px 0 20px;
-}
-
-.quit-n {
-    font-size: 56px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-}
-
-.quit-l {
-    font-size: 15px;
-    color: var(--sub);
-    margin-top: 6px;
-}
-
-.quit-sub {
-    font-size: 13px;
-    color: var(--sub);
-    margin-top: 4px;
-}
-
-.btn.slip {
-    width: 100%;
-    margin-top: 12px;
-    background: var(--fill);
-}
-
-.quit-ring {
-    position: relative;
-    width: 168px;
-    height: 168px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.quit-ring svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-}
-
-.quit-ring circle {
-    fill: none;
-    stroke-width: 8;
-}
-
-.quit-ring .track { stroke: var(--fill); }
-
-.quit-ring .fill {
-    stroke: var(--accent);
-    stroke-linecap: round;
-    transition: stroke-dasharray .4s ease;
-}
-
-.quit-ring .quit-n,
-.quit-ring .quit-l {
-    position: relative;
-}
-
-.quit .quit-sub {
-    margin-top: 14px;
-}
-
 /* goals for a habit to quit: reached ones in green */
-.saved {
-    margin-top: 16px;
-}
-
-.saved-btn {
-    all: unset;
-    box-sizing: border-box;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    border-radius: var(--radius);
-    background: var(--fill);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.saved-k {
-    font-size: 15px;
-    color: var(--sub);
-}
-
-.saved-v {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--accent-ink, var(--accent));
-    font-variant-numeric: tabular-nums;
-}
-
-.saved-add {
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--accent-ink, var(--accent));
-}
 
 /* what it cost a day: its own card, the amount large */
 .cost-card {
@@ -894,68 +719,7 @@
     margin: 0;
 }
 
-.dots i.slip, .legend i.slip {
-    background: var(--danger);
-}
-
-.btn.breathe-btn {
-    width: 100%;
-    margin-top: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
-
-.quit + .section,
-
-/* a habit to quit: its year, with slips marked */
-.year {
-    margin-top: 18px;
-    padding: 14px 16px;
-    border-radius: var(--radius);
-    background: var(--fill);
-}
-
-.year-top {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 14px;
-}
-
-.year-k { font-weight: 600; }
-
-.year-left { color: var(--accent-ink, var(--accent)); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-.year-score {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    margin-top: 6px;
-    font-variant-numeric: tabular-nums;
-}
-
-.year-n {
-    font-size: 28px;
-    font-weight: 700;
-}
-
-.year-of {
-    font-size: 15px;
-    color: var(--sub);
-}
-
 /* slips: taken off the score, in red */
-.year-minus {
-    margin-left: auto;
-    padding: 2px 8px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
-}
 
 .year-bar {
     position: relative;
@@ -982,14 +746,6 @@
     background: var(--danger);
 }
 
-.year-sub {
-    margin: 10px 0 0;
-    font-size: 12px;
-    color: var(--sub);
-}
-
-
-
 /* ===================== the glass look ===================== */
 html[data-skin="glass"] .title { font-weight: 800; letter-spacing: -.035em; }
 
@@ -998,12 +754,7 @@ html[data-skin="glass"] .confirm,
 html[data-skin="glass"] .today-tap,
 html[data-skin="glass"] .seg,
 html[data-skin="glass"] .day-edit,
-html[data-skin="glass"] .stage,
-html[data-skin="glass"] .all-badges,
-html[data-skin="glass"] .btn.slip,
-html[data-skin="glass"] .saved-btn,
-html[data-skin="glass"] .cost-card,
-html[data-skin="glass"] .year {
+html[data-skin="glass"] .cost-card{
     background: var(--g-gl);
     box-shadow: var(--g-rimsh), var(--g-glin), var(--g-gldrop);
     border-radius: 24px;

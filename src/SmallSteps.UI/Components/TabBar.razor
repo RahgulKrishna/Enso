@@ -2,45 +2,24 @@
 @inject CloudSync Sync
 @inject HabitStore Store
 
-@if (Store.Glass)
-{
-    @* the glass look: a floating glass bar that bends what passes under its edges, and + beside it *@
-    <div class="gtabs">
-        <nav class="gbar g lg-bend" aria-label="Main">
-            <NavLink class="gtab" href="" Match="NavLinkMatch.All">
-                <Icon Name="circle-check" Size="23" Stroke="2" />
-                <span>Today</span>
-            </NavLink>
-            <NavLink class="gtab" href="summary">
-                <Icon Name="chart" Size="23" Stroke="2" />
-                <span>Progress</span>
-            </NavLink>
-            <NavLink class="gtab you" href="settings">
-                <span class="me">@if (Sync.Photo is { } gphoto) { <img src="@gphoto" alt="" decoding="sync" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } ginitials) { @ginitials } else { <Icon Name="user" Size="15" /> }</span>
-                <span>You</span>
-            </NavLink>
-        </nav>
-        <a class="gfab g lg-bend" href="habit/new" aria-label="Add habit"><Icon Name="plus" Size="26" Stroke="2.25" /></a>
-    </div>
-}
-else
-{
-<nav class="tabbar" aria-label="Main">
-    <NavLink class="tab" href="" Match="NavLinkMatch.All">
-        <Icon Name="circle-check" Size="24" />
-        <span>Today</span>
-    </NavLink>
-    <NavLink class="tab" href="summary">
-        <Icon Name="chart" Size="24" />
-        <span>Progress</span>
-    </NavLink>
-    @* the third tab is you: your Google photo, your initials, or a person; it opens your profile and settings *@
-    <NavLink class="tab you" href="settings">
-        <span class="me">@if (Sync.Photo is { } photo) { <img src="@photo" alt="" decoding="sync" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } initials) { @initials } else { <Icon Name="user" Size="16" /> }</span>
-        <span>You</span>
-    </NavLink>
-</nav>
-}
+@* a floating glass bar that bends what passes under its edges, and + beside it *@
+<div class="gtabs">
+    <nav class="gbar g lg-bend" aria-label="Main">
+        <NavLink class="gtab" href="" Match="NavLinkMatch.All">
+            <Icon Name="circle-check" Size="23" Stroke="2" />
+            <span>Today</span>
+        </NavLink>
+        <NavLink class="gtab" href="summary">
+            <Icon Name="chart" Size="23" Stroke="2" />
+            <span>Progress</span>
+        </NavLink>
+        <NavLink class="gtab you" href="settings">
+            <span class="me">@if (Sync.Photo is { } gphoto) { <img src="@gphoto" alt="" decoding="sync" referrerpolicy="no-referrer" /> } else if (Initials is { Length: > 0 } ginitials) { @ginitials } else { <Icon Name="user" Size="15" /> }</span>
+            <span>You</span>
+        </NavLink>
+    </nav>
+    <a class="gfab g lg-bend" href="habit/new" aria-label="Add habit"><Icon Name="plus" Size="26" Stroke="2.25" /></a>
+</div>
 
 @code {
     private string Initials => Pages.AccountSettings.InitialsOf(Store.Name);
@@ -49,7 +28,7 @@ else
     {
         Sync.Changed += OnChanged;
         Store.Changed += OnChanged;
-        Store.SkinChanged += OnChanged;
+        Store.LookChanged += OnChanged;
     }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
@@ -58,6 +37,6 @@ else
     {
         Sync.Changed -= OnChanged;
         Store.Changed -= OnChanged;
-        Store.SkinChanged -= OnChanged;
+        Store.LookChanged -= OnChanged;
     }
 }

@@ -45,10 +45,10 @@ else
     </div>
 
     <div class="stats">
-        @* the glass look puts a small icon on each, so the three read at a glance *@
-        <div class="g">@if (Store.Glass) { <span class="g-sic"><Icon Name="circle-check" Size="16" Stroke="2.25" /></span> }<div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
-        <div class="g">@if (Store.Glass) { <span class="g-sic"><Icon Name="star" Size="16" Stroke="2.25" /></span> }<div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
-        <div class="g">@if (Store.Glass) { <span class="g-sic a"><Icon Name="flame" Size="16" Stroke="2.25" /></span> }<div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
+        @* a small icon on each, so the three read at a glance *@
+        <div class="g"><span class="g-sic"><Icon Name="circle-check" Size="16" Stroke="2.25" /></span><div class="v">@report.Total.Done.ToString("N0")<small>/@report.Total.Scheduled.ToString("N0")</small></div><div class="k">Check-ins</div></div>
+        <div class="g"><span class="g-sic"><Icon Name="star" Size="16" Stroke="2.25" /></span><div class="v">@report.PerfectDays</div><div class="k">Perfect days</div></div>
+        <div class="g"><span class="g-sic a"><Icon Name="flame" Size="16" Stroke="2.25" /></span><div class="v accent">@report.BestStreak</div><div class="k">Best streak</div></div>
     </div>
 
     }
@@ -60,28 +60,17 @@ else
         <div class="quitting quit-scope g">
             @foreach (var h in quitting)
             {
-                @if (Store.Glass)
-                {
-                    @* the glass look: the icon, the way to the next goal, and the days free, all in blue *@
-                    var free = h.DaysFree(Store.Today);
-                    var goal = QuitMilestones.Next(free);
-                    <a class="g-qrow" href="@($"habit/{h.Id}")">
-                        <span class="tile sm"><Icon Name="@h.Icon" Size="18" /></span>
-                        <span class="hb-mid">
-                            <span class="nm">@h.Name</span>
-                            <span class="track"><span style="width:@((QuitMilestones.Progress(free) * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></span></span>
-                        </span>
-                        <span class="r"><b>@free</b><small>of @goal @(goal == 1 ? "day" : "days")</small></span>
-                    </a>
-                }
-                else
-                {
-                    <a class="q-row" href="@($"habit/{h.Id}")">
-                        <span class="q-name">@h.Name</span>
-                        <span class="q-best">@h.QuitYearOn(Store.Today)!.Free of @h.QuitYearOn(Store.Today)!.Total this year</span>
-                        <span class="q-n">@h.DaysFree(Store.Today)</span>
-                    </a>
-                }
+                @* the icon, the way to the next goal, and the days free, all in blue *@
+                var free = h.DaysFree(Store.Today);
+                var goal = QuitMilestones.Next(free);
+                <a class="g-qrow" href="@($"habit/{h.Id}")">
+                    <span class="tile sm"><Icon Name="@h.Icon" Size="18" /></span>
+                    <span class="hb-mid">
+                        <span class="nm">@h.Name</span>
+                        <span class="track"><span style="width:@((QuitMilestones.Progress(free) * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></span></span>
+                    </span>
+                    <span class="r"><b>@free</b><small>of @goal @(goal == 1 ? "day" : "days")</small></span>
+                </a>
             }
         </div>
     }
@@ -116,16 +105,16 @@ else
             }
             @if (report.HardestDay is { } h)
             {
-                <div class="ins"><span class="ik">Hardest day</span><span class="iv">@if (Store.Glass) { <span class="tile sm g-cal-ic"><Icon Name="calendar" Size="16" /><b>@Culture.DateTimeFormat.GetAbbreviatedDayName(h.Day)[..1]</b></span> }@Culture.DateTimeFormat.GetDayName(h.Day) · @h.Tally.Percent%</span></div>
+                <div class="ins"><span class="ik">Hardest day</span><span class="iv"><span class="tile sm g-cal-ic"><Icon Name="calendar" Size="16" /><b>@Culture.DateTimeFormat.GetAbbreviatedDayName(h.Day)[..1]</b></span>@Culture.DateTimeFormat.GetDayName(h.Day) · @h.Tally.Percent%</span></div>
             }
         </div>
     }
 
     <div class="section"><span>Habits</span><span>Done of scheduled</span></div>
     <div class="g-box g">
-    @if (Store.Glass && report.Habits.Count > 0)
+    @if (report.Habits.Count > 0)
     {
-        @* the glass look: 70% and up green, 40 to 69 amber, below that red *@
+        @* 70% and up green, 40 to 69 amber, below that red *@
         <div class="g-tleg"><span><i class="t-hi"></i>Strong</span><span><i class="t-md"></i>Steady</span><span><i class="t-lo"></i>Needs care</span></div>
     }
     @for (var ri = 0; ri < report.Habits.Count; ri++)
@@ -220,9 +209,9 @@ else
         _ => "year",
     };
 
-    /// <summary>The glass look: a habit's colour goes by its own number, so 90% is never amber beside a 95%.</summary>
+    /// <summary>A habit's colour goes by its own number, so 90% is never amber beside a 95%.</summary>
     private string Tier(int? percent) =>
-        !Store.Glass || percent is not { } p ? "" : p >= 70 ? "t-hi" : p >= 40 ? "t-md" : "t-lo";
+        percent is not { } p ? "" : p >= 70 ? "t-hi" : p >= 40 ? "t-md" : "t-lo";
 
     private string StartText => allTime.Range.Start.ToString("d MMM yyyy", Culture);
 

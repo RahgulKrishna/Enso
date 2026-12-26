@@ -37,7 +37,6 @@
     animation: g-note-out .28s ease-in forwards;
 }
 
-html:has(.tabbar) .island { bottom: calc(var(--safe-bottom) + 84px); }
 html:has(#update:not([hidden])) .island { bottom: calc(var(--safe-bottom) + 166px); }
 
 .island-in {

@@ -64,9 +64,9 @@ internal static class SystemBars
             _ => (activity.Resources?.Configuration?.UiMode & UiMode.NightMask) == UiMode.NightYes,
         };
         var icons = WindowCompat.GetInsetsController(window, window.DecorView);
-        icons.AppearanceLightStatusBars = !dark;     // dark icons on the white app, light ones on the black app
+        icons.AppearanceLightStatusBars = !dark;     // dark icons on the light page, light ones on the dark page
         icons.AppearanceLightNavigationBars = !dark;
-        window.DecorView.SetBackgroundColor(dark ? AColor.Black : AColor.White); // no flash of the other colour
+        window.DecorView.SetBackgroundColor(AColor.ParseColor(dark ? "#060B06" : "#B4D09F")); // the page's own colour (--g-page): no flash of another
     }
 
     /// <summary>Keeps the page told how tall the bars are (they change with rotation, and with gestures or buttons).</summary>

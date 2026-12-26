@@ -91,16 +91,4 @@ public class SettingsPageTests : AppTestContext
         Assert.StartsWith("date,habit,count,goal,done\n", Browser.LastDownload!.Value.Text);
         Assert.Equal("enso-2026-12-03.csv", Browser.LastDownload.Value.Name);
     }
-
-    [Fact]
-    public void Erase_asks_first_then_clears()
-    {
-        var cut = Render<DataSettings>();
-
-        cut.Find("button.it.danger").Click();
-        Assert.NotEmpty(Store.Active); // nothing erased yet
-
-        cut.Find(".confirm .confirm-yes").Click();
-        Assert.Empty(Store.Active);
-    }
 }

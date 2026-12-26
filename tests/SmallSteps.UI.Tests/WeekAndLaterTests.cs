@@ -25,12 +25,9 @@ public class WeeklyRecapTests : AppTestContext
         }
     }
 
-    [Theory]
-    [InlineData("classic")]
-    [InlineData("glass")]
-    public async Task On_monday_today_looks_back_at_last_week_until_its_closed(string skin)
+    [Fact]
+    public async Task On_monday_today_looks_back_at_last_week_until_its_closed()
     {
-        await Store.SetSkinAsync(skin);
         await ToMondayAsync();
 
         var cut = Render<Today>();
@@ -59,7 +56,6 @@ public class WeeklyRecapTests : AppTestContext
     [Fact]
     public async Task Up_next_opens_the_habit_and_progress_once_all_is_done()
     {
-        await Store.SetSkinAsync("glass");
         var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
         var cut = Render<Today>();
         Assert.Equal($"habit/{read.Id}", cut.Find(".g-up").GetAttribute("href"));
@@ -71,7 +67,6 @@ public class WeeklyRecapTests : AppTestContext
     [Fact]
     public async Task The_chip_never_says_0_days()
     {
-        await Store.SetSkinAsync("glass");
         var read = await Store.AddAsync("Read", "book-open", null, Habit.EveryDay);
         Assert.Equal("Start today", Render<Today>().Find(".g-pchip").TextContent.Trim());
 

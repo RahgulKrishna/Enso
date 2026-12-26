@@ -1,8 +1,8 @@
 @inject HabitStore Store
 
-@* The glass look's habit card on Today: the name and the action, and a visual only for what's done more than once a
-   day (water fills a glass; other counts fill bars). A once-a-day habit gets the small plain card. Taps do what the
-   classic row does: the card opens the habit, the button ticks it, a long press picks. Done, the card goes darker. *@
+@* A habit's card on Today: the name and the action, and a visual only for what's done more than once a
+   day (water fills a glass; other counts fill bars). A once-a-day habit gets the small plain card. Taps do what
+   HabitRow (the list) does: the card opens the habit, the button ticks it, a long press picks. Done, the card goes darker. *@
 <div class="gc g @(Habit.IsQuit ? "quit g-quit" : Big ? "big" : "sm") @Tone @(Done && !Selecting ? "d" : "") @(Rest ? "rest" : "") @(Selected ? "sel" : "")"
      data-id="@Habit.Id" data-land="@Habit.Id"
      @oncontextmenu="LongPressAsync" @oncontextmenu:preventDefault="OnLongPress.HasDelegate">

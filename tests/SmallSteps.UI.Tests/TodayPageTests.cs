@@ -12,15 +12,14 @@ public class TodayPageTests : AppTestContext
     {
         var cut = Render<Today>();
 
-        Assert.Equal("Thursday, 3 December", cut.Find(".eyebrow").TextContent);
+        Assert.Equal("Thursday, 3 December", cut.Find(".g-date").TextContent);
         Assert.Equal("Good morning", cut.Find("h1").TextContent); // the greeting is the title; 9:41 on the test clock
-        Assert.Equal("1 of 6 done", cut.Find(".count-main").TextContent);
-        Assert.Equal("5 left this morning", cut.Find(".count-sub").TextContent);
-        Assert.Contains("stroke-dasharray", cut.Find(".ring-fill").OuterHtml); // a sixth of the ring
+        Assert.Equal("1/6", cut.Find(".g-ring b").TextContent);
+        Assert.NotNull(cut.Find(".g-ring .arc")); // a sixth of the ring
     }
 
     [Fact]
-    public async Task The_title_greets_you_by_name_and_the_ring_follows_the_day()
+    public async Task The_title_greets_you_by_name_and_names_a_past_day()
     {
         await Store.SetNameAsync("Alex");
         Clock.Advance(TimeSpan.FromHours(9)); // 18:41
@@ -28,9 +27,11 @@ public class TodayPageTests : AppTestContext
         var cut = Render<Today>();
 
         Assert.Equal("Good evening, Alex", cut.Find("h1").TextContent);
-        Assert.Equal("5 left this evening", cut.Find(".count-sub").TextContent);
         cut.FindAll("button.day").First().Click(); // the first day of this week, before today
-        Assert.DoesNotContain("this evening", cut.Find(".count-sub").TextContent);
+        Assert.Equal("Monday", cut.Find("h1").TextContent);
+        Assert.Equal("Tap a habit to change it", cut.Find(".g-up .lab").TextContent);
+        cut.Find(".g-back").Click();
+        Assert.Equal("Good evening, Alex", cut.Find("h1").TextContent);
     }
 
     [Fact]
@@ -38,26 +39,27 @@ public class TodayPageTests : AppTestContext
     {
         var cut = Render<Today>();
 
-        cut.FindAll("button.tick")[2].Click(); // Run (scheduled Thursday)
+        cut.Find(".gc[data-id=s-run] .mk").Click(); // Run (scheduled Thursday)
 
-        Assert.Equal("2 of 6 done", cut.Find(".count-main").TextContent);
+        Assert.Equal("2/6", cut.Find(".g-ring b").TextContent);
         Assert.Contains("s-run", Browser.Storage["smallsteps.v1"]);
     }
 
     [Fact]
-    public async Task A_habit_without_a_note_shows_no_days_under_its_name()
+    public async Task A_habit_without_a_note_shows_its_days_under_its_name()
     {
         await Store.AddAsync("Boxing club", "dumbbell", null, SmallSteps.Core.Habit.Weekdays);
 
         var cut = Render<Today>();
 
-        var row = cut.FindAll(".row").Single(r => r.TextContent.Contains("Boxing club"));
-        Assert.Empty(row.QuerySelectorAll(".hint")); // not "Mon, Tue, Wed, Thu, Fri"
+        var card = cut.FindAll(".gc").Single(r => r.TextContent.Contains("Boxing club"));
+        Assert.Equal("Mon, Tue, Wed, Thu, Fri", card.QuerySelector(".me")!.TextContent);
     }
 
     [Fact]
-    public void Hints_show_note_first()
+    public async Task Hints_show_note_first()
     {
+        await Store.SetHabitsAsAsync("list");
         var cut = Render<Today>();
 
         var hints = cut.FindAll(".hint").Select(h => h.TextContent).ToList();
@@ -70,7 +72,7 @@ public class TodayPageTests : AppTestContext
     {
         var cut = Render<Today>();
 
-        Assert.Equal("habit/s-read", cut.Find("a.main").GetAttribute("href"));
+        Assert.Equal("habit/s-read", cut.Find(".gc[data-id=s-read] a.hit").GetAttribute("href"));
     }
 
     [Fact]
@@ -91,10 +93,10 @@ public class TodayPageTests : AppTestContext
         var before = Store.Active.Count;
         var archivedBefore = Store.Archived.Count;
 
-        cut.FindAll(".row")[0].ContextMenu();
-        Assert.Single(cut.FindAll(".row.selected"));
-        cut.FindAll(".row .pick")[1].Click();
-        Assert.Equal("2 selected", cut.Find(".list-foot .sub").TextContent);
+        cut.FindAll(".gc")[0].ContextMenu();
+        Assert.Single(cut.FindAll(".gc.sel"));
+        cut.FindAll(".gc .hit")[1].Click();
+        Assert.Equal("2 selected", cut.Find(".g-ttl b").TextContent);
 
         cut.FindAll(".pick-act")[0].Click();
 
@@ -111,7 +113,7 @@ public class TodayPageTests : AppTestContext
         var archivedBefore = Store.Archived.Count;
 
         cut.Find(".pick-start").Click();
-        cut.FindAll(".row .pick")[0].Click();
+        cut.FindAll(".gc .hit")[0].Click();
         cut.Find(".pick-act.danger").Click();
         Assert.Equal(before, Store.Active.Count);
         Assert.Contains("Delete 1 habit?", cut.Find(".pick-ask").TextContent);

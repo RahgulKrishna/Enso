@@ -82,7 +82,7 @@
         _ => Task.CompletedTask,
     };
 
-    // the glass look: a soft click for each value that goes past the middle band, as on a phone's clock
+    // a soft click for each value that goes past the middle band, as on a phone's clock
     private int heard = -1;
 
     protected override void OnAfterRender(bool firstRender)
@@ -97,7 +97,7 @@
             return;
         var passed = Math.Abs(now - heard);
         heard = now;
-        if (Services.GetService(typeof(HabitStore)) is HabitStore { Glass: true, SoundsOn: true }
+        if (Services.GetService(typeof(HabitStore)) is HabitStore { SoundsOn: true }
             && Services.GetService(typeof(IBrowser)) is IBrowser browser)
             _ = Click(browser, passed);
     }
