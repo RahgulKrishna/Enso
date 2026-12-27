@@ -1,85 +1,72 @@
-using Android.Appwidget;
+using Android.Content.Res;
 using Android.Graphics;
-using Android.Views;
+using Android.Graphics.Drawables;
 using Android.Widget;
-using Canvas = Android.Graphics.Canvas;
+using SmallSteps.UI.Services;
 using Color = Android.Graphics.Color;
-using Paint = Android.Graphics.Paint;
-using RectF = Android.Graphics.RectF;
 
 namespace SmallSteps.Mobile;
 
 /// <summary>
-/// The widgets' one look, whichever look the app has: its dark glass (the dark tokens of glass.css), see-through with a
-/// bright rim, so the wallpaper shows; dark enough for white words on any wallpaper. Android can't blur behind a widget.
+/// The widgets' colours: black with white, or white with black, as the app's theme. Blue is for habits to quit, red for
+/// slips. The same values are in Resources/values(-night)/colors.xml: with the theme "System" Android picks between those
+/// by itself, so a widget follows the phone's dark mode without the app running.
 /// </summary>
-internal static class WidgetLook
+internal sealed record WidgetLook(Color Page, Color Edge, Color Ink, Color Muted, Color Tile, Color Track, Color Day, Color Quit, Color Danger)
 {
-    public static readonly Color Ink = Color.ParseColor("#F4F7EE");
-    public static readonly Color Muted = Color.ParseColor("#C6CDBE");
-    public static readonly Color Faint = Color.Argb(80, 255, 255, 255);
-    public static readonly Color Tile = Color.Argb(30, 255, 255, 255);
-    public static readonly Color Track = Color.Argb(38, 255, 255, 255);
+    public static readonly WidgetLook Dark = new(Hex("#000000"), Hex("#1C1C1E"), Hex("#FFFFFF"), Hex("#A1A1A6"), Hex("#1C1C1E"),
+        Hex("#333336"), Hex("#77777C"), Hex("#6CC8E8"), Hex("#FF6B5E"));
 
-    /// <summary>A check-in: mint, and sky blue for water, as on Today's cards.</summary>
-    public static readonly Color Mark = Color.ParseColor("#7FE0C4");
-    public static readonly Color Water = Color.ParseColor("#62B8FF");
+    public static readonly WidgetLook Light = new(Hex("#FFFFFF"), Hex("#E3E3E8"), Hex("#111111"), Hex("#6B6B70"), Hex("#F2F2F7"),
+        Hex("#E0E0E6"), Hex("#A0A0A8"), Hex("#1D7FA6"), Hex("#C9372C"));
 
-    /// <summary>Today's ring and bar, and the bars of the other days.</summary>
-    public static readonly Color Main = Color.ParseColor("#A6D14A");
-    public static readonly Color Day = Color.Argb(120, 244, 247, 238);
+    private static Color Hex(string hex) => Color.ParseColor(hex);
 
-    /// <summary>Habits to quit.</summary>
-    public static readonly Color Quit = Color.ParseColor("#6CC8E8");
-    public static readonly Color Danger = Color.ParseColor("#FF6B5E");
+    /// <summary>The corners of every widget, in dp.</summary>
+    public const float Corner = 26;
+}
 
-    /// <summary>
-    /// The glass behind a layout widget, drawn as large as the widget. If it can't be, the plain glass of the layout
-    /// (enso_widget_bg) stays.
-    /// </summary>
-    public static void Back(RemoteViews views, AppWidgetManager manager, int id, int root, float w, float h)
+/// <summary>Puts words and pictures on a widget in the right colours for the theme ("system", "light" or "dark").</summary>
+internal sealed class WidgetPainter(string? theme)
+{
+    private readonly bool _system = theme is not ("light" or "dark");
+
+    /// <summary>The look to draw in when only one can be given.</summary>
+    private readonly WidgetLook _one = theme switch
     {
-        try
+        "dark" => WidgetLook.Dark,
+        "light" => WidgetLook.Light,
+        _ => (HomeWidget.Ctx.Resources?.Configuration?.UiMode & UiMode.NightMask) == UiMode.NightYes ? WidgetLook.Dark : WidgetLook.Light,
+    };
+
+    /// <summary>Android 12 and up can hold both looks and switch with the phone's dark mode by itself.</summary>
+    private bool Both => _system && OperatingSystem.IsAndroidVersionAtLeast(31);
+
+    /// <summary>The widget's own rounded page behind everything.</summary>
+    public void Page(RemoteViews views, int root) =>
+        views.SetInt(root, "setBackgroundResource", Both ? Resource.Drawable.enso_widget_bg
+            : _one == WidgetLook.Dark ? Resource.Drawable.enso_widget_dark : Resource.Drawable.enso_widget_light);
+
+    public void Ink(RemoteViews views, params int[] ids) => Words(views, ids, Resource.Color.widget_ink, _one.Ink);
+
+    public void Muted(RemoteViews views, params int[] ids) => Words(views, ids, Resource.Color.widget_muted, _one.Muted);
+
+    private void Words(RemoteViews views, int[] ids, int resource, Color colour)
+    {
+        foreach (var id in ids)
         {
-            (w, h) = OverviewWidgets.SizeOf(manager, id, w, h);
-            var bitmap = HomeWidget.NewBitmap(w, h, out var canvas);
-            Pane(canvas, w, h, 24);
-            views.SetImageViewBitmap(Resource.Id.glass_back, bitmap);
-            views.SetViewVisibility(Resource.Id.glass_back, ViewStates.Visible);
-            views.SetInt(root, "setBackgroundResource", 0);
-        }
-        catch (Exception e)
-        {
-            AndroidPhoneAlarms.Log("widget glass: " + e.GetType().Name);
+            if (_system && OperatingSystem.IsAndroidVersionAtLeast(31))
+                views.SetColor(id, "setTextColor", resource);
+            else
+                views.SetTextColor(id, colour);
         }
     }
 
-    /// <summary>The glass pane: dark green, lit from the top left, with a rim bright at two corners. Sizes in dp.</summary>
-    public static void Pane(Canvas canvas, float w, float h, float radius)
+    public void Picture(RemoteViews views, int id, Func<WidgetLook, Bitmap> draw)
     {
-        var dp = HomeWidget.Dp;
-        var (right, bottom) = (w * dp, h * dp);
-        var fill = new Paint(PaintFlags.AntiAlias);
-        fill.SetShader(Slope(right, bottom, [Argb(0xD0, 0x24, 0x3A, 0x1A), Argb(0xD8, 0x0C, 0x17, 0x0E), Argb(0xD8, 0x0A, 0x1C, 0x18)], [0f, 0.55f, 1f]));
-        canvas.DrawRoundRect(new RectF(0, 0, right, bottom), radius * dp, radius * dp, fill);
-        Rim(canvas, 0, 0, w, h, radius);
+        if (_system && OperatingSystem.IsAndroidVersionAtLeast(31))
+            views.SetIcon(id, "setImageIcon", Icon.CreateWithBitmap(draw(WidgetLook.Light)), Icon.CreateWithBitmap(draw(WidgetLook.Dark)));
+        else
+            views.SetImageViewBitmap(id, draw(_one));
     }
-
-    /// <summary>A bright line at the top-left and bottom-right corners, faint between them.</summary>
-    public static void Rim(Canvas canvas, float l, float t, float r, float b, float radius)
-    {
-        var dp = HomeWidget.Dp;
-        var half = 0.6f * dp;
-        var rim = new Paint(PaintFlags.AntiAlias) { StrokeWidth = half * 2 };
-        rim.SetStyle(Paint.Style.Stroke);
-        rim.SetShader(new LinearGradient(l * dp, t * dp, r * dp, b * dp,
-            new int[] { Argb(0xB0, 255, 255, 255), Argb(0x24, 255, 255, 255), Argb(0x24, 255, 255, 255), Argb(0x80, 255, 255, 255) },
-            new float[] { 0f, 0.3f, 0.72f, 1f }, Shader.TileMode.Clamp!));
-        canvas.DrawRoundRect(new RectF(l * dp + half, t * dp + half, r * dp - half, b * dp - half), radius * dp - half, radius * dp - half, rim);
-    }
-
-    private static LinearGradient Slope(float right, float bottom, int[] colours, float[] at) =>
-        new(0, 0, right, bottom, colours, at, Shader.TileMode.Clamp!);
-
-    private static int Argb(int a, int r, int g, int b) => unchecked((a << 24) | (r << 16) | (g << 8) | b);
 }

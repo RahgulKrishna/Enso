@@ -1,54 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the small progress widget: today's ring, "Today", and the streak -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- the small progress widget: "Today", "2/5" large, a bar in as many parts, and the streak -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/progress_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/enso_widget_bg"
+    android:orientation="vertical"
+    android:padding="14dp">
 
-    <!-- the glass pane, drawn to the widget's size -->
-    <ImageView
-        android:id="@+id/glass_back"
+    <TextView
+        android:id="@+id/progress_title"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:visibility="gone" />
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="Today"
+        android:textColor="@color/widget_muted"
+        android:textSize="12sp" />
 
-    <LinearLayout android:id="@+id/progress_root"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/enso_widget_bg"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="12dp">
-        <ImageView
-            android:id="@+id/progress_ring"
-            android:layout_width="78dp"
-            android:layout_height="78dp" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
         <TextView
+            android:id="@+id/progress_done"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Today"
-            android:textColor="#F4F7EE"
-            android:textSize="12sp" />
-        <LinearLayout
+            android:fontFamily="sans-serif-black"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.04"
+            android:maxLines="1"
+            android:textColor="@color/widget_ink"
+            android:textSize="48dp" />
+
+        <TextView
+            android:id="@+id/progress_due"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-            <ImageView
-                android:id="@+id/progress_flame"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="3dp"
-                android:importantForAccessibility="no" />
-            <TextView
-                android:id="@+id/progress_streak"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:textColor="#C6CDBE"
-                android:textSize="11sp" />
-        </LinearLayout>
+            android:fontFamily="sans-serif-black"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/widget_muted"
+            android:textSize="28dp" />
     </LinearLayout>
-</FrameLayout>
+
+    <ImageView
+        android:id="@+id/progress_parts"
+        android:layout_width="match_parent"
+        android:layout_height="7dp"
+        android:scaleType="fitXY" />
+
+    <TextView
+        android:id="@+id/progress_streak"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:maxLines="1"
+        android:textColor="@color/widget_muted"
+        android:textSize="12sp" />
+</LinearLayout>

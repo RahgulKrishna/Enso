@@ -2,9 +2,10 @@
 @implements IDisposable
 @inject HabitStore Store
 @inject IPhoneAlarms Alarms
+@inject NavigationManager Nav
 
 @* Keeps the phone's alarms in step with the habits, and checks in each "I will" answered on the phone's own alarm
-   screen or in a notification (they ring and are answered without the app). Shows nothing. *@
+   screen or in a notification (they ring and are answered without the app). Opens the page a tap on a widget asked for. Shows nothing. *@
 
 @code {
     private bool loaded;
@@ -21,11 +22,28 @@
         Store.SkinChanged += OnChanged; // the alarm screen follows the look and its colour
         Alarms.MarkedDone += OnMarkedDone;
         Alarms.Changed += OnMarkedDone; // back in the app: anything answered while it was closed
+        WidgetLink.Asked += OnAsked;
         Sync();
+        OpenPage(); // a widget opened the app
         await CheckInAsync(); // answered before the app started
     }
 
     private void OnChanged() => Sync();
+
+    private void OnAsked()
+    {
+        if (loaded)
+            _ = InvokeAsync(OpenPage);
+    }
+
+    /// <summary>A habit's page, or New habit. Not before the first setup: there it would jump over the welcome.</summary>
+    private void OpenPage()
+    {
+        if (WidgetLink.Take() is not { } page || !Store.Onboarded || Nav.ToBaseRelativePath(Nav.Uri) == page)
+            return;
+        if (page == "habit/new" || Store.Active.Any(h => page == "habit/" + h.Id))
+            Nav.NavigateTo(page);
+    }
 
     /// <summary>Signed out or erased: the reminder logs were about habits that are gone, so they go too.</summary>
     private void OnWiped()
@@ -89,5 +107,6 @@
         Store.SkinChanged -= OnChanged;
         Alarms.MarkedDone -= OnMarkedDone;
         Alarms.Changed -= OnMarkedDone;
+        WidgetLink.Asked -= OnAsked;
     }
 }

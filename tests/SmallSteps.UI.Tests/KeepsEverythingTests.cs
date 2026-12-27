@@ -260,7 +260,7 @@ public class AnsweredRemindersTests : AppTestContext
         await Store.TapAsync(read.Id, Today);
         await Store.SetRestAsync(gym.Id, Today, true);
         var book = WidgetBook.From(Store);
-        Assert.Equal("All done", WidgetBook.CountText(book.On(Today)));
+        Assert.Equal("All done for today", WidgetBook.TitleText(book.On(Today)));
 
         Assert.True(book.Tap(gym.Id, Today.AddDays(1)));
 

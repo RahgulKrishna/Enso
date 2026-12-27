@@ -9,6 +9,8 @@ app's errors from logcat go to the run's annotations and summary; screenshots go
 Exits 1 if a step didn't reach the screen it should.
 """
 
+import html
+import json
 import os
 import re
 import subprocess
@@ -263,6 +265,155 @@ def app_errors() -> str:
                           r"Calling main entry com\.android\.commands|Shutting down VM)", line)
     ]
     return "\n".join(keep[-120:])
+
+
+# ---------- the Today widget on the launcher ----------
+
+WIDGET_PREFS = f"/data/data/{PKG}/shared_prefs/enso.widget.xml"
+
+
+def home() -> None:
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(1.5)
+
+
+def middle(b: tuple[int, int, int, int]) -> tuple[str, str]:
+    return str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)
+
+
+def place_today_widget() -> str:
+    """Long press on the home screen → Widgets → Ensō → drags "Ensō today" out. '' when it's there, else what went wrong."""
+    width, height = screen_size()
+    home()
+    spot = (str(width // 2), str(int(height * 0.42)))
+    adb("shell", "input", "swipe", *spot, *spot, "1200")
+    time.sleep(1.5)
+    b = find("Widgets", screen())
+    if not b:
+        return "no Widgets in the home screen's menu"
+    adb("shell", "input", "tap", *middle(b))
+    time.sleep(3)
+    for _ in range(12):  # the apps are in a list by name
+        xml = screen()
+        if find("Ensō today", xml):
+            break
+        b = find("Ensō$", xml)
+        if b and b[3] < height * 0.95:
+            adb("shell", "input", "tap", *middle(b))
+            time.sleep(2)
+            continue
+        adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.8)), str(width // 2), str(int(height * 0.5)), "400")
+        time.sleep(1)
+    b = find("Ensō today", screen())
+    if b and b[1] > height * 0.85:
+        adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.8)), str(width // 2), str(int(height * 0.5)), "400")
+        time.sleep(1)
+        b = find("Ensō today", screen())
+    if not b:
+        return "Ensō today isn't in the widget list"
+    x, y = middle(b)
+    adb("shell", "input", "motionevent", "DOWN", x, y)
+    time.sleep(1.5)
+    for part in (0.75, 0.6, 0.5, 0.45, 0.45):
+        adb("shell", "input", "motionevent", "MOVE", str(width // 2), str(int(height * part)))
+        time.sleep(0.4)
+    adb("shell", "input", "motionevent", "UP", str(width // 2), str(int(height * 0.45)))
+    time.sleep(3)
+    home()
+    return "" if find("Read, ", screen()) else "it isn't on the home screen after the drag"
+
+
+def write_widget_book(theme: str, habits: int) -> None:
+    """Changes what the app saved for its widgets (the emulator is rooted), then has Android ask the widget to draw."""
+    prefs = adb("shell", "cat", WIDGET_PREFS)
+    m = re.search(r'(<string name="book">)(.*?)(</string>)', prefs, re.S)
+    if not m:
+        raise RuntimeError("no saved widget book: " + prefs[:200])
+    book = json.loads(html.unescape(m.group(2)))
+    book["theme"] = theme
+    book["habits"] = book["habits"][:1] + [dict(book["habits"][0], id=f"test{i}", name=f"Habit {i}", count=0)
+                                           for i in range(2, habits + 1)]
+    new = prefs[:m.start(2)] + html.escape(json.dumps(book), quote=True).replace("&#x27;", "'") + prefs[m.end(2):]
+    with open("widget.xml", "w", encoding="utf-8", newline="\n") as f:
+        f.write(new)
+    pid = adb("shell", "pidof", PKG).strip()
+    if pid:
+        adb("shell", "kill", "-9", *pid.split())  # it keeps the saved values in memory
+        time.sleep(1)
+    adb("push", "widget.xml", "/data/local/tmp/widget.xml")
+    adb("shell", f"cat /data/local/tmp/widget.xml > {WIDGET_PREFS}")  # cat keeps the file's owner
+    adb("shell", "am", "broadcast", "-f", "32", "-a", "android.appwidget.action.APPWIDGET_UPDATE",
+        "-n", f"{PKG}/com.rahgulkrishna.enso.HomeWidget")
+    time.sleep(4)
+
+
+def widget_page() -> str:
+    """The colour of the widget's page, at the empty right end of its title: "black", "white" or its numbers."""
+    b = find("Today$", screen())
+    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=30).stdout
+    if not b or len(raw) < 16:
+        return "not found"
+    w, h = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    at = len(raw) - w * h * 4 + ((b[1] + b[3]) // 2 * w + b[2] - 3) * 4
+    rgb = tuple(raw[at:at + 3])
+    return {(0, 0, 0): "black", (255, 255, 255): "white"}.get(rgb, str(rgb))
+
+
+def check_widget() -> None:
+    problem = place_today_widget()
+    if problem:  # the launcher's doing, not Ensō's: say so, and go on
+        shot("widget-not-placed")
+        annotate("warning", "The Today widget wasn't checked", problem + "\n" + " | ".join(texts(screen()))[:1500])
+        home()
+        return
+    shot("widget")
+    looks = {}
+    for theme in ("dark", "light", "system"):
+        write_widget_book(theme, 12)
+        for night in ("no", "yes"):
+            adb("shell", "cmd", "uimode", "night", night)
+            time.sleep(3)
+            looks[f"{theme}, phone {'dark' if night == 'yes' else 'light'}"] = widget_page()
+            shot(f"widget-{theme}-{night}")
+    want = {"dark, phone light": "black", "dark, phone dark": "black", "light, phone light": "white", "light, phone dark": "white",
+            "system, phone light": "white", "system, phone dark": "black"}
+    step("The widget is black or white as the app's theme, or the phone's with System", looks == want, screen(), str(looks))
+
+    xml = screen()
+    row = find("Habit 2", xml)
+    first = [t for t in texts(xml) if t.startswith("Habit")]
+    last = None
+    if row:
+        x = str(row[0] + 10)
+        for _ in range(12):
+            adb("shell", "input", "swipe", x, str(row[3]), x, str(max(10, row[3] - 160)), "500")
+            time.sleep(1)
+            xml = screen()
+            last = find("Habit 12, not done", xml)
+            if last:
+                break
+        time.sleep(1)
+        xml = screen()
+        last = find("Habit 12, not done", xml)
+    if last:
+        adb("shell", "input", "tap", *middle(last))
+    done, xml = wait_for("Habit 12, done", seconds=15)
+    step("The widget's list scrolls, and a tap on the last circle checks it", done is not None, xml,
+         f"Before: {first}. Last row found: {last}. In front: Ensō {in_front()}\n" + ("" if done else app_errors()[-1500:]))
+
+    b = find("Add habit", screen())
+    if b:
+        adb("shell", "input", "tap", *middle(b))
+    found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=60)
+    step("+ on the widget opens New habit", found == "What do you want to do?", xml, "" if found else f"+ at {b}\n" + app_errors()[-1500:])
+    home()
+    time.sleep(3)
+    b = find("Read$", screen())
+    if b:
+        adb("shell", "input", "tap", *middle(b))
+    found, xml = wait_for("More actions", "Something went wrong", seconds=30)
+    step("A habit's name on the widget opens its page", found == "More actions", xml, f"Read at {b}. Saw: {found}")
+    adb("shell", "cmd", "uimode", "night", "yes")
 
 
 # ---------- the run ----------
@@ -621,6 +772,12 @@ if found in ("Use without an account", "Continue with Google"):
             wait_for("Alarm screen", "Today", seconds=20)
             back()
             time.sleep(1)
+
+        try:
+            check_widget()
+        except Exception as e:
+            step("The Today widget's check ran to its end", False, screen(), f"{type(e).__name__}: {e}")
+        home()
 
         # Erase all data takes the reminder logs with it: they were about habits that are gone
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")

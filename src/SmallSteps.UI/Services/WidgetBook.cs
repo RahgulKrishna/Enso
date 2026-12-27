@@ -15,7 +15,14 @@ public sealed class WidgetBook
 
     public List<WidgetHabit> Habits { get; set; } = [];
 
+    /// <summary>The app's theme: "system", "light" or "dark". The widgets take the same.</summary>
+    public string Theme { get; set; } = "system";
+
+    /// <summary>Rows on a phone whose widgets can't scroll through a list this simply (before Android 12).</summary>
     public const int MaxRows = 6;
+
+    /// <summary>The most rows in the list that scrolls: each brings its own pictures.</summary>
+    public const int MaxListed = 40;
 
     /// <summary>The first day of the week, as the app's setting (for the progress widget's bars).</summary>
     public DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
@@ -43,6 +50,7 @@ public sealed class WidgetBook
         return new WidgetBook
         {
             Day = Text(today),
+            Theme = store.Theme,
             Habits = store.Active.Select(h => new WidgetHabit
             {
                 Id = h.Id,
@@ -147,15 +155,15 @@ public sealed class WidgetBook
             .Select(h => (h.Name, h.Icon, QuitYear.For(Parse(h.QuitFrom ?? h.QuitSince!), h.Slips?.Select(Parse), today)))
             .ToList();
 
-    /// <summary>"2 of 5 done", "All done", or "Nothing today".</summary>
-    public static string CountText(IReadOnlyList<WidgetRow> rows)
+    /// <summary>Over the date, beside "2/5": "Today", "All done for today", or "Nothing today".</summary>
+    public static string TitleText(IReadOnlyList<WidgetRow> rows)
     {
         var due = rows.Where(r => r.FreeDays is null).ToList();
-        if (due.Count == 0)
-            return "Nothing today";
-        var done = due.Count(r => r.Done);
-        return done == due.Count ? "All done" : $"{done} of {due.Count} done";
+        return due.Count == 0 ? "Nothing today" : due.All(r => r.Done) ? "All done for today" : "Today";
     }
+
+    /// <summary>"Sunday, 27 December".</summary>
+    public static string DateText(DateOnly day) => day.ToString("dddd, d MMMM", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// A tap on the widget's circle: one more for <paramref name="today"/>. False when there's nothing to count (done
@@ -245,8 +253,10 @@ public sealed record WidgetBar(DateOnly Day, string Letter, double? Part, bool I
 /// <summary>What the progress widget shows: today's ring, the week's bars and percent, and the streak.</summary>
 public sealed record WidgetProgress(int Done, int Due, double Part, IReadOnlyList<WidgetBar> Week, int? WeekPercent, int Streak)
 {
-    /// <summary>"2/5", or "–" with nothing due today.</summary>
-    public string RingText => Due == 0 ? "–" : $"{Done}/{Due}";
+    public bool AllDone => Due > 0 && Done == Due;
+
+    /// <summary>On the week widget: "Today 2/5 · 71%", without the part there's nothing for.</summary>
+    public string WeekText => string.Join(" · ", new[] { Due == 0 ? null : $"Today {Done}/{Due}", WeekPercent is { } w ? $"{w}%" : null }.OfType<string>());
 
     /// <summary>"6 day streak", "1 day streak", or "Start a streak".</summary>
     public string StreakText => Streak == 0 ? "Start a streak" : $"{Streak} day streak";

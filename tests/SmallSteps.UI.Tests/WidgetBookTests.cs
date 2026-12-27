@@ -26,7 +26,31 @@ public class WidgetBookTests : AppTestContext
         Assert.Equal("1 of 8 glasses", rows[0].Hint);
         Assert.Equal("20 min", rows[1].Hint);
         Assert.Equal(12, rows[2].FreeDays);
-        Assert.Equal("0 of 2 done", WidgetBook.CountText(rows));
+        Assert.Equal("Today", WidgetBook.TitleText(rows));
+    }
+
+    [Fact]
+    public async Task It_takes_the_apps_theme_and_says_when_nothing_is_due()
+    {
+        Assert.Equal("system", WidgetBook.From(Store).Theme);
+        await Store.SetThemeAsync("light");
+        var book = WidgetBook.From(Store);
+
+        Assert.Equal("light", book.Theme);
+        Assert.Equal("Nothing today", WidgetBook.TitleText(book.On(Today)));
+        Assert.Equal("Thursday, 3 December", WidgetBook.DateText(Today));
+        Assert.Equal("", book.ProgressOn(Today).WeekText);
+    }
+
+    [Fact]
+    public async Task A_theme_change_reaches_the_widgets()
+    {
+        var changes = 0;
+        Store.Changed += () => changes++; // the phone app draws the widgets again on it
+
+        await Store.SetThemeAsync("dark");
+
+        Assert.Equal(1, changes);
     }
 
     [Fact]
@@ -42,7 +66,7 @@ public class WidgetBookTests : AppTestContext
         Assert.True(book.IsDone(water.Id));
         Assert.False(book.Tap(water.Id, Today)); // done: nothing more
         Assert.True(book.Tap(read.Id, Today));
-        Assert.Equal("All done", WidgetBook.CountText(book.On(Today)));
+        Assert.Equal("All done for today", WidgetBook.TitleText(book.On(Today)));
     }
 
     [Fact]
@@ -66,7 +90,7 @@ public class WidgetBookTests : AppTestContext
 
         Assert.False(book.Tap(quit.Id, Today));
         Assert.False(book.Tap(weekend.Id, Today));
-        Assert.Equal("Nothing today", WidgetBook.CountText(book.On(Today)));
+        Assert.Equal("Nothing today", WidgetBook.TitleText(book.On(Today)));
     }
 
     [Fact]
@@ -80,7 +104,7 @@ public class WidgetBookTests : AppTestContext
 
         var p = book.ProgressOn(Today);
 
-        Assert.Equal("0/2", p.RingText);
+        Assert.Equal((0, 2), (p.Done, p.Due));
         Assert.Equal(0.125, p.Part, 3); // a quarter of one of the two
         Assert.Equal(["M", "T", "W", "T", "F", "S", "S"], p.Week.Select(b => b.Letter));
         Assert.True(p.Week[3].IsToday); // Thursday
@@ -100,7 +124,7 @@ public class WidgetBookTests : AppTestContext
         var p = book.ProgressOn(Today.AddDays(1)); // Friday
 
         Assert.Equal(1, p.Week[3].Part!.Value, 3); // Thursday, done
-        Assert.Equal("0/1", p.RingText);
+        Assert.Equal((0, 1), (p.Done, p.Due));
         Assert.Equal(50, p.WeekPercent);
     }
 
