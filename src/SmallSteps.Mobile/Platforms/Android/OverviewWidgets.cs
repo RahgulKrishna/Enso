@@ -158,7 +158,8 @@ internal static class OverviewWidgets
     private static void Top(Canvas canvas, RectF r, IReadOnlyList<WidgetTop> top, WidgetLook look)
     {
         Text(canvas, "Top habits", r.Left + 11, r.Top + 21, 11, look.Muted, false, Paint.Align.Left!);
-        Text(canvas, "30 days", r.Right - 11, r.Top + 21, 11, look.Muted, false, Paint.Align.Right!);
+        if (r.Width() >= 120) // a small widget has no room for both
+            Text(canvas, "30 days", r.Right - 11, r.Top + 21, 11, look.Muted, false, Paint.Align.Right!);
         if (top.Count == 0)
         {
             Text(canvas, "Check in to see them", r.CenterX(), r.CenterY() + 8, 11, look.Muted, false, Paint.Align.Center!, r.Width() - 14);
