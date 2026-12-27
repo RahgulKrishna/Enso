@@ -1,3 +1,3 @@
-- The Classic look is back: You, then Appearance, then Look
-- If you had chosen Classic or Glass before, the app opens in that look again
-- Your habits and history stay as they are
+- New home-screen widgets: black in dark mode, white in light mode
+- The Today widget shows all your habits: scroll the list and check them in there
+- Tap a habit on the widget to open its page, or + to add a new one

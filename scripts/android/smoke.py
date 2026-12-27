@@ -2,6 +2,7 @@
 
 Run by .github/workflows/android.yml (job "emulator") with the emulator already booted:
     python3 scripts/android/smoke.py out/Enso.apk
+    python3 scripts/android/smoke.py out/Enso.apk widget     (job "widget": only the home screen widget)
 
 It reads the screen through uiautomator (the app's web view shows up there with its text and button
 positions), so it needs no test hooks in the app. Every step's screen text, any error on screen and the
@@ -19,6 +20,7 @@ import time
 
 PKG = "com.rahgulkrishna.enso"
 APK = sys.argv[1] if len(sys.argv) > 1 else "out/Enso.apk"
+ONLY_WIDGET = "widget" in sys.argv[2:]
 SHOTS = "shots"
 os.makedirs(SHOTS, exist_ok=True)
 
@@ -281,46 +283,76 @@ def middle(b: tuple[int, int, int, int]) -> tuple[str, str]:
     return str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)
 
 
+def look(label: str, xml: str) -> tuple[int, int, int, int] | None:
+    """As find(), but Android's own screens name a picture in content-desc, with its text empty."""
+    for node in re.findall(r"<node [^>]*>", xml):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+        names = [html.unescape(n).strip().lower() for n in re.findall(r' (?:text|content-desc)="([^"]*)"', node)]
+        if b and any(n.startswith(label.lower()) for n in names):
+            x1, y1, x2, y2 = map(int, b.groups())
+            if x2 > x1 and y2 > y1:
+                return x1, y1, x2, y2
+    return None
+
+
 def place_today_widget() -> str:
-    """Long press on the home screen → Widgets → Ensō → drags "Ensō today" out. '' when it's there, else what went wrong."""
+    """Long press on the home screen → Widgets → Ensō → drags "Ensō today" out. '' when it's there, else what was seen."""
     width, height = screen_size()
-    home()
-    spot = (str(width // 2), str(int(height * 0.42)))
-    adb("shell", "input", "swipe", *spot, *spot, "1200")
-    time.sleep(1.5)
-    b = find("Widgets", screen())
-    if not b:
-        return "no Widgets in the home screen's menu"
-    adb("shell", "input", "tap", *middle(b))
-    time.sleep(3)
-    for _ in range(12):  # the apps are in a list by name
+    seen: list[str] = []
+
+    def note(what: str) -> str:
         xml = screen()
-        if find("Ensō today", xml):
-            break
-        b = find("Ensō$", xml)
-        if b and b[3] < height * 0.95:
-            adb("shell", "input", "tap", *middle(b))
-            time.sleep(2)
+        seen.append(f"{what}: {' | '.join(texts(xml))[:350]}")
+        return xml
+
+    def swipe(start: float, end: float) -> None:
+        adb("shell", "input", "swipe", str(width // 2), str(int(height * start)), str(width // 2), str(int(height * end)), "500")
+        time.sleep(1)
+
+    for grip in ("preview", "name"):
+        home()
+        spot = (str(width // 2), str(int(height * 0.42)))
+        adb("shell", "input", "swipe", *spot, *spot, "1200")
+        time.sleep(1.5)
+        b = look("Widgets", note("menu"))
+        if not b:
             continue
-        adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.8)), str(width // 2), str(int(height * 0.5)), "400")
-        time.sleep(1)
-    b = find("Ensō today", screen())
-    if b and b[1] > height * 0.85:
-        adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.8)), str(width // 2), str(int(height * 0.5)), "400")
-        time.sleep(1)
-        b = find("Ensō today", screen())
-    if not b:
-        return "Ensō today isn't in the widget list"
-    x, y = middle(b)
-    adb("shell", "input", "motionevent", "DOWN", x, y)
-    time.sleep(1.5)
-    for part in (0.75, 0.6, 0.5, 0.45, 0.45):
-        adb("shell", "input", "motionevent", "MOVE", str(width // 2), str(int(height * part)))
-        time.sleep(0.4)
-    adb("shell", "input", "motionevent", "UP", str(width // 2), str(int(height * 0.45)))
-    time.sleep(3)
-    home()
-    return "" if find("Read, ", screen()) else "it isn't on the home screen after the drag"
+        adb("shell", "input", "tap", *middle(b))
+        time.sleep(3)
+        for _ in range(10):  # the apps are in a list by name
+            b = find("Ensō$", screen())
+            if b and b[3] < height * 0.95:
+                break
+            swipe(0.8, 0.5)
+        if not b:
+            note("Ensō isn't in the list")
+            continue
+        adb("shell", "input", "tap", *middle(b))
+        time.sleep(3)
+        xml = note("opened")
+        for _ in range(8):  # its name under its picture, with room above to hold the picture
+            b = look("Ensō today", xml)
+            if b and height * 0.35 < b[1] < height * 0.92:
+                break
+            swipe(0.8, 0.6) if not b or b[1] >= height * 0.92 else swipe(0.6, 0.8)
+            xml = note("moved")
+        if not b:
+            continue
+        x, y = middle(b)
+        if grip == "preview":
+            y = str(b[1] - int(height * 0.08))
+        adb("shell", "input", "motionevent", "DOWN", x, y)
+        time.sleep(1.5)
+        for part in (0.75, 0.6, 0.5, 0.45, 0.45):
+            adb("shell", "input", "motionevent", "MOVE", str(width // 2), str(int(height * part)))
+            time.sleep(0.4)
+        adb("shell", "input", "motionevent", "UP", str(width // 2), str(int(height * 0.45)))
+        time.sleep(3)
+        note(f"after the drag by its {grip} from {x},{y}")
+        home()
+        if look("Read, ", note("home")):
+            return ""
+    return f"Screen {width}x{height}. " + "\n".join(seen)
 
 
 def write_widget_book(theme: str, habits: int) -> None:
@@ -361,12 +393,9 @@ def widget_page() -> str:
 
 def check_widget() -> None:
     problem = place_today_widget()
-    if problem:  # the launcher's doing, not Ensō's: say so, and go on
-        shot("widget-not-placed")
-        annotate("warning", "The Today widget wasn't checked", problem + "\n" + " | ".join(texts(screen()))[:1500])
-        home()
+    step("The Today widget goes on the home screen", not problem, screen(), problem[:2500])
+    if problem:
         return
-    shot("widget")
     looks = {}
     for theme in ("dark", "light", "system"):
         write_widget_book(theme, 12)
@@ -389,19 +418,19 @@ def check_widget() -> None:
             adb("shell", "input", "swipe", x, str(row[3]), x, str(max(10, row[3] - 160)), "500")
             time.sleep(1)
             xml = screen()
-            last = find("Habit 12, not done", xml)
+            last = look("Habit 12, not done", xml)
             if last:
                 break
         time.sleep(1)
         xml = screen()
-        last = find("Habit 12, not done", xml)
+        last = look("Habit 12, not done", xml)
     if last:
         adb("shell", "input", "tap", *middle(last))
     done, xml = wait_for("Habit 12, done", seconds=15)
     step("The widget's list scrolls, and a tap on the last circle checks it", done is not None, xml,
          f"Before: {first}. Last row found: {last}. In front: Ensō {in_front()}\n" + ("" if done else app_errors()[-1500:]))
 
-    b = find("Add habit", screen())
+    b = look("Add habit", screen())
     if b:
         adb("shell", "input", "tap", *middle(b))
     found, xml = wait_for("What do you want to do?", "Something went wrong", seconds=60)
@@ -416,6 +445,55 @@ def check_widget() -> None:
     adb("shell", "cmd", "uimode", "night", "yes")
 
 
+def report() -> None:
+    """The run's summary and annotations; exits 1 if a step failed."""
+    errors = app_errors()
+    js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]
+    if js_errors:
+        failures.append("JavaScript errors in the app")
+        annotate("error", "JavaScript errors in the app", "\n".join(js_errors[-10:]))
+    summary.extend(["## App log (errors and console)", "", "```", errors[-6000:] or "(none)", "```"])
+    annotate("warning" if errors else "notice", "App log", errors[-3500:] or "(none)")
+
+    with open(os.environ.get("GITHUB_STEP_SUMMARY", "summary.md"), "a", encoding="utf-8") as f:
+        f.write("\n".join(summary) + "\n")
+
+    annotate("notice", f"{len(passed)} steps passed", "\n".join(passed))
+
+    if failures:
+        print("Failed: " + ", ".join(failures))
+        sys.exit(1)
+    print("All steps passed.")
+
+
+def add_read() -> bool:
+    """Through the first screens to Today, with one habit, Read."""
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    for wanted, press in (("Begin", "Begin"), ("Skip", "Skip"), ("Use without an account", "Use without an account")):
+        found, xml = wait_for(wanted, seconds=90)
+        if not found:
+            return False
+        time.sleep(2)
+        tap(press)
+    found, xml = wait_for("What should we call you", seconds=30)
+    tap_class("android.widget.EditText", xml)
+    time.sleep(1)
+    adb("shell", "input", "text", "Tester")
+    hide_keyboard()
+    tap("Get started")
+    wait_for("Add your first habit", seconds=30)
+    tap("Add your first habit")
+    found, xml = wait_for("What do you want to do?", seconds=20)
+    tap("Read", xml)
+    wait_for("How many times a day?", seconds=15)
+    for _ in range(4):
+        tap("Next")
+        time.sleep(1)
+    tap("Add habit")
+    found, xml = wait_for("Read, not done", seconds=20)
+    return found is not None
+
+
 # ---------- the run ----------
 
 try:
@@ -425,6 +503,20 @@ except Exception as e:  # say why in the annotations, not only in the log
     annotate("error", "Could not install the APK", str(e))
     sys.exit(1)
 adb("logcat", "-c")
+
+if ONLY_WIDGET:
+    try:
+        ready = add_read()
+        step("A first habit for the widget", ready, screen())
+        if ready:
+            adb("root", timeout=60)
+            adb("wait-for-device", timeout=120)
+            time.sleep(2)
+            check_widget()
+    except Exception as e:
+        step("The widget check ran to its end", False, screen(), f"{type(e).__name__}: {e}")
+    report()
+    sys.exit(0)
 
 started = time.time()
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
@@ -773,12 +865,6 @@ if found in ("Use without an account", "Continue with Google"):
             back()
             time.sleep(1)
 
-        try:
-            check_widget()
-        except Exception as e:
-            step("The Today widget's check ran to its end", False, screen(), f"{type(e).__name__}: {e}")
-        home()
-
         # Erase all data takes the reminder logs with it: they were about habits that are gone
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         found, xml = wait_for("Today", "Something went wrong", seconds=30)
@@ -811,20 +897,4 @@ if found in ("Use without an account", "Continue with Google"):
              f"Erased: {erased}." + ("" if found else f"\nRow at {row}, screen {screen_size()}. 3 s after the tap: {after}. "
                                      f"Focus: {' '.join(focus)}\nApp log:\n" + app_errors()[-2000:]))
 
-errors = app_errors()
-js_errors = [line for line in errors.splitlines() if "Uncaught" in line and "0.0.0.1" in line]
-if js_errors:
-    failures.append("JavaScript errors in the app")
-    annotate("error", "JavaScript errors in the app", "\n".join(js_errors[-10:]))
-summary += ["## App log (errors and console)", "", "```", errors[-6000:] or "(none)", "```"]
-annotate("warning" if errors else "notice", "App log", errors[-3500:] or "(none)")
-
-with open(os.environ.get("GITHUB_STEP_SUMMARY", "summary.md"), "a", encoding="utf-8") as f:
-    f.write("\n".join(summary) + "\n")
-
-annotate("notice", f"{len(passed)} steps passed", "\n".join(passed))
-
-if failures:
-    print("Failed: " + ", ".join(failures))
-    sys.exit(1)
-print("All steps passed.")
+report()

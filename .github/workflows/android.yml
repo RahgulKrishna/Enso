@@ -125,12 +125,49 @@ jobs:
           path: shots
           if-no-files-found: ignore
 
+  # Puts the Today widget on another emulator's home screen: its colours, scrolling and taps. Beside the job above, so
+  # it adds no time.
+  widget:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: enso-android
+          path: out
+
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Put the widget on the home screen and use it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 scripts/android/smoke.py out/Enso.apk widget
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: widget-screens
+          path: shots
+          if-no-files-found: ignore
+
   # Publishes the tested APK as a GitHub Release, named after the app's version (v1.1.12 for ApplicationVersion 12).
   # The app checks the latest release and offers it as an update; the fixed download link is
   # https://github.com/RahgulKrishna/Enso/releases/latest/download/Enso.apk
   # Only builds signed with the Ensō key, after the emulator test passed, and only when ApplicationVersion went up.
   release:
-    needs: [apk, emulator]
+    needs: [apk, emulator, widget]
     if: github.ref == 'refs/heads/main' && needs.apk.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions:
