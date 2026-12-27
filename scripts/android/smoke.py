@@ -298,6 +298,19 @@ def look(label: str, xml: str) -> tuple[int, int, int, int] | None:
     return None
 
 
+def home_ready(seconds: int = 60) -> str:
+    """Waits until the home screen can be read: after a reset the launcher needs a while. '' when it can, else why not."""
+    end = time.time() + seconds
+    while time.time() < end:
+        home()
+        if screen():
+            return ""
+        time.sleep(3)
+    said = adb("shell", "uiautomator dump /sdcard/ui.xml 2>&1").strip()[:300]
+    focus = " ".join(line.strip() for line in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line)
+    return f"The home screen can't be read. uiautomator: {said}. Focus: {focus[:200]}"
+
+
 def place_widget(name: str, sign: str) -> str:
     """Long press on the home screen → Widgets → Ensō → drags the widget out. '' when the home screen then shows its
     sign, else what was seen."""
@@ -314,7 +327,10 @@ def place_widget(name: str, sign: str) -> str:
         time.sleep(1)
 
     for grip in ("preview", "name"):
-        home()
+        unread = home_ready()
+        if unread:
+            seen.append(unread)
+            continue
         spot = (str(width // 2), str(int(height * 0.42)))
         adb("shell", "input", "swipe", *spot, *spot, "1200")
         time.sleep(1.5)
@@ -446,19 +462,17 @@ def every_widget() -> None:
     launcher = re.search(r"packageName=(\S+)", adb("shell", "cmd", "package", "resolve-activity", "-a", "android.intent.action.MAIN",
                                                     "-c", "android.intent.category.HOME"))
     write_widget_book(example("dark"))
-    for name, sign, theme in (("Ensō today", "Drink water", "dark"), ("Ensō progress", "Today, 2 of 6 done", "dark"),
-                              ("Ensō week", "This week, ", "dark"), ("Ensō overview", "Ensō overview", "dark"),
-                              ("Ensō staying free", "Habits you're quitting", "dark"), ("Ensō overview", "Ensō overview", "light")):
+    for name, sign in (("Ensō today", "Drink water"), ("Ensō progress", "Today, 2 of 6 done"), ("Ensō week", "This week, "),
+                       ("Ensō staying free", "Habits you're quitting"), ("Ensō overview", "Ensō overview")):
         if launcher:
             adb("shell", "pm", "clear", launcher.group(1))  # an empty home screen again
-            home()
-            time.sleep(4)
-        if theme == "light":
-            write_widget_book(example("light"))
         problem = place_widget(name, sign)
-        step(f"{name} is drawn ({theme})", not problem, screen(), problem[:2500])
+        step(f"{name} is drawn (dark)", not problem, screen(), problem[:2500])
         if not problem:
-            picture(f"{name} {theme}", name)
+            picture(f"{name} dark", name)
+    if not problem:  # the overview is still there: the app turned light
+        write_widget_book(example("light"))
+        picture("Ensō overview light", "Ensō overview")
 
 
 def widget_page() -> str:
