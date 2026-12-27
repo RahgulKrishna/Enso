@@ -10,6 +10,7 @@ app's errors from logcat go to the run's annotations and summary; screenshots go
 Exits 1 if a step didn't reach the screen it should.
 """
 
+import base64
 import html
 import json
 import os
@@ -17,6 +18,8 @@ import re
 import subprocess
 import sys
 import time
+import zlib
+from datetime import date, timedelta
 
 PKG = "com.rahgulkrishna.enso"
 APK = sys.argv[1] if len(sys.argv) > 1 else "out/Enso.apk"
@@ -295,8 +298,9 @@ def look(label: str, xml: str) -> tuple[int, int, int, int] | None:
     return None
 
 
-def place_today_widget() -> str:
-    """Long press on the home screen → Widgets → Ensō → drags "Ensō today" out. '' when it's there, else what was seen."""
+def place_widget(name: str, sign: str) -> str:
+    """Long press on the home screen → Widgets → Ensō → drags the widget out. '' when the home screen then shows its
+    sign, else what was seen."""
     width, height = screen_size()
     seen: list[str] = []
 
@@ -330,11 +334,11 @@ def place_today_widget() -> str:
         adb("shell", "input", "tap", *middle(b))
         time.sleep(3)
         xml = note("opened")
-        for _ in range(8):  # its name under its picture, with room above to hold the picture
-            b = look("Ensō today", xml)
+        for _ in range(14):  # its name under its picture, with room above to hold the picture
+            b = look(name, xml)
             if b and height * 0.35 < b[1] < height * 0.92:
                 break
-            swipe(0.8, 0.6) if not b or b[1] >= height * 0.92 else swipe(0.6, 0.8)
+            swipe(0.8, 0.55) if not b or b[1] >= height * 0.92 else swipe(0.6, 0.8)
             xml = note("moved")
         if not b:
             continue
@@ -350,21 +354,19 @@ def place_today_widget() -> str:
         time.sleep(3)
         note(f"after the drag by its {grip} from {x},{y}")
         home()
-        if look("Read, ", note("home")):
+        if sign.lower() in " | ".join(texts(note("home"))).lower():
             return ""
     return f"Screen {width}x{height}. " + "\n".join(seen)
 
 
-def write_widget_book(theme: str, habits: int) -> None:
+def write_widget_book(change) -> None:
     """Changes what the app saved for its widgets (the emulator is rooted), then has Android ask the widget to draw."""
     prefs = adb("shell", "cat", WIDGET_PREFS)
     m = re.search(r'(<string name="book">)(.*?)(</string>)', prefs, re.S)
     if not m:
         raise RuntimeError("no saved widget book: " + prefs[:200])
     book = json.loads(html.unescape(m.group(2)))
-    book["theme"] = theme
-    book["habits"] = book["habits"][:1] + [dict(book["habits"][0], id=f"test{i}", name=f"Habit {i}", count=0)
-                                           for i in range(2, habits + 1)]
+    change(book)
     new = prefs[:m.start(2)] + html.escape(json.dumps(book), quote=True).replace("&#x27;", "'") + prefs[m.end(2):]
     with open("widget.xml", "w", encoding="utf-8", newline="\n") as f:
         f.write(new)
@@ -375,8 +377,88 @@ def write_widget_book(theme: str, habits: int) -> None:
     adb("push", "widget.xml", "/data/local/tmp/widget.xml")
     adb("shell", f"cat /data/local/tmp/widget.xml > {WIDGET_PREFS}")  # cat keeps the file's owner
     adb("shell", "am", "broadcast", "-f", "32", "-a", "android.appwidget.action.APPWIDGET_UPDATE",
-        "-n", f"{PKG}/com.rahgulkrishna.enso.HomeWidget")
+        "-n", f"{PKG}/com.rahgulkrishna.enso.HomeWidget", "--eia", "appWidgetIds", "1")  # without ids Android drops it
     time.sleep(4)
+
+
+def many(theme: str, habits: int):
+    """Read, and "Habit 2" to "Habit 12"."""
+    def change(book: dict) -> None:
+        book["theme"] = theme
+        book["habits"] = book["habits"][:1] + [dict(book["habits"][0], id=f"test{i}", name=f"Habit {i}", count=0)
+                                               for i in range(2, habits + 1)]
+    return change
+
+
+def example(theme: str):
+    """A week in real life, as in the design: for the pictures of every widget."""
+    def change(book: dict) -> None:
+        base = book["habits"][0]
+        today = date.fromisoformat(book["day"])
+        ago = lambda days: (today - timedelta(days=days)).isoformat()
+        rows = [("Read", "book-open", "20 min", None, 1, 1), ("Walk", "footprints", "3 km", None, 1, 1),
+                ("Drink water", "droplet", None, "glasses", 8, 5), ("Meditate", "leaf", "10 min", None, 1, 0),
+                ("Push-ups", "dumbbell", None, "reps", 20, 0), ("Journal", "pen-line", None, None, 1, 0)]
+        quits = [("Smoking", "cigarette-off", 24, [24]), ("Alcohol", "wine", 88, []), ("Scrolling", "smartphone", 12, [30, 12])]
+        book["theme"] = theme
+        book["habits"] = [dict(base, id=f"e{i}", name=n, icon=ic, note=note, unit=unit, target=target, count=count, createdOn=ago(60))
+                          for i, (n, ic, note, unit, target, count) in enumerate(rows)]
+        book["habits"] += [dict(base, id=f"q{i}", name=n, icon=ic, note=None, unit=None, target=1, count=0, createdOn=ago(100),
+                                quitSince=ago(free), quitFrom=ago(100), slips=[ago(s) for s in slips] or None)
+                           for i, (n, ic, free, slips) in enumerate(quits)]
+        book["past"] = [{"day": ago(i), "credit": c, "scheduled": 6} for i, c in ((6, 6), (5, 4.4), (4, 5.4), (3, 2.4), (2, 4.8), (1, 3.6))]
+        book.update(streak=34, consistency=78, consistencyDelta=6)
+        book["top"] = [{"name": n, "icon": ic, "percent": pc} for n, ic, pc in (("Read", "book-open", 96), ("Drink water", "droplet", 88),
+                       ("Meditate", "leaf", 81), ("Walk", "footprints", 64), ("Sleep by 11", "moon", 52))]
+    return change
+
+
+def picture(title: str, label: str) -> None:
+    """Puts the widget itself in the run's annotations, as a small grey PNG in base64: the screenshots need a sign-in."""
+    b = look(label, screen())
+    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=30).stdout
+    if not b or len(raw) < 16:
+        annotate("warning", f"picture {title}", "nothing to show")
+        return
+    w, h = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    start = len(raw) - w * h * 4
+    x1, y1, x2, y2 = b[0], b[1], min(b[2], w), min(b[3], h)
+    rows = bytearray()
+    for y in range(y1, y2):
+        grey = [min(15, sum(raw[start + (y * w + x) * 4 + k] for k in range(3)) // 48) & 14 for x in range(x1, x2)]
+        grey += [0] * (len(grey) % 2)
+        rows += b"\0" + bytes(grey[i] << 4 | grey[i + 1] for i in range(0, len(grey), 2))
+    chunk = lambda kind, data: len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+    size = (x2 - x1 + (x2 - x1) % 2).to_bytes(4, "big") + (y2 - y1).to_bytes(4, "big")
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", size + b"\x04\0\0\0\0") + chunk(b"IDAT", zlib.compress(bytes(rows), 9))
+                           + chunk(b"IEND", b"")).decode()
+    parts = [png[i:i + 3400] for i in range(0, len(png), 3400)]
+    for i, part in enumerate(parts):  # GitHub keeps 10 of a kind in one step
+        annotate(("notice", "warning")[len(pictures) % 2], f"picture {title} {i + 1}/{len(parts)}", part)
+    pictures.append(title)
+
+
+pictures: list[str] = []
+
+
+def every_widget() -> None:
+    """Each widget on an empty home screen, with the example's numbers."""
+    launcher = re.search(r"packageName=(\S+)", adb("shell", "cmd", "package", "resolve-activity", "-a", "android.intent.action.MAIN",
+                                                    "-c", "android.intent.category.HOME"))
+    write_widget_book(example("dark"))
+    for name, sign, theme in (("Ensō today", "Drink water", "dark"), ("Ensō progress", "Today, 2 of 6 done", "dark"),
+                              ("Ensō week", "This week, ", "dark"), ("Ensō overview", "Ensō overview", "dark"),
+                              ("Ensō staying free", "Habits you're quitting", "dark"), ("Ensō overview", "Ensō overview", "light")):
+        if launcher:
+            adb("shell", "pm", "clear", launcher.group(1))  # an empty home screen again
+            home()
+            time.sleep(4)
+        if theme == "light":
+            write_widget_book(example("light"))
+        problem = place_widget(name, sign)
+        step(f"{name} is drawn ({theme})", not problem, screen(), problem[:2500])
+        if not problem:
+            picture(f"{name} {theme}", name)
 
 
 def widget_page() -> str:
@@ -392,13 +474,13 @@ def widget_page() -> str:
 
 
 def check_widget() -> None:
-    problem = place_today_widget()
+    problem = place_widget("Ensō today", "Read, ")
     step("The Today widget goes on the home screen", not problem, screen(), problem[:2500])
     if problem:
         return
     looks = {}
     for theme in ("dark", "light", "system"):
-        write_widget_book(theme, 12)
+        write_widget_book(many(theme, 12))
         for night in ("no", "yes"):
             adb("shell", "cmd", "uimode", "night", night)
             time.sleep(3)
@@ -442,7 +524,8 @@ def check_widget() -> None:
         adb("shell", "input", "tap", *middle(b))
     found, xml = wait_for("More actions", "Something went wrong", seconds=30)
     step("A habit's name on the widget opens its page", found == "More actions", xml, f"Read at {b}. Saw: {found}")
-    adb("shell", "cmd", "uimode", "night", "yes")
+    home()
+    every_widget()
 
 
 def report() -> None:
