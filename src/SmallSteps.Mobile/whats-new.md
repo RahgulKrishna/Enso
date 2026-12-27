@@ -1,3 +1,4 @@
+- The overview widget stays easy to read when you make it small
 - New home-screen widgets: black in dark mode, white in light mode
 - The Today widget shows all your habits: scroll the list and check them in there
 - Tap a habit on the widget to open its page, or + to add a new one
