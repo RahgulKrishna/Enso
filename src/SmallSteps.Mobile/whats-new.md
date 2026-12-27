@@ -1,3 +1,3 @@
-- One look for the whole app: the glass look, for everyone
-- The Classic look is gone; your habits and history stay as they are
-- Today shows habits as cards; for rows, open You, then Habits as
+- The Classic look is back: You, then Appearance, then Look
+- If you had chosen Classic or Glass before, the app opens in that look again
+- Your habits and history stay as they are
