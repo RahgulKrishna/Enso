@@ -534,7 +534,7 @@
         if (day >= habit.QuitSince!.Value)
             return $"Your count starts again from that day. Your best run, {run}, is kept.";
         var free = habit.DaysFree(Store.Today);
-        return $"Your {free} {(free == 1 ? "day" : "days")} free since then stay. Your best run is {run}.";
+        return $"Your current run, {free} {(free == 1 ? "day" : "days")}, stays. Your best run is {run}.";
     }
 
     private void PickSlip(string? value)

@@ -555,7 +555,9 @@ def report() -> None:
     with open(os.environ.get("GITHUB_STEP_SUMMARY", "summary.md"), "a", encoding="utf-8") as f:
         f.write("\n".join(summary) + "\n")
 
-    annotate("notice", f"{len(passed)} steps passed", "\n".join(passed))
+    # the names first: GitHub cuts a long note, and the last steps would be missing without a word
+    annotate("notice", f"{len(passed)} steps passed",
+             "\n".join(p.split(" (", 1)[0] for p in passed) + "\n\n" + "\n".join(passed))
 
     if failures:
         print("Failed: " + ", ".join(failures))
