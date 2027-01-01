@@ -47,22 +47,25 @@ public sealed class MainPage : ContentPage
 /// </summary>
 internal sealed class Back : AndroidX.Activity.OnBackPressedCallback
 {
-    private static bool _registered;
+    private static Back? _current;
     private readonly BlazorWebView _view;
 
     private Back(BlazorWebView view) : base(true) => _view = view;
 
     public static void Register(BlazorWebView view)
     {
-        if (_registered || view.Handler?.PlatformView is not Android.Webkit.WebView web)
+        if (view.Handler?.PlatformView is not Android.Webkit.WebView web)
             return;
         // after the web view is attached, so this callback is added last and runs first
         web.Post(() =>
         {
-            if (_registered || Platform.CurrentActivity is not AndroidX.AppCompat.App.AppCompatActivity activity)
+            if (Platform.CurrentActivity is not AndroidX.AppCompat.App.AppCompatActivity activity)
                 return;
-            _registered = true;
-            activity.OnBackPressedDispatcher.AddCallback(activity, new Back(view));
+            // Android can build the screen again while the app runs (a new text size or language): the page in it is a
+            // new one then, and Back belongs to that one
+            _current?.Remove();
+            _current = new Back(view);
+            activity.OnBackPressedDispatcher.AddCallback(activity, _current);
         });
     }
 

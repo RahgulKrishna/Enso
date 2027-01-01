@@ -88,7 +88,8 @@ public class SettingsPageTests : AppTestContext
         cut.FindAll("button.it").Single(b => b.TextContent.Contains("Export as CSV")).Click();
 
         Assert.NotNull(Browser.LastDownload);
-        Assert.StartsWith("date,habit,count,goal,done\n", Browser.LastDownload!.Value.Text);
+        // the mark first tells Excel it's UTF-8, so names in Tamil stay readable
+        Assert.StartsWith("\uFEFFdate,habit,count,goal,done\n", Browser.LastDownload!.Value.Text, StringComparison.Ordinal);
         Assert.Equal("enso-2026-12-03.csv", Browser.LastDownload.Value.Name);
     }
 

@@ -89,9 +89,17 @@
             return;
         checking = true;
         checkResult = null;
-        var version = await about.CheckForUpdateAsync();
+        try
+        {
+            var version = await about.CheckForUpdateAsync();
+            newer = version is not null;
+            checkResult = version is null ? "Up to date" : $"{version} available";
+        }
+        catch (Exception)
+        {
+            newer = false;
+            checkResult = "Couldn't check";
+        }
         checking = false;
-        newer = version is not null;
-        checkResult = version is null ? "Up to date" : $"{version} available";
     }
 }

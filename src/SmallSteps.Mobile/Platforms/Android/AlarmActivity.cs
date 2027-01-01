@@ -158,7 +158,7 @@ public sealed class AlarmActivity : Activity
         _habit = habit;
         _shown = this;
         _left = false;
-        _streak = book.Streaks.GetValueOrDefault(id);
+        _streak = book.StreakOn(id, DateOnly.FromDateTime(DateTime.Now));
         var page = Build(habit, _streak, book.Look ?? new AlarmLook());
         SetContentView(page);
         page.Post(() => AndroidPhoneAlarms.Log($"alarm screen shown for {habit.Name}{AndroidPhoneAlarms.SinceRang(id)}"));

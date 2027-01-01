@@ -42,7 +42,7 @@
         @* all time, since the first habit (Progress shows one period at a time) *@
         @if (since is { } first)
         {
-            <p class="g-allt">All time · since @first.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</p>
+            <p class="g-allt">All time · since @first.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-GB"))</p>
         }
         <div class="g-tiles">
             <button type="button" class="g" @onclick='() => Go("summary")'><b class="@Fit(checkIns.ToString("N0"))">@checkIns.ToString("N0")</b><span class="of">of @planned.ToString("N0")</span><small>Check-ins</small></button>
@@ -181,6 +181,10 @@
             <button type="button" class="google" @onclick="Sync.SignInAsync" disabled="@(Sync.State == SyncState.Connecting)">
                 @(Sync.State == SyncState.Connecting ? "Signing in…" : "Sign in with Google")
             </button>
+            @if (Sync.Error is { } error)
+            {
+                <p class="sign-err" role="alert">@error</p>
+            }
         }
     </div>
 

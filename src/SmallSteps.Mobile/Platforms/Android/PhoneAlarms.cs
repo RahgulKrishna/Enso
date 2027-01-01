@@ -486,6 +486,8 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
         Alarms.Cancel(Fire(habitId, ActionSnoozed)); // a snooze still to come isn't needed now
         Stop(habitId);
         Keep(habitId, day, will);
+        if (will)
+            HomeWidget.Count(habitId, day); // the widgets show it now, not when the app is opened next
         Log($"answered {(will ? AlarmText.Will : AlarmText.NotToday)} for {habitId}");
         if (will)
             MarkedDone?.Invoke();
@@ -539,7 +541,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
     }
 
     /// <summary>"I will" answers the app hasn't checked in yet.</summary>
-    private static List<AlarmDone> Waiting()
+    internal static List<AlarmDone> Waiting()
     {
         var done = new List<AlarmDone>();
         var text = Ctx.GetSharedPreferences(Prefs, FileCreationMode.Private)?.GetString(DoneKey, null) ?? "";
@@ -760,7 +762,7 @@ public sealed class AndroidPhoneAlarms : IPhoneAlarms
             .SetSmallIcon(Resource.Drawable.ic_enso)
             .SetColor(unchecked((int)0xFF8B81C3)) // Fuji purple
             .SetContentTitle(AlarmText.NotificationTitle(habit))
-            .SetContentText(AlarmText.NotificationText(habit, book.Streaks.GetValueOrDefault(habit.Id)))
+            .SetContentText(AlarmText.NotificationText(habit, book.StreakOn(habit.Id, DateOnly.FromDateTime(DateTime.Now))))
             .SetContentIntent(open)
             .SetAutoCancel(!habit.Alarm) // an alarm stays until answered
             .SetPriority(NotificationCompat.PriorityHigh)
@@ -997,6 +999,7 @@ public sealed class AlarmBootReceiver : BroadcastReceiver
 {
     public override void OnReceive(Context? context, Intent? intent)
     {
+        TimeZoneInfo.ClearCachedData(); // .NET keeps the time zone it started with: after a flight every time would be off
         AndroidPhoneAlarms.Log($"{intent?.Action?.Split('.').Last()}: set again");
         try
         {

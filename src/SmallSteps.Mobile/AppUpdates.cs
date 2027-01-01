@@ -17,18 +17,23 @@ public sealed class AppUpdates(HttpClient http)
     {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, AppRelease.LatestUrl);
-            request.Headers.UserAgent.ParseAdd("Enso-app");
-            request.Headers.Accept.ParseAdd("application/vnd.github+json");
-            using var response = await http.SendAsync(request, cancel);
-            if (!response.IsSuccessStatusCode)
-                return null; // no release yet, or GitHub's hourly limit: try again later
-            return AppRelease.Newer(await response.Content.ReadFromJsonAsync(ReleaseJson.Default.GitHubRelease, cancel), CurrentCode);
+            return await AskAsync(cancel);
         }
         catch (Exception) when (!cancel.IsCancellationRequested)
         {
             return null; // offline, or an answer it can't read: the check is only a nicety, never worth a crash
         }
+    }
+
+    /// <summary>The newer release, or null when this is the latest. Throws when GitHub can't be reached or won't answer now.</summary>
+    public async Task<AppRelease?> AskAsync(CancellationToken cancel = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, AppRelease.LatestUrl);
+        request.Headers.UserAgent.ParseAdd("Enso-app");
+        request.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using var response = await http.SendAsync(request, cancel);
+        response.EnsureSuccessStatusCode(); // GitHub's hourly limit too
+        return AppRelease.Newer(await response.Content.ReadFromJsonAsync(ReleaseJson.Default.GitHubRelease, cancel), CurrentCode);
     }
 
     /// <summary>

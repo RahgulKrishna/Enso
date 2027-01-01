@@ -1,4 +1,5 @@
-@inject IJSRuntime JS
+@inject IBrowser Browser
+@inject NavigationManager Nav
 @* The frame of Settings and each of its pages: the title (and "‹ You" on a page), then groups of rows.
    The row styles in SettingsPage.razor.css apply to everything inside. *@
 <div class="sp">
@@ -26,5 +27,9 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+    private async Task BackAsync()
+    {
+        if (!await Browser.LeaveAsync())
+            Nav.NavigateTo("settings", replace: true);
+    }
 }

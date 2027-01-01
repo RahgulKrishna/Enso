@@ -262,7 +262,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
 
         foreach (var (date, perHabit) in data.Counts)
         {
-            if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out var day))
+            if (!SavedDate.TryRead(date, out var day))
                 continue;
             foreach (var (id, n) in perHabit)
                 if (n > 0)
@@ -272,7 +272,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         // v1 → v2: a done day becomes a full count.
         foreach (var (date, ids) in data.Done ?? [])
         {
-            if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out var day))
+            if (!SavedDate.TryRead(date, out var day))
                 continue;
             foreach (var id in ids)
                 _counts[(id, day)] = Get(id)?.TargetOn(day) ?? 1;
@@ -294,7 +294,7 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         Counts = _counts.GroupBy(c => c.Key.Day)
             .OrderBy(g => g.Key)
             .ToDictionary(
-                g => g.Key.ToString("yyyy-MM-dd"),
+                g => SavedDate.Text(g.Key),
                 g => g.OrderBy(x => x.Key.HabitId).ToDictionary(x => x.Key.HabitId, x => x.Value)),
     };
 
@@ -428,7 +428,39 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     }
 
     public Task DownloadBackupAsync() =>
-        browser.DownloadAsync($"enso-backup-{Today:yyyy-MM-dd}.json", ExportJson(), "application/json");
+        DownloadAsync("Backup", $"enso-backup-{SavedDate.Text(Today)}.json", ExportJson(), "application/json");
+
+    /// <summary>Saves a file. A browser shows its own download; on the phone the pill at the bottom says where it went.</summary>
+    private async Task DownloadAsync(string what, string fileName, string text, string mime)
+    {
+        string? where;
+        try
+        {
+            where = await browser.DownloadAsync(fileName, text, mime);
+        }
+        catch (Exception)
+        {
+            Note("info", $"{what} couldn't be saved. Check your phone's free space.", tick: false);
+            return;
+        }
+        if (where is not null)
+            Note("download", $"{what} saved to {where}");
+    }
+
+    /// <summary>
+    /// Ensō is open twice in this browser and the other tab saved: take its habits over, or this tab's next change would
+    /// put the old ones back. Not when that tab signed in or out; this one hears that from the account itself.
+    /// </summary>
+    public async Task TakeSavedAsync(string? json)
+    {
+        if (Parse(json) is not { } data || data.LinkedUid != LinkedUid || data.UpdatedAt <= UpdatedAt)
+            return;
+        var theme = Theme;
+        Apply(data);
+        Woke?.Invoke(); // not Changed: the other tab uploads it
+        if (Theme != theme)
+            await browser.SetThemeAsync(Theme);
+    }
 
     // ---------- check-ins ----------
 
@@ -673,6 +705,9 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
     public bool CanRest(string habitId, DateOnly day) =>
         Get(habitId) is { } habit && habit.IsDueOn(day) && day <= Today && !habit.IsRestOn(day) && RestsLeft(habitId, day) > 0;
 
+    /// <summary>Taps a rest day took off, so cancelling it puts them back (5 glasses aren't lost to a mis-tap).</summary>
+    private readonly Dictionary<(string HabitId, DateOnly Day), int> _rested = [];
+
     /// <summary>Takes or cancels a rest day. Resting clears that day's taps. Returns false when it isn't allowed.</summary>
     public async Task<bool> SetRestAsync(string habitId, DateOnly day, bool rest)
     {
@@ -686,11 +721,15 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         if (rest)
         {
             rests.Add(day);
-            _counts.Remove((habitId, day));
+            _rested.Remove((habitId, day));
+            if (_counts.Remove((habitId, day), out var taps))
+                _rested[(habitId, day)] = taps;
         }
         else
         {
             rests.Remove(day);
+            if (_rested.Remove((habitId, day), out var taps) && CountOn(habitId, day) == 0)
+                _counts[(habitId, day)] = taps;
         }
         _habits[i] = _habits[i] with { Rests = rests.Count > 0 ? rests : null };
         CheckMilestone(habitId, badgeBefore);
@@ -777,22 +816,10 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         var i = _habits.FindIndex(h => h.Id == id);
         if (i < 0 || !_habits[i].IsQuit)
             return Task.CompletedTask;
-        var h = _habits[i];
-        var start = h.QuitStart ?? h.QuitSince!.Value;
-        day = day > Today ? Today : day < start ? start : day;
-        if (h.Slips?.Contains(day) == true)
-            return Task.CompletedTask;
-        var since = h.QuitSince!.Value;
-        var current = day >= since;
-        var slips = new HashSet<DateOnly>(h.Slips ?? (IEnumerable<DateOnly>)[]) { day };
-        _habits[i] = h with
-        {
-            BestRun = current ? Math.Max(h.BestRun, day.DayNumber - since.DayNumber) : h.BestRun,
-            Starts = current ? h.Starts + 1 : h.Starts,
-            QuitSince = current ? day : since,
-            Slips = slips,
-            QuitFrom = h.QuitStart,
-        };
+        var after = _habits[i].WithSlip(day > Today ? Today : day);
+        if (ReferenceEquals(after, _habits[i]))
+            return Task.CompletedTask; // that day is marked already
+        _habits[i] = after;
         return SaveAsync();
     }
 
@@ -990,8 +1017,9 @@ public sealed class HabitStore(TimeProvider time, IBrowser browser)
         return sb.ToString();
     }
 
+    /// <summary>With the mark at the start that tells Excel it's UTF-8, or names in Tamil would come out as noise.</summary>
     public Task DownloadCsvAsync() =>
-        browser.DownloadAsync($"enso-{Today:yyyy-MM-dd}.csv", ExportCsv(), "text/csv");
+        DownloadAsync("CSV file", $"enso-{SavedDate.Text(Today)}.csv", "\uFEFF" + ExportCsv(), "text/csv");
 
     // ---------- sample data ----------
 

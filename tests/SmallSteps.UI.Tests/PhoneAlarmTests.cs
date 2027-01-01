@@ -84,7 +84,7 @@ public class AlarmBookTests : AppTestContext
         Assert.Equal(5, saved.RemindBefore);
         Assert.True(saved.Alarm);
         Assert.Equal(["2026-12-03"], book.Done[read.Id]);
-        Assert.Equal(1, book.Streaks[read.Id]);
+        Assert.Equal(1, book.StreakOn(read.Id, Store.Today));
         // done today, so the next one is tomorrow, 5 minutes early
         Assert.Equal(new DateTime(2026, 12, 4, 18, 55, 0), book.Next(read.Id, new DateTime(2026, 12, 3, 9, 41, 0)));
     }

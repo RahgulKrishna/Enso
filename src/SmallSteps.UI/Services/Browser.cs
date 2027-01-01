@@ -8,7 +8,9 @@ public interface IBrowser
     Task<string?> LoadAsync(string key);
     Task SaveAsync(string key, string value);
     Task SetThemeAsync(string theme);
-    Task DownloadAsync(string fileName, string text, string mime);
+
+    /// <summary>Saves a file. Returns where it went ("Downloads"), or null when the browser shows that itself.</summary>
+    Task<string?> DownloadAsync(string fileName, string text, string mime);
 
     /// <summary>Plays a short tap sound: "drop", "tick", "done" or "undo". Also vibrates briefly where supported.</summary>
     Task PlaySoundAsync(string kind);
@@ -31,16 +33,33 @@ public interface IBrowser
     /// <summary>The glass look: makes a habit's name on its card small enough that no word is broken in two.</summary>
     Task FitNamesAsync() => Task.CompletedTask;
 
-    /// <summary>Calls OnWake() on <paramref name="target"/> each time the app comes back on screen, until it's disposed.</summary>
+    /// <summary>
+    /// Leaves a page the way it was opened, one step back, so Back doesn't bring it up again. False when there's no page
+    /// before it (it was opened from a link): go somewhere then.
+    /// </summary>
+    Task<bool> LeaveAsync() => Task.FromResult(false);
+
+    /// <summary>
+    /// Calls OnWake() on <paramref name="target"/> each time the app comes back on screen, and OnSaved(json) when Ensō
+    /// saved in another tab of this browser, until it's disposed.
+    /// </summary>
     Task WatchWakeAsync(object target) => Task.CompletedTask;
 }
 
-public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
+/// <summary>Saves files on a phone, where a web page inside an app can't download by itself.</summary>
+public interface INativeFiles
+{
+    /// <summary>Returns where the file went ("Downloads"), or null when the phone asked and showed it.</summary>
+    Task<string?> SaveAsync(string fileName, string text, string mime);
+}
+
+public sealed class JsBrowser(IJSRuntime js, INativeFiles? files = null) : IBrowser, IAsyncDisposable
 {
     private Task<IJSObjectReference>? _module;
 
+    // a load that failed (no connection) is tried again the next time, not remembered
     private Task<IJSObjectReference> Module =>
-        _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/smallsteps.js").AsTask();
+        _module is { IsFaulted: false, IsCanceled: false } ? _module : _module = js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/smallsteps.js").AsTask();
 
     public async Task<string?> LoadAsync(string key) => await (await Module).InvokeAsync<string?>("load", key);
 
@@ -55,8 +74,15 @@ public sealed class JsBrowser(IJSRuntime js) : IBrowser, IAsyncDisposable
         await (await Module).InvokeVoidAsync("setTheme", theme);
     }
 
-    public async Task DownloadAsync(string fileName, string text, string mime) =>
+    public async Task<string?> DownloadAsync(string fileName, string text, string mime)
+    {
+        if (files is not null)
+            return await files.SaveAsync(fileName, text, mime);
         await (await Module).InvokeVoidAsync("download", fileName, text, mime);
+        return null;
+    }
+
+    public async Task<bool> LeaveAsync() => await (await Module).InvokeAsync<bool>("leave");
 
     public async Task PlaySoundAsync(string kind) => await (await Module).InvokeVoidAsync("play", kind);
 

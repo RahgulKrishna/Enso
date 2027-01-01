@@ -3,8 +3,8 @@
 @inject IBrowser Browser
 @inject TimeProvider Time
 
-@* Keeps the date right in an app left open: looks again when it comes back on screen and every half minute.
-   Shows nothing. *@
+@* Keeps the date right in an app left open: looks again when it comes back on screen and every half minute. And the
+   habits, when Ensō is open in two tabs and the other one saved. Shows nothing. *@
 
 @code {
     private DotNetObjectReference<DayWatch>? selfRef;
@@ -25,6 +25,9 @@
 
     [JSInvokable]
     public Task OnWake() => InvokeAsync(() => Store.Wake());
+
+    [JSInvokable]
+    public Task OnSaved(string json) => InvokeAsync(() => Store.TakeSavedAsync(json));
 
     public void Dispose()
     {

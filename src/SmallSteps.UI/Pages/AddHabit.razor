@@ -2,6 +2,7 @@
 @layout BareLayout
 @inject HabitStore Store
 @inject NavigationManager Nav
+@inject IBrowser Browser
 @inject Reminders Reminders
 @inject IServiceProvider Services
 @inject TimeProvider Time
@@ -17,7 +18,7 @@
 {
     <form class="add" @onsubmit="NextAsync" novalidate>
         <nav class="nav">
-            <a class="nav-link sub" href="">Cancel</a>
+            <a class="nav-link sub" href="" @onclick="CancelAsync" @onclick:preventDefault>Cancel</a>
             <h1 class="nav-title">New habit</h1>
             <span class="nav-space"></span>
         </nav>
@@ -693,7 +694,24 @@ else if (step == Step.Details)
             phone.OpenSettings(PhoneSetting.Notifications); // asked before and said no: only the phone's settings can allow it now
     }
 
+    private async Task CancelAsync()
+    {
+        if (!await Browser.LeaveAsync())
+            Nav.NavigateTo("", replace: true);
+    }
+
+    private bool adding; // a second tap while it's saved, or before this page is gone, would add the habit twice
+
     private async Task AddAsync()
+    {
+        if (adding)
+            return;
+        adding = true;
+        try { await AddOnceAsync(); }
+        finally { adding = added; }
+    }
+
+    private async Task AddOnceAsync()
     {
         if (Quitting)
         {

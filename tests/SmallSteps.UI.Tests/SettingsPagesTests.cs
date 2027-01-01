@@ -12,11 +12,14 @@ public sealed class FakeAppAbout : IAppAbout
     public string Version => "1.1.22";
     public IReadOnlyList<string> WhatsNew { get; set; } = ["Settings, redesigned"];
     public string? Newer { get; set; }
+    public bool Offline { get; set; }
     public int Checks { get; private set; }
 
     public Task<string?> CheckForUpdateAsync()
     {
         Checks++;
+        if (Offline)
+            throw new HttpRequestException("No such host is known");
         return Task.FromResult(Newer);
     }
 }

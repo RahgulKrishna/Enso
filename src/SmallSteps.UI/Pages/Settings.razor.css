@@ -92,6 +92,16 @@
     cursor: default;
 }
 
+/* why signing in didn't work, under its button */
+.sign-err {
+    margin: 2px 0 0;
+    max-width: 300px;
+    color: var(--sub);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+}
+
 /* "2 permissions required": the only outlined card, shown while something is off */
 .group.access {
     border: 1.5px solid var(--text);

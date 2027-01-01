@@ -189,6 +189,16 @@ public sealed class WidgetBook
         return true;
     }
 
+    /// <summary>
+    /// The app saved its habits again while "I will" answers still wait to be checked in: they count already, or the
+    /// widget would go back to "not done" until the app is opened.
+    /// </summary>
+    public void TakeIn(IEnumerable<AlarmDone> waiting, DateOnly today)
+    {
+        foreach (var answer in waiting.Where(a => a.Day == today))
+            Tap(answer.HabitId, today);
+    }
+
     /// <summary>This habit has all it needs today (so its reminders can stop).</summary>
     public bool IsDone(string habitId) =>
         Habits.FirstOrDefault(h => h.Id == habitId) is { } h && h.Count >= Math.Max(1, h.Target);

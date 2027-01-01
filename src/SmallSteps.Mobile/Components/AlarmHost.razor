@@ -8,6 +8,12 @@
    screen or in a notification (they ring and are answered without the app). Opens the page a tap on a widget asked for. Shows nothing. *@
 
 @code {
+    /// <summary>
+    /// The one on screen. Android can build the screen again while the app runs (a new text size or language), and the
+    /// old page's would go on answering, with habits as they were then.
+    /// </summary>
+    private static AlarmHost? live;
+
     private bool loaded;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -15,6 +21,7 @@
         if (!firstRender)
             return;
         await Store.EnsureLoadedAsync();
+        Interlocked.Exchange(ref live, this)?.Dispose();
         loaded = true;
         Store.Wiped += OnWiped;
         Store.Changed += OnChanged;
@@ -101,6 +108,8 @@
 
     public void Dispose()
     {
+        loaded = false;
+        Interlocked.CompareExchange(ref live, null, this);
         Store.Wiped -= OnWiped;
         Store.Changed -= OnChanged;
         Store.Woke -= OnChanged;

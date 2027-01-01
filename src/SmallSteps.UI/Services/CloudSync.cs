@@ -177,7 +177,19 @@ public sealed class CloudSync
             return;
         }
 
-        if (await TakeInAsync(user, json))
+        bool upload;
+        try
+        {
+            upload = await TakeInAsync(user, json);
+        }
+        catch (InvalidDataException)
+        {
+            Error = "The habits in your account couldn't be read, so nothing was changed there. Update Ensō and try again.";
+            SetState(SyncState.Offline);
+            RetryLater();
+            return;
+        }
+        if (upload)
             await UploadNowAsync();
         else
             SetState(SyncState.Synced);
@@ -189,10 +201,17 @@ public sealed class CloudSync
         Changed?.Invoke();
     }
 
-    /// <summary>Brings the account's copy into this device's. True when this device then has something to upload.</summary>
+    /// <summary>
+    /// Brings the account's copy into this device's. True when this device then has something to upload. A copy it can't
+    /// read (damaged, or from a newer version) is saved over only by a device that has that account's habits itself;
+    /// anywhere else that would lose them.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The account has data this device can't read, and can't replace.</exception>
     private async Task<bool> TakeInAsync(CloudUser user, string json)
     {
         var remote = HabitStore.Parse(json);
+        if (remote is null && json.Length > 0 && !(_store.LinkedUid == user.Uid && _store.HasData))
+            throw new InvalidDataException();
         _expected = json.Length == 0 ? 0 : remote?.UpdatedAt; // unreadable: saved over
         bool upload;
         if (remote is null || remote.Habits.Count == 0 && !remote.Onboarded)

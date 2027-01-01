@@ -2,6 +2,7 @@
 @layout BareLayout
 @inject HabitStore Store
 @inject NavigationManager Nav
+@inject IBrowser Browser
 @inject Reminders Reminders
 @inject IServiceProvider Services
 @inject TimeProvider Time
@@ -11,7 +12,7 @@
 
 <form class="edit" @onsubmit="SaveAsync" novalidate>
     <nav class="nav">
-        <a class="nav-link sub" href="@BackUrl">Cancel</a>
+        <a class="nav-link sub" href="@BackUrl" @onclick="LeaveAsync" @onclick:preventDefault>Cancel</a>
         <h1 class="nav-title">@(IsNew ? "New habit" : "Edit habit")</h1>
         <button type="submit" class="nav-link strong">@(IsNew ? "Add" : "Save")</button>
     </nav>
@@ -355,12 +356,19 @@
         if (IsNew)
         {
             await Store.AddAsync(name, icon, note, days, goal, unit, remind ? reminder : null, before, alarm, remind ? Repeat : null);
-            Nav.NavigateTo("", replace: true); // Back from Today must not come back to this form
+            await LeaveAsync(); // Back from Today must not come back to this form
         }
         else
         {
             await Store.UpdateAsync(Id!, name, icon, note, days, goal, unit, remind ? reminder : null, before, alarm, remind ? Repeat : null);
-            Nav.NavigateTo($"habit/{Id}", replace: true); // Back from the habit goes where you were, not to this form
+            await LeaveAsync();
         }
+    }
+
+    /// <summary>Back to the habit this form was opened from, so Back there goes on to where you were before, not here.</summary>
+    private async Task LeaveAsync()
+    {
+        if (!await Browser.LeaveAsync())
+            Nav.NavigateTo(BackUrl, replace: true);
     }
 }

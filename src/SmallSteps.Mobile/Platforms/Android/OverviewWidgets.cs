@@ -328,9 +328,13 @@ internal static class OverviewWidgets
         var dp = HomeWidget.Dp;
         if (maxWidthDp > 0 && paint.MeasureText(text) > maxWidthDp * dp)
         {
-            while (text.Length > 1 && paint.MeasureText(text + "…") > maxWidthDp * dp)
-                text = text[..^1];
-            text = text.TrimEnd() + "…";
+            // whole letters only: half an emoji, or a Tamil letter without its sign, draws as a box
+            var letters = System.Globalization.StringInfo.ParseCombiningCharacters(text);
+            var keep = letters.Length - 1;
+            while (keep > 1 && paint.MeasureText(text[..letters[keep]] + "…") > maxWidthDp * dp)
+                keep--;
+            if (keep > 0)
+                text = text[..letters[keep]].TrimEnd() + "…";
         }
         canvas.DrawText(text, x * dp, y * dp, paint);
     }

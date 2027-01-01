@@ -5,6 +5,7 @@
 @inject HabitStore Store
 @inject CloudSync Sync
 @inject IBrowser Browser
+@inject IServiceProvider Services
 
 <PageTitle>Backup and data · Ensō</PageTitle>
 
@@ -20,7 +21,7 @@
             <span class="it-left"><span class="ic"><Icon Name="upload" Size="17" /></span>
                 <span class="it-text"><span>Restore from backup</span><span class="it-sub">Replaces your habits with a backup file</span></span></span>
             <span class="chev">›</span>
-            <InputFile OnChange="RestoreAsync" accept=".json,application/json" class="hidden-file" />
+            <InputFile @key="picks" OnChange="RestoreAsync" accept="@FileKinds" class="hidden-file" />
         </label>
         <button type="button" class="it csv" @onclick="Store.DownloadCsvAsync">
             <span class="it-left"><span class="ic"><Icon Name="table" Size="17" /></span>
@@ -82,6 +83,15 @@
 @code {
     private enum Confirm { None, Erase, Restore }
 
+    /// <summary>A new file box after each pick: the same file can then be picked again (a browser says nothing when it's unchanged).</summary>
+    private int picks;
+
+    /// <summary>
+    /// Not on the phone: a backup that came by WhatsApp or Drive often lost its type there, and Android would show it
+    /// greyed out. What's in the file is checked either way.
+    /// </summary>
+    private string? FileKinds => Services.GetService(typeof(IPhoneAlarms)) is null ? ".json,application/json" : null;
+
     private Confirm confirm;
     private string? restoreMessage;
 
@@ -111,11 +121,13 @@
         _ => "Erase every habit and check-in on this device? This can't be undone.",
     };
 
+    private const long MaxFile = 10 * 1024 * 1024;
+
     private async Task RestoreAsync(InputFileChangeEventArgs e)
     {
         try
         {
-            await using var stream = e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await using var stream = e.File.OpenReadStream(maxAllowedSize: MaxFile);
             using var reader = new StreamReader(stream);
             var json = await reader.ReadToEndAsync();
             if (HabitStore.Parse(json) is not { } data)
@@ -126,9 +138,13 @@
             (restoreJson, restoreName, restoreHabits, restoreMessage) = (json, e.File.Name, data.Habits.Count, null);
             confirm = Confirm.Restore;
         }
-        catch (IOException)
+        catch (Exception)
         {
-            restoreMessage = "That file is too large to be an Ensō backup.";
+            restoreMessage = e.File.Size > MaxFile ? "That file is too large to be an Ensō backup." : "That file couldn't be opened. Nothing was changed.";
+        }
+        finally
+        {
+            picks++;
         }
     }
 

@@ -32,6 +32,8 @@ public static class MauiProgram
             new AndroidGoogleSignIn("714914329606-2r78c80272pt4m4s3fkhfnofpsrbuc7g.apps.googleusercontent.com"));
         // habit reminders ring on the phone itself (AlarmManager), even when the app is closed
         builder.Services.AddSingleton<IPhoneAlarms>(AndroidPhoneAlarms.Instance);
+        // the backup and the CSV go to the phone's Downloads
+        builder.Services.AddSingleton<INativeFiles, PhoneFiles>();
 #endif
         builder.Services.AddScoped<ICloud, JsCloud>();
         builder.Services.AddScoped<CloudSync>();

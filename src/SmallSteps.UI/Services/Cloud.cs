@@ -95,8 +95,9 @@ public sealed class JsCloud(IJSRuntime js, FirebaseSettings settings, INativeSig
     public event Func<CloudUser?, Task>? UserChanged;
     public event Func<string, Task>? RemoteChanged;
 
+    // a load that failed (no connection) is tried again the next time, not remembered
     private Task<IJSObjectReference> Module =>
-        _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/cloud.js").AsTask();
+        _module is { IsFaulted: false, IsCanceled: false } ? _module : _module = js.InvokeAsync<IJSObjectReference>("import", "./_content/SmallSteps.UI/cloud.js").AsTask();
 
     public async Task<bool> StartAsync()
     {

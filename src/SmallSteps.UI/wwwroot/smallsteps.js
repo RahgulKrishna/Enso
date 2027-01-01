@@ -182,17 +182,40 @@ export function setBack(dotnet) {
     window.ensoBack = dotnet ? () => { dotnet.invokeMethodAsync('OnBack'); return true; } : null;
 }
 
-// Back on screen after being in the background: the page may be a day old. One that's gone is dropped at the next call.
+// Leaves a page the way it was opened: one step back. False when it was opened from a link, with no page of Ensō before
+// it (Blazor numbers its own steps in the history). A double tap is one step.
+let left = 0;
+export function leave() {
+    if (!(history.state?._index > 0)) return false;
+    if (Date.now() - left > 600) {
+        left = Date.now();
+        history.back();
+    }
+    return true;
+}
+
+// Back on screen after being in the background: the page may be a day old. And Ensō open in two tabs: what the other one
+// saved ('storage' comes only to the other tabs). One that's gone is dropped at the next call.
 const wakes = new Set();
 export function watchWake(dotnet) {
-    if (!wakes.size) document.addEventListener('visibilitychange', woke);
+    if (!wakes.size) {
+        document.addEventListener('visibilitychange', woke);
+        window.addEventListener('storage', savedElsewhere);
+    }
     wakes.add(dotnet);
 }
 function woke() {
-    if (document.visibilityState === 'hidden') return;
-    for (const w of [...wakes]) w.invokeMethodAsync('OnWake').catch(() => {
+    if (document.visibilityState !== 'hidden') tellAll('OnWake');
+}
+function savedElsewhere(e) {
+    if (e.key === 'smallsteps.v1' && e.newValue) tellAll('OnSaved', e.newValue);
+}
+function tellAll(what, ...args) {
+    for (const w of [...wakes]) w.invokeMethodAsync(what, ...args).catch(() => {
         wakes.delete(w);
-        if (!wakes.size) document.removeEventListener('visibilitychange', woke);
+        if (wakes.size) return;
+        document.removeEventListener('visibilitychange', woke);
+        window.removeEventListener('storage', savedElsewhere);
     });
 }
 

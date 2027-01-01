@@ -18,7 +18,19 @@ public sealed class FakeBrowser : IBrowser
 
     /// <summary>As the page does: the look is kept on the device, so a later load finds it.</summary>
     public Task SetSkinAsync(string skin) { Storage["ss-skin"] = skin == "glass" ? "glass" : "classic"; return Task.CompletedTask; }
-    public Task DownloadAsync(string fileName, string text, string mime) { LastDownload = (fileName, text); return Task.CompletedTask; }
+
+    /// <summary>Where the phone saves files ("Downloads"); null on the web, where the browser shows its own download.</summary>
+    public string? SavedTo { get; set; }
+    public bool DiskFull { get; set; }
+
+    public Task<string?> DownloadAsync(string fileName, string text, string mime)
+    {
+        if (DiskFull)
+            throw new IOException("No space left on device");
+        LastDownload = (fileName, text);
+        return Task.FromResult(SavedTo);
+    }
+
     public List<string> Sounds { get; } = [];
     public Task PlaySoundAsync(string kind) { Sounds.Add(kind); return Task.CompletedTask; }
     public Task EnableReorderAsync(Microsoft.AspNetCore.Components.ElementReference list, object target) => Task.CompletedTask;

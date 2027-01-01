@@ -77,6 +77,44 @@ public sealed record Habit(
         : QuitFrom is { } from ? from
         : Slips is { Count: > 0 } || Starts > 1 ? (CreatedOn < since ? CreatedOn : since) : since;
 
+    /// <summary>
+    /// A habit to quit, after a slip on <paramref name="day"/>. In the current run, the count starts again from that day.
+    /// On an earlier day it only marks the day, and splits the run it was in: the best run is worked out again, unless
+    /// it came from runs that aren't known by their slips (an older version didn't keep them).
+    /// </summary>
+    public Habit WithSlip(DateOnly day)
+    {
+        if (QuitSince is not { } since || QuitStart is not { } start)
+            return this;
+        if (day < start)
+            day = start;
+        if (Slips?.Contains(day) == true)
+            return this;
+        var slips = new HashSet<DateOnly>(Slips ?? (IEnumerable<DateOnly>)[]) { day };
+        var current = day >= since;
+        return this with
+        {
+            BestRun = current ? Math.Max(BestRun, day.DayNumber - since.DayNumber)
+                : BestRun == LongestBefore(start, since, Slips) ? LongestBefore(start, since, slips) : BestRun,
+            Starts = current ? Starts + 1 : Starts,
+            QuitSince = current ? day : since,
+            Slips = slips,
+            QuitFrom = start,
+        };
+    }
+
+    /// <summary>The longest run from <paramref name="start"/> to the current run, each ended by a slip.</summary>
+    private static int LongestBefore(DateOnly start, DateOnly since, IEnumerable<DateOnly>? slips)
+    {
+        var (longest, from) = (0, start);
+        foreach (var end in (slips ?? []).Where(d => d >= start && d < since).Append(since).Order())
+        {
+            longest = Math.Max(longest, end.DayNumber - from.DayNumber);
+            from = end;
+        }
+        return longest;
+    }
+
     /// <summary>A habit to quit, this calendar year: its free days out of the days it has, slips and days left.</summary>
     public QuitYear? QuitYearOn(DateOnly today) =>
         QuitStart is { } start ? QuitYear.For(start, Slips, today) : null;

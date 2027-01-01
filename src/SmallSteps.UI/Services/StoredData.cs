@@ -46,6 +46,45 @@ public sealed class StoredData
     public Dictionary<string, List<string>>? Done { get; set; }
 }
 
+/// <summary>
+/// Dates as they're saved, "yyyy-MM-dd" in the calendar the whole world shares. Without this a phone set to Thai or
+/// Arabic writes its own calendar's year (2569 for 2026), which no other device, widget or reminder can read.
+/// </summary>
+internal static class SavedDate
+{
+    public static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static bool TryRead(string? text, out DateOnly day)
+    {
+        day = default;
+        var parts = text?.Split('-') ?? [];
+        if (parts.Length != 3 || parts[0].Length != 4 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var month)
+            || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var date))
+            return false;
+        // a year of another calendar: saved by a version before 1.1.66 on a phone that uses it
+        Calendar calendar = year switch
+        {
+            >= 2400 and < 2800 => new ThaiBuddhistCalendar(),
+            >= 1380 and < 1421 => new PersianCalendar(),
+            >= 1421 and < 1500 => new UmAlQuraCalendar(),
+            _ => new GregorianCalendar(),
+        };
+        try
+        {
+            day = DateOnly.FromDateTime(calendar.ToDateTime(year, month, date, 0, 0, 0, 0));
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return false; // no such day
+        }
+    }
+
+    public static DateOnly Read(string text) =>
+        TryRead(text, out var day) ? day : throw new FormatException($"Not a date: {text}");
+}
+
 public sealed class StoredHabit
 {
     public string Id { get; set; } = "";
@@ -111,7 +150,7 @@ public sealed class StoredHabit
     public List<StoredRule>? Before { get; set; }
 
     public Habit ToHabit() => new(Id, Name, Icon, Note, Days.ToHashSet(),
-        DateOnly.ParseExact(CreatedOn, "yyyy-MM-dd"), Archived, Order,
+        SavedDate.Read(CreatedOn), Archived, Order,
         Math.Clamp(Target, 1, Habit.MaxTarget), Unit,
         TimeOnly.TryParseExact(Reminder, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null,
         Rests is { Count: > 0 } ? Rests.Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture)).ToHashSet() : null,
@@ -133,7 +172,7 @@ public sealed class StoredHabit
         Icon = h.Icon,
         Note = h.Note,
         Days = h.Days.OrderBy(d => d).ToList(),
-        CreatedOn = h.CreatedOn.ToString("yyyy-MM-dd"),
+        CreatedOn = SavedDate.Text(h.CreatedOn),
         Archived = h.Archived,
         Order = h.Order,
         Target = h.Target,

@@ -114,8 +114,7 @@
                     <div class="g-sheet" role="dialog" aria-label="When did you slip?">
                         <span class="g-grab"></span>
                         <h2>When did you slip?</h2>
-                        @{ var keep = BestAfterSlip(slipDay); }
-                        <p class="g-d">Your count starts again from that day. Your best run, @keep @(keep == 1 ? "day" : "days"), is kept.</p>
+                        <p class="g-d">@SlipText(slipDay)</p>
                         <div class="g-chips">
                             <button type="button" class="@(slipDay == Store.Today ? "on" : "")" @onclick="() => slipDay = Store.Today">Today</button>
                             @if (yesterday >= startDay)
@@ -343,7 +342,10 @@
             }
             <span><i></i>Missed</span><span><i class="rest"></i>Rest</span><span><i class="skip"></i>Off day</span>
         </div>
-        <p class="grid-hint">Tap a day to change it.</p>
+        @if (!habit.Archived)
+        {
+            <p class="grid-hint">Tap a day to change it.</p>
+        }
 
         <div class="section"><span>Badges</span><span>@BadgeCaption</span></div>
         @if (Store.Glass)
@@ -524,9 +526,16 @@
         slipOpen = true;
     }
 
-    /// <summary>The best run once the slip is marked: the run it ends counts only up to that day.</summary>
-    private int BestAfterSlip(DateOnly day) =>
-        day >= habit!.QuitSince!.Value ? Math.Max(habit.BestRun, day.DayNumber - habit.QuitSince.Value.DayNumber) : habit.BestFree(Store.Today);
+    /// <summary>What marking the slip does: the count starts again, or for a day before the current run, only the day is marked.</summary>
+    private string SlipText(DateOnly day)
+    {
+        var best = habit!.WithSlip(day).BestFree(Store.Today);
+        var run = $"{best} {(best == 1 ? "day" : "days")}";
+        if (day >= habit.QuitSince!.Value)
+            return $"Your count starts again from that day. Your best run, {run}, is kept.";
+        var free = habit.DaysFree(Store.Today);
+        return $"Your {free} {(free == 1 ? "day" : "days")} free since then stay. Your best run is {run}.";
+    }
 
     private void PickSlip(string? value)
     {
@@ -538,8 +547,9 @@
     {
         slipOpen = false;
         var day = slipDay;
-        await Store.SlipOnAsync(habit!.Id, day);
-        Store.Note(habit.Icon, $"Slip marked for {(day == Store.Today ? "today" : day.ToString("d MMM", Culture))} · counting again", habit.Id, tick: false);
+        var again = day >= habit!.QuitSince!.Value;
+        await Store.SlipOnAsync(habit.Id, day);
+        Store.Note(habit.Icon, $"Slip marked for {(day == Store.Today ? "today" : day.ToString("d MMM", Culture))}{(again ? " · counting again" : "")}", habit.Id, tick: false);
     }
     private Period period = Period.Days30;
     private SummaryReport report = default!;
@@ -561,7 +571,8 @@
         habit = Store.Get(Id);
         if (habit is null)
         {
-            Nav.NavigateTo("", replace: true);
+            if (!deleting) // deleted here: DeleteAsync goes back once it's saved
+                Nav.NavigateTo("", replace: true);
             return;
         }
         var h = habit with { Archived = false }; // archived habits still show their history
@@ -668,10 +679,17 @@
         await Store.SetArchivedAsync(habit!.Id, !habit.Archived);
     }
 
+    private bool deleting;
+
     private async Task DeleteAsync()
     {
+        if (deleting)
+            return;
+        deleting = true;
         await Store.DeleteAsync(habit!.Id);
-        Nav.NavigateTo("");
+        if (!await Browser.LeaveAsync())
+            Nav.NavigateTo("", replace: true);
+        deleting = false; // one step back can be this page again (its Summary link): then Refresh goes to Today
     }
 
     // While the slip sheet is open, the phone's Back closes it instead of leaving the page.

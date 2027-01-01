@@ -2,7 +2,8 @@
 @layout BareLayout
 @implements IDisposable
 @inject HabitStore Store
-@inject IJSRuntime JS
+@inject IBrowser Browser
+@inject NavigationManager Nav
 
 <PageTitle>@(Store.Glass ? "Badges and levels" : "Badges") · Ensō</PageTitle>
 
@@ -68,7 +69,11 @@ else
     private List<string> EarnedBy(Milestone m) =>
         Store.Active.Where(h => Store.BestStreak(h) >= m.Days).Select(h => h.Name).ToList();
 
-    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+    private async Task BackAsync()
+    {
+        if (!await Browser.LeaveAsync())
+            Nav.NavigateTo("settings", replace: true);
+    }
 
     protected override async Task OnInitializedAsync()
     {

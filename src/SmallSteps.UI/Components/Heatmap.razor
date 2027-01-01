@@ -222,10 +222,10 @@ else
     /// <summary>The heading over the heatmap for a period.</summary>
     public static string TitleFor(Period period) => period switch
     {
-        Period.Days7 => "This week",
+        Period.Days7 => "Last 7 days",
         Period.Days30 => "Last 30 days",
         Period.Months3 => "Last 3 months",
-        _ => "Last year",
+        _ => "Last 12 months",
     };
 
     private List<DateOnly> Months = [];

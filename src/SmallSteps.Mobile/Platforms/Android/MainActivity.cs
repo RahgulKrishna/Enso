@@ -41,6 +41,7 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnResume()
     {
         base.OnResume();
+        TimeZoneInfo.ClearCachedData(); // .NET keeps the time zone it started with; the phone may have travelled since
         AndroidPhoneAlarms.Instance.Resumed();
     }
 

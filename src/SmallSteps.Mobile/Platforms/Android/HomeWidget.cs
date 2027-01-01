@@ -59,9 +59,33 @@ public sealed class HomeWidget : AppWidgetProvider
     /// <summary>The app's habits changed (or it opened): save them for the widget and draw it again.</summary>
     public static void Update(WidgetBook book)
     {
+        book.TakeIn(AndroidPhoneAlarms.Waiting(), DateOnly.FromDateTime(DateTime.Now));
         lock (Lock)
             Save(book);
         Draw();
+    }
+
+    /// <summary>"I will" on the alarm screen or in the notification: one more for today. Never breaks the answer.</summary>
+    internal static void Count(string habitId, DateOnly day)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        if (day != today)
+            return; // asked before midnight, or for just after it: the app counts it on its own day
+        try
+        {
+            lock (Lock)
+            {
+                var book = Load();
+                if (!book.Tap(habitId, today))
+                    return;
+                Save(book);
+            }
+            Draw();
+        }
+        catch (Exception e)
+        {
+            AndroidPhoneAlarms.Log($"widget: couldn't count the answer: {e.GetType().Name}");
+        }
     }
 
     private static void Tap(string habitId)

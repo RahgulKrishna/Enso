@@ -46,6 +46,9 @@ public interface IAppAbout
     /// <summary>The points of this version's "What's new".</summary>
     IReadOnlyList<string> WhatsNew { get; }
 
-    /// <summary>Asks for a newer version. When there is one, the update sheet opens and its version is returned; otherwise null.</summary>
+    /// <summary>
+    /// Asks for a newer version. When there is one, the update sheet opens and its version is returned; otherwise null.
+    /// Throws when it couldn't ask (no connection): that isn't "Up to date".
+    /// </summary>
     Task<string?> CheckForUpdateAsync();
 }

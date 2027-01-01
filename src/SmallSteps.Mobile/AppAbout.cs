@@ -18,7 +18,7 @@ public sealed class AppAbout(AppUpdates updates) : IAppAbout
 
     public async Task<string?> CheckForUpdateAsync()
     {
-        var newer = await updates.CheckAsync();
+        var newer = await updates.AskAsync();
         if (newer is not null)
             Found?.Invoke(newer);
         return newer?.Version;

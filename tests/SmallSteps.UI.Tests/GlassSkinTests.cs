@@ -227,7 +227,7 @@ public class GlassQuitTests : AppTestContext
 
         var after = Store.Get(h.Id)!;
         Assert.Equal(5, after.DaysFree(Today));
-        Assert.Equal(15, after.BestFree(Today));
+        Assert.Equal(8, after.BestFree(Today)); // the 15 days before the first slip were 8 and 7
         Assert.Equal(2, after.Slips!.Count);
     }
 }

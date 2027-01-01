@@ -4,7 +4,8 @@
 @inject HabitStore Store
 @inject IServiceProvider Services
 @inject TimeProvider Time
-@inject IJSRuntime JS
+@inject IBrowser Browser
+@inject NavigationManager Nav
 
 <PageTitle>Reminder logs · Ensō</PageTitle>
 
@@ -29,7 +30,11 @@ else
 
     private bool Done(string habitId, DateOnly day) => Store.IsDone(habitId, day);
 
-    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+    private async Task BackAsync()
+    {
+        if (!await Browser.LeaveAsync())
+            Nav.NavigateTo("settings", replace: true);
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -127,7 +127,10 @@ public sealed class AlarmBook
     /// <summary>Habit id → days answered "Not today": no more reminders that day. Known only to the phone.</summary>
     public Dictionary<string, List<string>> Skipped { get; set; } = [];
 
-    /// <summary>Habit id → current streak, for the notification text.</summary>
+    /// <summary>The day this was saved, "yyyy-MM-dd". Null in older books.</summary>
+    public string? Day { get; set; }
+
+    /// <summary>Habit id → streak up to the day before <see cref="Day"/>. Read it with <see cref="StreakOn"/>.</summary>
     public Dictionary<string, int> Streaks { get; set; } = [];
 
     /// <summary>How the alarm screen looks and is answered. Null in older books.</summary>
@@ -137,10 +140,11 @@ public sealed class AlarmBook
     {
         var book = new AlarmBook { Look = new AlarmLook { Style = store.AlarmStyle, Answer = store.AlarmAnswer, Colour = store.AlarmColour } };
         var today = store.Today;
+        book.Day = Text(today);
         foreach (var h in store.Active.Where(h => h.Reminder is not null))
         {
             book.Habits.Add(StoredHabit.From(h));
-            book.Streaks[h.Id] = store.CurrentStreak(h);
+            book.Streaks[h.Id] = Math.Max(0, store.CurrentStreak(h) - (h.IsScheduledOn(today) && store.IsDone(h.Id, today) ? 1 : 0));
             // the day before too (a snooze can come after midnight), and the day after: "30 min before 00:10" rings the
             // evening before
             var days = new[] { today.AddDays(-1), today, today.AddDays(1) };
@@ -164,9 +168,29 @@ public sealed class AlarmBook
         return AlarmTimes.Next(habit, now, d => IsOver(habitId, d));
     }
 
-    /// <summary>No more reminders for this habit that day: it's done, or it was answered "Not today".</summary>
+    /// <summary>No more reminders for this habit that day: it's done, it was answered "Not today", or it's a rest day.</summary>
     public bool IsOver(string habitId, DateOnly day) =>
-        Done.GetValueOrDefault(habitId)?.Contains(Text(day)) == true || Skipped.GetValueOrDefault(habitId)?.Contains(Text(day)) == true;
+        IsDone(habitId, day) || Skipped.GetValueOrDefault(habitId)?.Contains(Text(day)) == true
+        || Habits.FirstOrDefault(h => h.Id == habitId)?.Rests?.Contains(Text(day)) == true;
+
+    private bool IsDone(string habitId, DateOnly day) => Done.GetValueOrDefault(habitId)?.Contains(Text(day)) == true;
+
+    /// <summary>
+    /// The streak to say on <paramref name="today"/>. The app may not have been opened since this was saved: each day
+    /// answered since adds one, and a day missed since starts it again.
+    /// </summary>
+    public int StreakOn(string habitId, DateOnly today)
+    {
+        var streak = Streaks.GetValueOrDefault(habitId);
+        if (!DateOnly.TryParseExact(Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) || Find(habitId) is not { } habit)
+            return streak;
+        for (; day < today; day = day.AddDays(1))
+        {
+            if (habit.IsScheduledOn(day))
+                streak = IsDone(habitId, day) ? streak + 1 : 0;
+        }
+        return streak + (IsDone(habitId, today) ? 1 : 0);
+    }
 
     /// <summary>"I will" counts one more, and the day is done once the goal is reached. "Not today" ends the day.</summary>
     public void Answered(string habitId, DateOnly day, bool will)
@@ -203,7 +227,7 @@ public sealed class AlarmBook
         }
     }
 
-    private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static string Text(DateOnly day) => SavedDate.Text(day);
 }
 
 /// <summary>

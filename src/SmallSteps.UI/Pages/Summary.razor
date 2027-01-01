@@ -98,7 +98,7 @@ else
     <div class="g-box g"><Heatmap Habits="Building" Days="Heatmap.DaysFor(period)" /></div>
 
     <div class="section"><span>Trend</span><span>Completion</span></div>
-    <div class="g-box g"><LineChart Points="trend" Weekly="weekly" From="@Store.Today.AddDays(-(Heatmap.DaysFor(period) - 1))" To="@Store.Today" /></div>
+    <div class="g-box g"><LineChart Points="trend" Weekly="weekly" From="@Periods.Full(period, Store.Today).Start" To="@Store.Today" /></div>
 
     <div class="section"><span>Where your check-ins went</span><span>Share</span></div>
     <div class="g-box g"><PieChart Items="slices" /></div>

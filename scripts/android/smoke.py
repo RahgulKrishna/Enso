@@ -969,6 +969,24 @@ if found in ("Use without an account", "Continue with Google"):
         found, xml = wait_for("Backup and data", "Something went wrong", seconds=20)
         tap("Backup and data", xml)
         found, xml = wait_for("Erase all data", "Something went wrong", seconds=20)
+
+        # a page inside an app can't download by itself: the files must really be in the phone's Downloads
+        adb("shell", "rm", "-f", "/sdcard/Download/enso-*")
+        tap("Download backup", xml)
+        said, seen = wait_for("Backup saved to Downloads", seconds=10)
+        time.sleep(4)  # the pill goes away
+        tap("Export as CSV")
+        time.sleep(4)
+        files = adb("shell", "ls", "/sdcard/Download").split()
+        backup = next((f for f in files if f.startswith("enso-backup-") and f.endswith(".json")), None)
+        table = next((f for f in files if f.startswith("enso-2") and f.endswith(".csv")), None)
+        inside = adb("shell", "cat", f"/sdcard/Download/{backup}") if backup else ""
+        rows = adb("shell", "cat", f"/sdcard/Download/{table}") if table else ""
+        step("Download backup and Export as CSV save files in the phone's Downloads",
+             '"habits"' in inside and "Read" in inside and "date,habit" in rows, seen,
+             f"Downloads: {files}. Backup: {inside[:120]}. CSV: {rows[:80]}. Pill: {said}")
+
+        xml = screen()
         tap("Erase all data", xml)
         found, xml = wait_for("Erase everything", seconds=10)
         erased = found is not None and tap("Erase everything", xml)
