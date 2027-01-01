@@ -1,4 +1,4 @@
-- The overview widget stays easy to read when you make it small
-- New home-screen widgets: black in dark mode, white in light mode
-- The Today widget shows all your habits: scroll the list and check them in there
-- Tap a habit on the widget to open its page, or + to add a new one
+- Download backup and Export as CSV now save a file in your phone's Downloads
+- "I will" on a reminder shows on your widgets at once
+- Back takes one press after Save, Cancel and Delete
+- Cancelling a rest day brings that day's count back, and many smaller fixes
